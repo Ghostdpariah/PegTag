@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Clock, Tag, ShieldCheck, AlertCircle } from "lucide-react";
-// ✅ FIX: Import 'formatTagDate' instead of 'formatTime'
 import { formatNaira, formatTagDate, type PegTagData } from "@/lib/pegtag";
 import { PegTagLogo } from "./PegTagLogo";
 import { cn } from "@/lib/utils";
@@ -19,8 +18,8 @@ export function PegTagCard({
   const [isExpired, setIsExpired] = useState(false);
 
   useEffect(() => {
-    // Timer Logic to show "Expires in 15m 30s"
-    const timer = setInterval(() => {
+    // ✅ FIX: Enhanced Timer Logic to handle Hours/Minutes/Seconds properly
+    const updateTimer = () => {
       const now = new Date().getTime();
       const validUntil = new Date(tag.validUntil).getTime();
       const distance = validUntil - now;
@@ -28,13 +27,22 @@ export function PegTagCard({
       if (distance < 0) {
         setIsExpired(true);
         setTimeLeft("Expired");
-        clearInterval(timer);
       } else {
+        const hours = Math.floor(distance / (1000 * 60 * 60));
         const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
         const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-        setTimeLeft(`${minutes}m ${seconds}s`);
+
+        // If more than 0 hours, show "2h 30m 10s", else just "30m 10s"
+        if (hours > 0) {
+          setTimeLeft(`${hours}h ${minutes}m ${seconds}s`);
+        } else {
+          setTimeLeft(`${minutes}m ${seconds}s`);
+        }
       }
-    }, 1000);
+    };
+
+    updateTimer(); // Run immediately
+    const timer = setInterval(updateTimer, 1000);
 
     return () => clearInterval(timer);
   }, [tag.validUntil]);
@@ -123,7 +131,6 @@ export function PegTagCard({
               </span>
             </div>
             <div className="text-right">
-              {/* ✅ FIX: Use 'formatTagDate' here */}
               <p className="text-xs font-black">
                 {isExpired ? "Invalid" : formatTagDate(tag.validUntil)}
               </p>

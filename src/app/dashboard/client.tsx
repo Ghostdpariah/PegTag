@@ -52,10 +52,13 @@ export default function DashboardClient({
   const [liveRate, setLiveRate] = useState<number>(0);
   const [isLoadingRate, setIsLoadingRate] = useState(true);
 
+  // Loading state for deletion
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
-  const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
 
-  // ✅ NEW STATE: Track which card is currently asking for duration
+  // Modal state
+  const [tagToDelete, setTagToDelete] = useState<string | null>(null);
+
+  const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
   const [selectingDurationId, setSelectingDurationId] = useState<string | null>(
     null,
   );
@@ -119,17 +122,25 @@ export default function DashboardClient({
     };
   }, [tags, liveRate]);
 
-  const handleDelete = async (e: React.MouseEvent, tagId: string) => {
+  // Open Modal
+  const promptDelete = (e: React.MouseEvent, tagId: string) => {
     e.preventDefault();
     e.stopPropagation();
+    setTagToDelete(tagId);
+  };
 
-    if (!confirm("Delete this tag?")) return;
+  // Confirm Delete
+  const confirmDelete = async () => {
+    if (!tagToDelete) return;
 
-    setIsDeleting(tagId);
+    setIsDeleting(tagToDelete);
+    const idToDelete = tagToDelete;
+    setTagToDelete(null); // Close modal immediately
+
     try {
-      const result = await deletePegTagAction(tagId);
+      const result = await deletePegTagAction(idToDelete);
       if (result.success) {
-        setTags((prev) => prev.filter((t) => t.id !== tagId));
+        setTags((prev) => prev.filter((t) => t.id !== idToDelete));
         toast.success("Record deleted");
       } else {
         toast.error("Could not delete record");
@@ -141,7 +152,6 @@ export default function DashboardClient({
     }
   };
 
-  // ✅ MODIFIED: Now accepts minutes as an argument
   const handleQuickUpdate = async (
     e: React.MouseEvent,
     oldTag: PegTagData,
@@ -149,8 +159,6 @@ export default function DashboardClient({
   ) => {
     e.preventDefault();
     e.stopPropagation();
-
-    // Close the picker
     setSelectingDurationId(null);
 
     if (liveRate === 0) {
@@ -165,7 +173,7 @@ export default function DashboardClient({
         productName: oldTag.productName,
         costInput: oldTag.costInput,
         margin: oldTag.margin,
-        validityMinutes: minutes, // ✅ USES SELECTED TIME
+        validityMinutes: minutes,
         uiMode: oldTag.protectionMode,
         currentRate: liveRate,
         pegCurrency: oldTag.pegCurrency,
@@ -190,7 +198,6 @@ export default function DashboardClient({
     router.push(`/verify/${tagId}`);
   };
 
-  // ✅ NEW: Opens the inline picker
   const toggleDurationPicker = (e: React.MouseEvent, tagId: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -204,307 +211,345 @@ export default function DashboardClient({
   const isEmpty = tags.length === 0;
 
   return (
-    <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
-              Live Inventory
-            </h1>
-            <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
-              {isLoadingRate ? (
-                <>Connecting to Market...</>
-              ) : (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  USD Rate Active: ₦{liveRate.toLocaleString()}
-                </>
-              )}
-            </p>
+    <>
+      <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+                Live Inventory
+              </h1>
+              <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
+                {isLoadingRate ? (
+                  <>Connecting to Market...</>
+                ) : (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    USD Rate Active: ₦{liveRate.toLocaleString()}
+                  </>
+                )}
+              </p>
+            </div>
+            {!isEmpty && (
+              <Link href="/create">
+                <Button
+                  size="sm"
+                  className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md hover:shadow-lg"
+                >
+                  <Plus className="h-3 w-3 mr-1" /> New Item
+                </Button>
+              </Link>
+            )}
           </div>
-          {!isEmpty && (
-            <Link href="/create">
-              <Button
-                size="sm"
-                className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md hover:shadow-lg"
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-orange-600 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4">
+                <TrendingUp className="h-24 w-24" />
+              </div>
+              <div className="space-y-1 relative z-10">
+                <p className="text-[10px] font-black uppercase tracking-widest text-orange-100">
+                  Total Replacement Value
+                </p>
+                <h2 className="text-2xl font-black tracking-tight font-mono">
+                  {formatNaira(stats.replacementValue)}
+                </h2>
+              </div>
+              <TrendingUp
+                className={cn(
+                  "h-6 w-6 relative z-10",
+                  isEmpty ? "text-orange-400" : "text-white",
+                )}
+              />
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-3xl p-6 flex items-center justify-between shadow-sm">
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                  Active Items
+                </p>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight font-mono">
+                  {stats.activeCount}
+                </h2>
+              </div>
+              <Zap
+                className={cn(
+                  "h-6 w-6",
+                  isEmpty ? "text-slate-300" : "text-orange-500",
+                )}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "flex flex-col md:flex-row gap-3 transition-opacity",
+            isEmpty && "opacity-50 pointer-events-none",
+          )}
+        >
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input
+              placeholder="Search inventory..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-orange-500 font-medium"
+            />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
+            {(["all", "valid", "expired"] as const).map((f) => (
+              <button
+                key={f}
+                onClick={() => setStatusFilter(f)}
+                className={cn(
+                  "px-5 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap",
+                  statusFilter === f
+                    ? "bg-orange-600 text-white border-orange-600 shadow-md"
+                    : "bg-white text-slate-500 border-slate-200",
+                )}
               >
-                <Plus className="h-3 w-3 mr-1" /> New Item
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {isEmpty ? (
+          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-6">
+            <div className="bg-white p-4 rounded-full shadow-sm">
+              <Calculator className="h-8 w-8 text-slate-400" />
+            </div>
+            <div className="max-w-xs space-y-2">
+              <h3 className="text-lg font-bold text-slate-900">
+                Start Tracking
+              </h3>
+              <p className="text-sm text-slate-500 leading-relaxed">
+                Add your stock to see live replacement costs.
+              </p>
+            </div>
+            <Link href="/create">
+              <Button className="h-12 px-8 bg-orange-600 text-white hover:bg-orange-700 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-orange-100 hover:scale-105 transition-transform">
+                Add First Item <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="bg-orange-600 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4">
-              <TrendingUp className="h-24 w-24" />
-            </div>
-            <div className="space-y-1 relative z-10">
-              <p className="text-[10px] font-black uppercase tracking-widest text-orange-100">
-                Total Replacement Value
-              </p>
-              <h2 className="text-2xl font-black tracking-tight font-mono">
-                {formatNaira(stats.replacementValue)}
-              </h2>
-            </div>
-            <TrendingUp
-              className={cn(
-                "h-6 w-6 relative z-10",
-                isEmpty ? "text-orange-400" : "text-white",
-              )}
-            />
           </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredTags.map((tag) => {
+              const statusObj = getValidityStatus(tag.validUntil);
+              const isProtected = tag.protectionMode === "protected";
+              const isExpired = !statusObj.isValid;
+              const isSelecting = selectingDurationId === tag.id;
 
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 flex items-center justify-between shadow-sm">
-            <div className="space-y-1">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                Active Items
-              </p>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight font-mono">
-                {stats.activeCount}
-              </h2>
-            </div>
-            <Zap
-              className={cn(
-                "h-6 w-6",
-                isEmpty ? "text-slate-300" : "text-orange-500",
-              )}
-            />
-          </div>
-        </div>
-      </div>
+              let suggestedPrice = 0;
+              let priceDiff = 0;
+              let isPriceRisk = false;
 
-      <div
-        className={cn(
-          "flex flex-col md:flex-row gap-3 transition-opacity",
-          isEmpty && "opacity-50 pointer-events-none",
-        )}
-      >
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder="Search inventory..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-orange-500 font-medium"
-          />
-        </div>
-        <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
-          {(["all", "valid", "expired"] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setStatusFilter(f)}
-              className={cn(
-                "px-5 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap",
-                statusFilter === f
-                  ? "bg-orange-600 text-white border-orange-600 shadow-md"
-                  : "bg-white text-slate-500 border-slate-200",
-              )}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-      </div>
+              if (liveRate > 0 && tag.pegCurrency === "USD") {
+                const effectiveRate = isProtected
+                  ? liveRate * SAFETY_BUFFER
+                  : liveRate;
+                const baseCost = tag.costInput * effectiveRate;
+                const withMargin = baseCost * (1 + tag.margin / 100);
+                suggestedPrice = Math.ceil(withMargin / 100) * 100;
 
-      {isEmpty ? (
-        <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-6">
-          <div className="bg-white p-4 rounded-full shadow-sm">
-            <Calculator className="h-8 w-8 text-slate-400" />
-          </div>
-          <div className="max-w-xs space-y-2">
-            <h3 className="text-lg font-bold text-slate-900">Start Tracking</h3>
-            <p className="text-sm text-slate-500 leading-relaxed">
-              Add your stock to see live replacement costs.
-            </p>
-          </div>
-          <Link href="/create">
-            <Button className="h-12 px-8 bg-orange-600 text-white hover:bg-orange-700 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-orange-100 hover:scale-105 transition-transform">
-              Add First Item <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredTags.map((tag) => {
-            const statusObj = getValidityStatus(tag.validUntil);
-            const isProtected = tag.protectionMode === "protected";
-            const isExpired = !statusObj.isValid;
-            const isSelecting = selectingDurationId === tag.id;
+                priceDiff = suggestedPrice - tag.finalPrice;
+                isPriceRisk = priceDiff > 0;
+              }
 
-            let suggestedPrice = 0;
-            let priceDiff = 0;
-            let isPriceRisk = false;
-
-            if (liveRate > 0 && tag.pegCurrency === "USD") {
-              const effectiveRate = isProtected
-                ? liveRate * SAFETY_BUFFER
-                : liveRate;
-              const baseCost = tag.costInput * effectiveRate;
-              const withMargin = baseCost * (1 + tag.margin / 100);
-              suggestedPrice = Math.ceil(withMargin / 100) * 100;
-
-              priceDiff = suggestedPrice - tag.finalPrice;
-              isPriceRisk = priceDiff > 0;
-            }
-
-            return (
-              <div
-                key={tag.id}
-                onClick={() => handleCardClick(tag.id)}
-                className="group cursor-pointer block bg-white border border-slate-200 rounded-3xl p-5 hover:border-orange-300 hover:shadow-lg hover:shadow-orange-50 transition-all active:scale-[0.99] relative overflow-hidden"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 relative z-10">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      {isProtected ? (
-                        <ShieldCheck className="h-4 w-4 text-green-500 shrink-0" />
-                      ) : (
-                        <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                      )}
-                      <h3
-                        className={cn(
-                          "font-black text-slate-900 uppercase truncate transition-colors",
-                          !isExpired && "group-hover:text-orange-600",
-                        )}
-                      >
-                        {tag.productName}
-                      </h3>
-                    </div>
-                    <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-slate-400">
-                      <span>{tag.id.split("-").pop()}</span>
-                      <span>•</span>
-                      <span>
-                        Input: {tag.pegCurrency === "USD" ? "$" : ""}
-                        {tag.costInput.toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  {liveRate > 0 && tag.pegCurrency === "USD" && (
-                    <div className="flex items-center gap-3 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-                      {/* Price Display (Hidden when selecting duration on small screens if needed, but flex handles it) */}
-                      {!isSelecting && (
-                        <div className="text-right">
-                          <p className="text-[9px] uppercase font-black text-slate-400">
-                            Current Safe Price
-                          </p>
-                          <p
-                            className={cn(
-                              "text-sm font-black tabular-nums",
-                              isPriceRisk ? "text-red-600" : "text-emerald-600",
-                            )}
-                          >
-                            {formatNaira(suggestedPrice)}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* ACTION AREA */}
-                      <div
-                        className="relative"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {isSelecting ? (
-                          // ✅ DURATION PICKER MODE
-                          <div className="flex items-center gap-1 animate-in slide-in-from-right-2 duration-200">
-                            {[
-                              { label: "1H", mins: 60 },
-                              { label: "24H", mins: 1440 },
-                              { label: "7D", mins: 10080 },
-                            ].map((opt) => (
-                              <Button
-                                key={opt.label}
-                                size="sm"
-                                onClick={(e) =>
-                                  handleQuickUpdate(e, tag, opt.mins)
-                                }
-                                className="h-8 px-2.5 text-[10px] font-black bg-slate-900 text-white hover:bg-slate-700"
-                              >
-                                {opt.label}
-                              </Button>
-                            ))}
-                            <button
-                              onClick={(e) => toggleDurationPicker(e, tag.id)}
-                              className="p-1 text-slate-300 hover:text-slate-500"
-                            >
-                              <XCircle className="h-5 w-5" />
-                            </button>
-                          </div>
+              return (
+                <div
+                  key={tag.id}
+                  onClick={() => handleCardClick(tag.id)}
+                  className="group cursor-pointer block bg-white border border-slate-200 rounded-3xl p-5 hover:border-orange-300 hover:shadow-lg hover:shadow-orange-50 transition-all active:scale-[0.99] relative overflow-hidden"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 relative z-10">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        {isProtected ? (
+                          <ShieldCheck className="h-4 w-4 text-green-500 shrink-0" />
                         ) : (
-                          // ✅ DEFAULT BUTTON MODE
-                          (Math.abs(priceDiff) > 1000 || isExpired) && (
-                            <Button
-                              size="sm"
-                              disabled={isRegenerating === tag.id}
-                              onClick={(e) => toggleDurationPicker(e, tag.id)}
-                              className={cn(
-                                "h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide shadow-sm",
-                                isPriceRisk || isExpired
-                                  ? "bg-red-100 text-red-700 hover:bg-red-200 border border-red-200"
-                                  : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200",
-                              )}
-                            >
-                              {isRegenerating === tag.id ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                <div className="flex items-center gap-1">
-                                  {isExpired ? (
-                                    <Clock className="h-3 w-3" />
-                                  ) : isPriceRisk ? (
-                                    <ArrowUpRight className="h-3 w-3" />
-                                  ) : (
-                                    <ArrowDownRight className="h-3 w-3" />
-                                  )}
-                                  {isExpired
-                                    ? "Revive"
-                                    : isPriceRisk
-                                      ? "Update"
-                                      : "Safe"}
-                                </div>
-                              )}
-                            </Button>
-                          )
+                          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                         )}
+                        <h3
+                          className={cn(
+                            "font-black text-slate-900 uppercase truncate transition-colors",
+                            !isExpired && "group-hover:text-orange-600",
+                          )}
+                        >
+                          {tag.productName}
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-slate-400">
+                        <span>{tag.id.split("-").pop()}</span>
+                        <span>•</span>
+                        <span>
+                          Input: {tag.pegCurrency === "USD" ? "$" : ""}
+                          {tag.costInput.toLocaleString()}
+                        </span>
                       </div>
                     </div>
-                  )}
 
-                  <div className="flex items-center gap-4 text-right shrink-0">
-                    <div>
-                      <p
-                        className={cn(
-                          "text-lg font-black tabular-nums tracking-tight",
-                          isExpired
-                            ? "text-slate-300 line-through decoration-2"
-                            : "text-slate-900",
+                    {liveRate > 0 && tag.pegCurrency === "USD" && (
+                      <div className="flex items-center gap-3 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                        {!isSelecting && (
+                          <div className="text-right">
+                            <p className="text-[9px] uppercase font-black text-slate-400">
+                              Current Safe Price
+                            </p>
+                            <p
+                              className={cn(
+                                "text-sm font-black tabular-nums",
+                                isPriceRisk
+                                  ? "text-red-600"
+                                  : "text-emerald-600",
+                              )}
+                            >
+                              {formatNaira(suggestedPrice)}
+                            </p>
+                          </div>
                         )}
-                      >
-                        {formatNaira(tag.finalPrice)}
-                      </p>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">
-                        {isExpired ? "Expired" : "Locked Price"}
-                      </p>
-                    </div>
 
-                    <button
-                      onClick={(e) => handleDelete(e, tag.id)}
-                      disabled={isDeleting === tag.id}
-                      className="p-3 -mr-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                    >
-                      {isDeleting === tag.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </button>
+                        <div
+                          className="relative"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {isSelecting ? (
+                            <div className="flex items-center gap-1 animate-in slide-in-from-right-2 duration-200">
+                              {[
+                                { label: "1H", mins: 60 },
+                                { label: "24H", mins: 1440 },
+                              ].map((opt) => (
+                                <Button
+                                  key={opt.label}
+                                  size="sm"
+                                  onClick={(e) =>
+                                    handleQuickUpdate(e, tag, opt.mins)
+                                  }
+                                  className="h-8 px-2.5 text-[10px] font-black bg-slate-900 text-white hover:bg-slate-700"
+                                >
+                                  {opt.label}
+                                </Button>
+                              ))}
+                              <button
+                                onClick={(e) => toggleDurationPicker(e, tag.id)}
+                                className="p-1 text-slate-300 hover:text-slate-500"
+                              >
+                                <XCircle className="h-5 w-5" />
+                              </button>
+                            </div>
+                          ) : (
+                            (Math.abs(priceDiff) > 1000 || isExpired) && (
+                              <Button
+                                size="sm"
+                                disabled={isRegenerating === tag.id}
+                                onClick={(e) => toggleDurationPicker(e, tag.id)}
+                                className={cn(
+                                  "h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide shadow-sm",
+                                  isPriceRisk || isExpired
+                                    ? "bg-red-100 text-red-700 hover:bg-red-200 border border-red-200"
+                                    : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200",
+                                )}
+                              >
+                                {isRegenerating === tag.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <div className="flex items-center gap-1">
+                                    {isExpired ? (
+                                      <Clock className="h-3 w-3" />
+                                    ) : isPriceRisk ? (
+                                      <ArrowUpRight className="h-3 w-3" />
+                                    ) : (
+                                      <ArrowDownRight className="h-3 w-3" />
+                                    )}
+                                    {isExpired
+                                      ? "Revive"
+                                      : isPriceRisk
+                                        ? "Update"
+                                        : "Safe"}
+                                  </div>
+                                )}
+                              </Button>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-4 text-right shrink-0">
+                      <div>
+                        <p
+                          className={cn(
+                            "text-lg font-black tabular-nums tracking-tight",
+                            isExpired
+                              ? "text-slate-300 line-through decoration-2"
+                              : "text-slate-900",
+                          )}
+                        >
+                          {formatNaira(tag.finalPrice)}
+                        </p>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase">
+                          {isExpired ? "Expired" : "Locked Price"}
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={(e) => promptDelete(e, tag.id)}
+                        disabled={isDeleting === tag.id}
+                        className="p-3 -mr-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                      >
+                        {isDeleting === tag.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ✅ CUSTOM DELETE MODAL (Fixed Visibility) */}
+      {tagToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl animate-in zoom-in-95 duration-200 scale-100">
+            <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto">
+              <Trash2 className="h-6 w-6 text-red-600" />
+            </div>
+            <div className="text-center mb-6">
+              <h3 className="text-lg font-black text-slate-900 uppercase">
+                Delete this Tag?
+              </h3>
+              <p className="text-sm text-slate-500 mt-2">
+                This action cannot be undone. The price verification link will
+                stop working immediately.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setTagToDelete(null)}
+                className="h-12 rounded-xl font-bold border-slate-200 text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </Button>
+              {/* ✅ FORCED VISIBILITY: Red Background + White Text */}
+              <Button
+                onClick={confirmDelete}
+                variant="destructive"
+                className="h-12 rounded-xl font-bold !bg-red-600 hover:!bg-red-700 !text-white shadow-lg shadow-red-100"
+              >
+                Delete Forever
+              </Button>
+            </div>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

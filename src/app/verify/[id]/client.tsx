@@ -111,7 +111,8 @@ export default function VerifyClient({ id }: VerifyClientProps) {
     statusTheme = {
       color: "bg-green-50 text-green-700 border-green-200",
       icon: ShieldCheck,
-      title: "Oracle Verified",
+      // ✅ CHANGED: Customer friendly language
+      title: "Verified Authentic",
       desc: "This price is backed by live market data.",
     };
   } else {
@@ -119,7 +120,8 @@ export default function VerifyClient({ id }: VerifyClientProps) {
       color: "bg-amber-50 text-amber-700 border-amber-200",
       icon: AlertTriangle,
       title: "Manual Rate",
-      desc: "Merchant set this rate manually. Not verified by PegTag Oracle.",
+      // ✅ CHANGED: Softer warning
+      desc: "Merchant set this rate manually.",
     };
   }
 

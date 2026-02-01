@@ -56,6 +56,10 @@ export function Calculator() {
   const [costInput, setCostInput] = useState("");
   const [margin, setMargin] = useState("15");
   const [includeVat, setIncludeVat] = useState(false);
+
+  // ✅ UPDATE: Default to 1 Hour (60 mins) to drive scarcity
+  const [validityDuration, setValidityDuration] = useState("60");
+
   const [manualRate, setManualRate] = useState<string>("");
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
 
@@ -184,13 +188,12 @@ export function Calculator() {
       : parseFloat(manualRate) || oracle.rate;
 
   const handleGenerate = async () => {
-    // ✅ STRATEGY: Hard Stop at 3. Push for Signup.
     if (guestCreditsUsed >= 3) {
       toast.info("You've hit the guest limit!", {
         description: "Create a free account to generate unlimited tags.",
         action: {
           label: "Sign Up Free",
-          onClick: () => (window.location.href = "/login"), // Assuming you have auth set up, or /signup
+          onClick: () => (window.location.href = "/login"),
         },
         duration: 5000,
       });
@@ -221,7 +224,7 @@ export function Calculator() {
         productName: includeVat ? `${productName} (VAT Incl.)` : productName,
         costInput: costValue,
         margin: effectiveMargin,
-        validityMinutes: 60,
+        validityMinutes: parseInt(validityDuration), // ✅ Uses the 30/60/1440 values
         uiMode,
         currentRate: effectiveRate,
         pegCurrency,
@@ -231,11 +234,10 @@ export function Calculator() {
         setGeneratedTag(result.tag);
         toast.success("Tag Generated Successfully");
 
-        // ✅ INCREMENT CREDITS
         const newCount = guestCreditsUsed + 1;
         setGuestCreditsUsed(newCount);
         localStorage.setItem("pegtag_guest_count", newCount.toString());
-        window.dispatchEvent(new Event("storage")); // Updates Header Badge
+        window.dispatchEvent(new Event("storage"));
 
         setTimeout(() => {
           document
@@ -318,7 +320,7 @@ export function Calculator() {
       </div>
 
       <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-        {/* ... INPUTS REMAIN EXACTLY THE SAME ... */}
+        {/* ... INPUTS SAME AS BEFORE ... */}
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="text-[9px] font-black uppercase text-slate-400 tracking-widest">
@@ -425,7 +427,27 @@ export function Calculator() {
           </div>
         </div>
 
-        <div className="space-y-2">
+        {/* ✅ FIX: RESTRICTED OPTIONS ONLY */}
+        <div className="space-y-1.5">
+          <Label className="text-[9px] font-black uppercase text-slate-400 tracking-widest">
+            Validity Period
+          </Label>
+          <Select value={validityDuration} onValueChange={setValidityDuration}>
+            <SelectTrigger className="h-10 rounded-lg font-bold bg-white border-slate-200 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="30">30 Minutes</SelectItem>
+              <SelectItem value="60">1 Hour</SelectItem>
+              <SelectItem value="1440">24 Hours</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-[10px] text-slate-400 font-medium">
+            *Longer durations require a Pro Account
+          </p>
+        </div>
+
+        <div className="space-y-2 pt-2">
           <div className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg border border-slate-100">
             <input
               type="checkbox"
@@ -477,14 +499,13 @@ export function Calculator() {
         </div>
       </div>
 
-      {/* ✅ BUTTON LOGIC: Changes color ONLY when limit is reached */}
       <Button
         onClick={handleGenerate}
         disabled={isGenerating}
         className={`w-full h-14 rounded-xl font-black uppercase shadow-lg transition-all active:scale-[0.98] ${
           guestCreditsUsed >= 3
-            ? "bg-slate-300 text-slate-500 shadow-none cursor-not-allowed hover:bg-slate-300" // Disabled Look
-            : "bg-orange-600 hover:bg-orange-700 text-white shadow-orange-100" // Original Orange
+            ? "bg-slate-300 text-slate-500 shadow-none cursor-not-allowed hover:bg-slate-300"
+            : "bg-orange-600 hover:bg-orange-700 text-white shadow-orange-100"
         }`}
       >
         {isGenerating ? (
