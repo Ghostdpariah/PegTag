@@ -1,7 +1,14 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    // 1. CHANGE THIS to "es2020" (or "esnext")
+    "target": "es2020",
+    // 2. ENSURE "es2020" or "esnext" is included here
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    // ... keep your other existing settings below ...
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -19,7 +26,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
   "include": [
@@ -27,8 +36,9 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }
