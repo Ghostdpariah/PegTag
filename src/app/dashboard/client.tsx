@@ -3,9 +3,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
-  CheckCircle2,
-  AlertCircle,
   ShieldCheck,
   Calculator,
   ArrowRight,
@@ -20,6 +19,10 @@ import {
   ArrowDownRight,
   Clock,
   XCircle,
+  Crown,
+  Star,
+  Lock,
+  Gem, // ✅ Diamond icon for VIPs
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,14 +36,26 @@ import { cn } from "@/lib/utils";
 import { deletePegTagAction, createPegTagAction } from "@/app/actions";
 import { toast } from "sonner";
 
+const UpgradeModal = dynamic(
+  () => import("@/components/UpgradeModal").then((mod) => mod.UpgradeModal),
+  { ssr: false },
+);
+
+// ✅ ADDED 'tier' TO PROPS
 interface DashboardClientProps {
   tags: PegTagData[];
+  userEmail: string;
+  isPro: boolean;
+  tier: string;
 }
 
 const SAFETY_BUFFER = 1.015;
 
 export default function DashboardClient({
   tags: initialTags,
+  userEmail,
+  isPro,
+  tier, // ✅ Destructure Tier
 }: DashboardClientProps) {
   const router = useRouter();
   const [tags, setTags] = useState(initialTags || []);
@@ -51,17 +66,14 @@ export default function DashboardClient({
 
   const [liveRate, setLiveRate] = useState<number>(0);
   const [isLoadingRate, setIsLoadingRate] = useState(true);
-
-  // Loading state for deletion
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
-
-  // Modal state
   const [tagToDelete, setTagToDelete] = useState<string | null>(null);
-
   const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
   const [selectingDurationId, setSelectingDurationId] = useState<string | null>(
     null,
   );
+
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   useEffect(() => {
     const fetchLiveRate = async () => {
@@ -122,20 +134,18 @@ export default function DashboardClient({
     };
   }, [tags, liveRate]);
 
-  // Open Modal
   const promptDelete = (e: React.MouseEvent, tagId: string) => {
     e.preventDefault();
     e.stopPropagation();
     setTagToDelete(tagId);
   };
 
-  // Confirm Delete
   const confirmDelete = async () => {
     if (!tagToDelete) return;
 
     setIsDeleting(tagToDelete);
     const idToDelete = tagToDelete;
-    setTagToDelete(null); // Close modal immediately
+    setTagToDelete(null);
 
     try {
       const result = await deletePegTagAction(idToDelete);
@@ -179,6 +189,11 @@ export default function DashboardClient({
         pegCurrency: oldTag.pegCurrency,
       });
 
+      if (!result.success && result.message === "LIMIT_REACHED") {
+        setShowUpgrade(true);
+        return;
+      }
+
       if (result.success && result.tag) {
         toast.success(
           `Tag Updated (Valid for ${minutes > 60 ? minutes / 60 + " hours" : minutes + " mins"})`,
@@ -210,8 +225,21 @@ export default function DashboardClient({
 
   const isEmpty = tags.length === 0;
 
+  // ✅ LOGIC: Determine Max Count Display
+  const maxCountDisplay = useMemo(() => {
+    if (tier === "influencer") return "∞"; // Infinity symbol for Influencers
+    if (isPro) return "50";
+    return "0";
+  }, [tier, isPro]);
+
   return (
     <>
+      <UpgradeModal
+        isOpen={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        userEmail={userEmail}
+      />
+
       <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -230,19 +258,51 @@ export default function DashboardClient({
                 )}
               </p>
             </div>
-            {!isEmpty && (
-              <Link href="/create">
+
+            <div className="flex items-center gap-2">
+              {isPro ? (
+                <>
+                  {/* ✅ BADGE LOGIC: Purple for Influencer, Gold for Pro */}
+                  {tier === "influencer" ? (
+                    <div className="hidden sm:flex items-center gap-2 bg-purple-100 border border-purple-200 text-purple-900 px-4 py-2 rounded-full shadow-sm">
+                      <Gem className="h-4 w-4 fill-purple-500 text-purple-600" />
+                      <span className="text-xs font-black uppercase tracking-widest">
+                        VIP Access
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="hidden sm:flex items-center gap-2 bg-gradient-to-r from-yellow-100 to-amber-100 border border-amber-200 text-amber-900 px-4 py-2 rounded-full shadow-sm">
+                      <Star className="h-4 w-4 fill-amber-500 text-amber-600" />
+                      <span className="text-xs font-black uppercase tracking-widest">
+                        Pro Plan
+                      </span>
+                    </div>
+                  )}
+
+                  <Link href="/create">
+                    <Button
+                      size="sm"
+                      className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md hover:shadow-lg"
+                    >
+                      <Plus className="h-3 w-3 mr-1" /> New Item
+                    </Button>
+                  </Link>
+                </>
+              ) : (
                 <Button
                   size="sm"
-                  className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md hover:shadow-lg"
+                  onClick={() => setShowUpgrade(true)}
+                  className="bg-slate-900 text-white hover:bg-slate-800 rounded-full text-xs font-bold uppercase tracking-widest shadow-md animate-pulse"
                 >
-                  <Plus className="h-3 w-3 mr-1" /> New Item
+                  <Lock className="h-3 w-3 mr-1 text-orange-400" />
+                  Unlock Access
                 </Button>
-              </Link>
-            )}
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Total Value Card */}
             <div className="bg-orange-600 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4">
                 <TrendingUp className="h-24 w-24" />
@@ -263,14 +323,21 @@ export default function DashboardClient({
               />
             </div>
 
+            {/* Active Items Card */}
             <div className="bg-white border border-slate-200 rounded-3xl p-6 flex items-center justify-between shadow-sm">
               <div className="space-y-1">
                 <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                  Active Items
+                  Tags Used
                 </p>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight font-mono">
-                  {stats.activeCount}
-                </h2>
+                <div className="flex items-baseline gap-1">
+                  <h2 className="text-2xl font-black text-slate-900 tracking-tight font-mono">
+                    {stats.activeCount}
+                  </h2>
+                  {/* ✅ FIXED: Shows "∞" for Influencers */}
+                  <span className="text-sm font-bold text-slate-300">
+                    / {maxCountDisplay}
+                  </span>
+                </div>
               </div>
               <Zap
                 className={cn(
@@ -282,6 +349,7 @@ export default function DashboardClient({
           </div>
         </div>
 
+        {/* ... Search / Filter Controls ... */}
         <div
           className={cn(
             "flex flex-col md:flex-row gap-3 transition-opacity",
@@ -328,11 +396,22 @@ export default function DashboardClient({
                 Add your stock to see live replacement costs.
               </p>
             </div>
-            <Link href="/create">
-              <Button className="h-12 px-8 bg-orange-600 text-white hover:bg-orange-700 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-orange-100 hover:scale-105 transition-transform">
-                Add First Item <ArrowRight className="ml-2 h-4 w-4" />
+
+            {isPro ? (
+              <Link href="/create">
+                <Button className="h-12 px-8 bg-orange-600 text-white hover:bg-orange-700 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-orange-100 hover:scale-105 transition-transform">
+                  Add First Item <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+            ) : (
+              <Button
+                onClick={() => setShowUpgrade(true)}
+                className="h-12 px-8 bg-slate-900 text-white hover:bg-slate-800 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg"
+              >
+                <Crown className="mr-2 h-4 w-4 text-orange-400 fill-orange-400" />
+                Unlock 50 Tags
               </Button>
-            </Link>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -513,43 +592,6 @@ export default function DashboardClient({
           </div>
         )}
       </div>
-
-      {/* ✅ CUSTOM DELETE MODAL (Fixed Visibility) */}
-      {tagToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl animate-in zoom-in-95 duration-200 scale-100">
-            <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Trash2 className="h-6 w-6 text-red-600" />
-            </div>
-            <div className="text-center mb-6">
-              <h3 className="text-lg font-black text-slate-900 uppercase">
-                Delete this Tag?
-              </h3>
-              <p className="text-sm text-slate-500 mt-2">
-                This action cannot be undone. The price verification link will
-                stop working immediately.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setTagToDelete(null)}
-                className="h-12 rounded-xl font-bold border-slate-200 text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </Button>
-              {/* ✅ FORCED VISIBILITY: Red Background + White Text */}
-              <Button
-                onClick={confirmDelete}
-                variant="destructive"
-                className="h-12 rounded-xl font-bold !bg-red-600 hover:!bg-red-700 !text-white shadow-lg shadow-red-100"
-              >
-                Delete Forever
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }

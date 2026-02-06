@@ -5,8 +5,14 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { type CurrencyCode, type PegTagData } from "@/lib/pegtag";
 import { revalidatePath } from "next/cache";
-// ✅ IMPORT THE NEW SECURE LOGIC
 import { calculateSecurePrice } from "@/app/actions/oracle";
+
+// 1. DEFINE CONSTANTS
+const LIMITS = {
+  FREE: 0, // ✅ ENFORCED: 0 Free Tags (Must Upgrade)
+  PRO: 50, // ✅ Standard Pro Limit
+  INFLUENCER: 999999, // ✅ NEW: Effectively Unlimited for VIPs
+};
 
 type CreateTagResponse =
   | { success: true; tag: PegTagData }
@@ -22,7 +28,7 @@ function generateShortId(length = 6) {
 }
 
 /**
- * ⚡ CREATE ACTION
+ * ⚡ CREATE ACTION (With Limit Check)
  */
 export async function createPegTagAction(data: {
   productName: string;
@@ -51,8 +57,40 @@ export async function createPegTagAction(data: {
       data: { user },
     } = await supabase.auth.getUser();
 
-    // ✅ SECURE CALCULATION (Server Side)
-    // We do NOT trust the client's math. We recalculate here.
+    // 🛑 LIMIT CHECK START
+    if (user) {
+      // 1. Check User's Tier
+      const { data: userLimit } = await supabaseAdmin
+        .from("user_limits")
+        .select("tier")
+        .eq("user_id", user.id)
+        .single();
+
+      // Determine Limit based on Tier
+      let maxTags = LIMITS.FREE; // Default to 0
+
+      if (userLimit?.tier === "pro") {
+        maxTags = LIMITS.PRO;
+      } else if (userLimit?.tier === "influencer") {
+        maxTags = LIMITS.INFLUENCER; // ✅ VIP Check
+      }
+
+      // 2. Count Active Tags
+      const { count } = await supabaseAdmin
+        .from("price_locks")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      if (count !== null && count >= maxTags) {
+        return {
+          success: false,
+          message: "LIMIT_REACHED", // Triggers the modal
+        };
+      }
+    }
+    // 🛑 LIMIT CHECK END
+
+    // ✅ SECURE CALCULATION
     const { finalPrice } = await calculateSecurePrice(
       data.costInput,
       data.margin,
@@ -123,5 +161,66 @@ export async function deletePegTagAction(tagId: string) {
   } catch (err) {
     console.error("Delete Failed:", err);
     return { success: false, message: "Could not delete tag" };
+  }
+}
+
+/**
+ * 💳 PAYMENT VERIFICATION ACTION
+ * Call this from the Frontend when Paystack says "Success"
+ */
+export async function verifyPaymentAction(reference: string) {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, message: "User not logged in" };
+
+  try {
+    // 1. Verify with Paystack Server (Security Step)
+    const verifyRes = await fetch(
+      `https://api.paystack.co/transaction/verify/${reference}`,
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+        },
+      },
+    );
+
+    const verifyData = await verifyRes.json();
+
+    if (!verifyData.status || verifyData.data.status !== "success") {
+      return { success: false, message: "Payment verification failed" };
+    }
+
+    // 2. Upgrade User in Database
+    // We use 'upsert' to create OR update the row
+    const { error } = await supabaseAdmin.from("user_limits").upsert(
+      {
+        user_id: user.id,
+        tier: "pro", // ✅ Lowercase confirmed
+        daily_count: 0,
+      },
+      { onConflict: "user_id" },
+    );
+
+    if (error) {
+      console.error("Upgrade Error:", error);
+      return {
+        success: false,
+        message: "Payment valid, but database update failed.",
+      };
+    }
+
+    revalidatePath("/dashboard"); // Refresh UI
+    return { success: true };
+  } catch (error) {
+    console.error("Payment Verification Error:", error);
+    return { success: false, message: "System error during verification" };
   }
 }

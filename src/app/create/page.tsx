@@ -5,6 +5,8 @@ import { Calculator } from "@/components/Calculator";
 import { ArrowLeft, Zap } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+// ✅ IMPORT ADMIN TO CHECK TIER
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 // Protected Route: Server Check
 export default async function CreatePage() {
@@ -24,29 +26,51 @@ export default async function CreatePage() {
   // Security: Kick guests out
   const { data } = await supabase.auth.getUser();
   if (!data?.user) {
-    redirect("/login");
+    redirect("/auth"); // ✅ Pointing to /auth (Magic Link) for consistency
   }
+
+  // ✅ NEW LOGIC: Check Tier explicitly
+  const { data: userLimit } = await supabaseAdmin
+    .from("user_limits")
+    .select("tier")
+    .eq("user_id", data.user.id)
+    .single();
+
+  const tier = userLimit?.tier || "free";
+
+  // Influencers and Pros get the "Unlocked" calculator
+  const isPro = tier === "pro" || tier === "influencer";
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-20">
       {/* 1. Functional Header */}
       <div className="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-50">
         <div className="container mx-auto max-w-lg flex items-center justify-between">
-          <Link href="/history">
+          <Link href="/dashboard">
             <Button
               variant="ghost"
               size="sm"
               className="-ml-2 text-slate-500 hover:text-slate-900"
             >
-              <ArrowLeft className="h-4 w-4 mr-1" /> Back to Ledger
+              <ArrowLeft className="h-4 w-4 mr-1" /> Back to Dashboard
             </Button>
           </Link>
-          <div className="flex items-center gap-1.5 px-2 py-1 bg-orange-50 text-orange-700 rounded-full border border-orange-100">
-            <Zap className="h-3 w-3 fill-current" />
-            <span className="text-[10px] font-black uppercase tracking-widest">
-              Pro Mode
-            </span>
-          </div>
+
+          {/* Status Badge */}
+          {isPro ? (
+            <div className="flex items-center gap-1.5 px-2 py-1 bg-orange-50 text-orange-700 rounded-full border border-orange-100">
+              <Zap className="h-3 w-3 fill-current" />
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                {tier === "influencer" ? "VIP Mode" : "Pro Mode"}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-100 text-slate-500 rounded-full border border-slate-200">
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                Free Mode
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -63,7 +87,8 @@ export default async function CreatePage() {
 
         {/* 3. The Calculator Surface */}
         <div className="bg-white rounded-[24px] shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden p-4 sm:p-6">
-          <Calculator />
+          {/* ✅ CRITICAL FIX: Pass the isPro prop */}
+          <Calculator isPro={isPro} />
         </div>
       </div>
     </div>

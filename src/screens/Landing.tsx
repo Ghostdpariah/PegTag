@@ -7,12 +7,9 @@ import {
   Share2,
   Zap,
   Wallet,
-  Phone,
-  Calculator as CalcIcon,
-  ArrowRight,
-  ChevronRight,
+  TrendingUp,
+  Send,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Calculator } from "@/components/Calculator";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +23,6 @@ interface FeatureItem {
 const FEATURES: FeatureItem[] = [
   {
     icon: ShieldCheck,
-    // ✅ REBRAND: Aligned with Calculator
     title: "Auto-Peg (FX)",
     description: "Prices update with live market rates.",
     className: "text-green-700 bg-green-50 border-green-100",
@@ -48,21 +44,24 @@ const FEATURES: FeatureItem[] = [
 const STEPS = [
   {
     id: "01",
-    title: "Enter Cost",
-    desc: "Input supplier price.",
+    title: "1. Tell us what you bought",
+    desc: "Did you buy goods in Dollars or Naira? Just enter the amount you spent to buy the item.",
+    tip: "Tracks your cost price instantly.",
     icon: Wallet,
   },
   {
     id: "02",
-    title: "Set Margin",
-    desc: "Safe Naira price.",
-    icon: CalcIcon,
+    title: "2. We calculate the Safe Price",
+    desc: "Don't guess. We check the live market rate and add your profit. If the Dollar rises, your price rises too.",
+    tip: "No more 'Shortage' when restocking.",
+    icon: TrendingUp,
   },
   {
     id: "03",
-    title: "Share Tag",
-    desc: "Send via WhatsApp.",
-    icon: Phone,
+    title: "3. Send to Customer",
+    desc: "Share the tag on WhatsApp and on social media. The customer sees the correct price. You get paid, and you can afford to restock.",
+    tip: "Stop arguing about prices.",
+    icon: Send,
   },
 ];
 
@@ -76,21 +75,15 @@ export default function LandingScreen() {
     setGuestCount(stored ? parseInt(stored) : 0);
   }, []);
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-
+  // ✅ UPDATE: Changed limit from 3 to 5
   const remainingCredits =
-    guestCount !== null ? Math.max(0, 3 - guestCount) : 3;
+    guestCount !== null ? Math.max(0, 5 - guestCount) : 5;
 
   return (
-    <div className="container mx-auto px-4 md:px-6 pb-12 pt-2 md:pt-8 overflow-x-hidden">
+    <div className="container mx-auto px-4 md:px-6 pt-2 md:pt-8 overflow-x-hidden">
       {/* --- HERO SECTION --- */}
       <section
-        className="relative isolate mb-8 lg:mb-32"
+        className="relative isolate mb-12 lg:mb-24"
         aria-label="Hero Section"
       >
         <div className="flex flex-col lg:grid lg:grid-cols-2 gap-4 lg:gap-16 items-center">
@@ -211,8 +204,9 @@ export default function LandingScreen() {
                         : "",
                     )}
                   >
+                    {/* ✅ UPDATE: Display 5 Free */}
                     {mounted && <Zap className="h-3 w-3 fill-current" />}
-                    {!mounted ? "..." : `${remainingCredits}/3 Free`}
+                    {!mounted ? "..." : `${remainingCredits}/5 Free`}
                   </span>
                 </div>
               </div>
@@ -224,7 +218,6 @@ export default function LandingScreen() {
               <div className="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-slate-50 text-center relative z-10">
                 <p className="text-[9px] md:text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center justify-center gap-2">
                   <ShieldCheck className="h-3 w-3" />
-                  {/* ✅ COMPLIANCE FIX: Replaced Bank-Grade */}
                   Tamper-Proof Verification
                 </p>
               </div>
@@ -233,68 +226,49 @@ export default function LandingScreen() {
         </div>
       </section>
 
-      {/* --- HOW IT WORKS --- */}
+      {/* --- HOW IT WORKS (EDUCATIVE) --- */}
       <section
         id="how-it-works"
-        className="py-8 md:py-24 border-t border-slate-200 bg-[#F8FAFC] -mx-4 md:mx-0 px-4 md:px-8 md:rounded-[40px] md:my-12"
+        className="py-12 md:py-24 border-t border-slate-200 bg-[#F8FAFC] -mx-4 md:mx-0 px-4 md:px-8 md:rounded-[40px]"
         aria-label="How it works"
       >
         <div className="container mx-auto max-w-5xl">
-          <div className="text-center mb-8 md:mb-16 space-y-2 md:space-y-3">
-            <h2 className="text-xl md:text-4xl font-black text-slate-900 tracking-tight">
-              Protect your margins
+          <div className="text-center mb-12 md:mb-20 space-y-4">
+            <h2 className="text-2xl md:text-4xl font-black text-slate-900 tracking-tight max-w-3xl mx-auto">
+              Stop losing money, We ensure you can restock after you sell.
             </h2>
-            <p className="text-slate-500 text-xs md:text-lg font-medium">
-              3 simple steps. Zero volatility.
+            <p className="text-slate-500 text-sm md:text-lg font-medium max-w-2xl mx-auto leading-relaxed">
+              PegTag watches the Dollar rate 24/7 so you never sell at a loss.
+              It&apos;s a smart calculator for your business.
             </p>
           </div>
 
-          {/* DESKTOP */}
-          <div className="hidden md:grid md:grid-cols-[1fr,auto,1fr,auto,1fr] gap-4 items-center">
+          <div className="grid md:grid-cols-3 gap-6 md:gap-8 relative">
+            {/* Connector Line (Desktop Only) */}
+            <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-slate-200 -z-10" />
+
             {STEPS.map((step, i) => (
-              <div key={step.id} className="contents">
-                <div className="group relative flex flex-col items-center text-center p-8 bg-white rounded-[24px] border border-slate-100 shadow-xl shadow-slate-100/50 hover:-translate-y-1 transition-transform duration-300">
-                  <div className="absolute top-4 right-4 text-[10px] font-black text-slate-200">
-                    {step.id}
+              <div key={i} className="relative group h-full">
+                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 h-full hover:shadow-xl hover:shadow-orange-100/50 transition-all duration-300 hover:-translate-y-1 flex flex-col items-center text-center">
+                  <div className="w-14 h-14 md:w-16 md:h-16 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                    <step.icon
+                      className="h-7 w-7 md:h-8 md:w-8"
+                      strokeWidth={2}
+                    />
                   </div>
-                  <div className="h-16 w-16 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                    <step.icon className="h-8 w-8" strokeWidth={2} />
-                  </div>
-                  <h3 className="text-lg font-black text-slate-900 uppercase mb-3">
+
+                  <h3 className="text-lg md:text-xl font-black text-slate-900 mb-4 uppercase tracking-wide">
                     {step.title}
                   </h3>
-                  <p className="text-sm text-slate-500 font-medium px-2">
+
+                  <p className="text-slate-500 text-sm md:text-base font-medium leading-relaxed mb-8">
                     {step.desc}
                   </p>
-                </div>
-                {i !== STEPS.length - 1 && (
-                  <div className="flex justify-center text-slate-300">
-                    <ArrowRight className="h-6 w-6" />
+
+                  <div className="mt-auto flex items-center justify-center gap-2 text-[10px] md:text-xs font-bold text-slate-400 bg-slate-50 py-2 px-3 rounded-full border border-slate-100">
+                    <ShieldCheck className="h-3 w-3" />
+                    {step.tip}
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* MOBILE: Compact Thread */}
-          <div className="md:hidden relative pl-4 space-y-6">
-            <div className="absolute top-3 bottom-8 left-[23px] w-0.5 bg-slate-200 z-0" />
-
-            {STEPS.map((step) => (
-              <div key={step.id} className="relative z-10 flex gap-4">
-                <div className="flex-shrink-0">
-                  <div className="h-10 w-10 bg-white border border-slate-100 rounded-full flex items-center justify-center shadow-sm relative z-20">
-                    <step.icon className="h-4 w-4 text-orange-600" />
-                  </div>
-                </div>
-
-                <div className="pt-1 w-full">
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-0.5">
-                    {step.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                    {step.desc}
-                  </p>
                 </div>
               </div>
             ))}

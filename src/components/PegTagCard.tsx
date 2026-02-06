@@ -107,8 +107,9 @@ export function PegTagCard({
                 </div>
               )}
             </div>
+            {/* ✅ FIXED: More customer-friendly text */}
             <p className="text-xs text-slate-400 font-medium mt-1">
-              Protected Price (Includes Buffer)
+              Guaranteed Price
             </p>
           </div>
 

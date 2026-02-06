@@ -1,8 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import DashboardClient from "./client"; // ✅ We import the client view
+import DashboardClient from "./client";
 import { PegTagData } from "@/lib/pegtag";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -25,23 +26,34 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // 2. Security Gate
   if (!user) {
     redirect("/auth");
   }
 
-  // 3. Fetch Data (Server Side)
+  // 2. Fetch Tags
   const { data: rawTags, error } = await supabase
     .from("price_locks")
     .select("*")
-    .eq("user_id", user.id) // ✅ Fetch only YOUR tags
+    .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
   if (error) {
     console.error("Dashboard Fetch Error:", error);
   }
 
-  // 4. Transform Data (Snake_case DB -> camelCase Frontend)
+  // 3. CHECK USER TIER
+  const { data: userLimit } = await supabaseAdmin
+    .from("user_limits")
+    .select("tier")
+    .eq("user_id", user.id)
+    .single();
+
+  const tier = userLimit?.tier || "free";
+
+  // ✅ Logic: Both Pro and Influencer get "Pro Features" (isPro = true)
+  const isPro = tier === "pro" || tier === "influencer";
+
+  // 4. Transform Data
   const formattedTags: PegTagData[] = (rawTags || []).map((t) => ({
     id: t.id,
     productName: t.product_name,
@@ -54,6 +66,14 @@ export default async function DashboardPage() {
     createdAt: t.created_at,
   }));
 
-  // 5. Render Client Component with Data
-  return <DashboardClient tags={formattedTags} />;
+  // 5. Render Client Component
+  // ✅ PASS 'tier' PROP SO CLIENT KNOWS WHICH BADGE TO SHOW
+  return (
+    <DashboardClient
+      tags={formattedTags}
+      userEmail={user.email || ""}
+      isPro={isPro}
+      tier={tier}
+    />
+  );
 }

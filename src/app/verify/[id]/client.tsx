@@ -111,7 +111,6 @@ export default function VerifyClient({ id }: VerifyClientProps) {
     statusTheme = {
       color: "bg-green-50 text-green-700 border-green-200",
       icon: ShieldCheck,
-      // ✅ CHANGED: Customer friendly language
       title: "Verified Authentic",
       desc: "This price is backed by live market data.",
     };
@@ -120,7 +119,6 @@ export default function VerifyClient({ id }: VerifyClientProps) {
       color: "bg-amber-50 text-amber-700 border-amber-200",
       icon: AlertTriangle,
       title: "Manual Rate",
-      // ✅ CHANGED: Softer warning
       desc: "Merchant set this rate manually.",
     };
   }

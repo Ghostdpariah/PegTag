@@ -5,7 +5,6 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { type CurrencyCode, type PegTagData } from "@/lib/pegtag";
 import { revalidatePath } from "next/cache";
-// ✅ IMPORT: Connects the Logistics to the Math (which you already have)
 import { calculateSecurePrice } from "./oracle";
 
 // --- TYPES ---
@@ -52,8 +51,44 @@ export async function createPegTagAction(data: {
       data: { user },
     } = await supabase.auth.getUser();
 
+    // ---------------------------------------------------------
+    // 🛑 CREDIT CHECK LOGIC (UPDATED)
+    // ---------------------------------------------------------
+    if (user) {
+      // A. Get their current credit balance
+      const { data: creditRow } = await supabase
+        .from("credits")
+        .select("balance")
+        .eq("user_id", user.id)
+        .single();
+
+      const balance = creditRow?.balance || 0;
+
+      // B. Define Limit based on Balance
+      // ✅ FIX: Pro = 50, Free = 0 (Must pay to use)
+      const isPro = balance > 5;
+      const MAX_TAGS = isPro ? 50 : 0;
+
+      // C. Count how many ACTIVE tags they already have
+      const { count } = await supabase
+        .from("price_locks")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", user.id);
+
+      const currentTagCount = count || 0;
+
+      // ✅ FIX: Strict check (>= 0 catches new users immediately)
+      if (currentTagCount >= MAX_TAGS) {
+        return {
+          success: false,
+          // This specific string triggers the modal in client.tsx
+          message: "LIMIT_REACHED",
+        };
+      }
+    }
+    // ---------------------------------------------------------
+
     // 2. 🔒 SECURE CALCULATION (Server Side)
-    // We re-calculate the price here using your Oracle logic
     const { finalPrice } = await calculateSecurePrice(
       data.costInput,
       data.margin,
@@ -89,6 +124,7 @@ export async function createPegTagAction(data: {
 
     // 5. Refresh History UI
     revalidatePath("/history");
+    revalidatePath("/dashboard");
 
     return {
       success: true,

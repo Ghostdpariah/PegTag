@@ -48,7 +48,7 @@ export function getValidityStatus(validUntilStr: string) {
 
 // --- TYPES ---
 
-export type CurrencyCode = "USD" | "GBP" | "EUR" | "NGN";
+export type CurrencyCode = "USD" | "GBP" | "EUR" | "CNY" | "NGN";
 export type PricingMode = "protected" | "manual";
 
 export interface PegTagData {

@@ -28,16 +28,23 @@ import { type CurrencyCode, type PegTagData, formatNaira } from "@/lib/pegtag";
 import { createPegTagAction } from "../app/actions/tags";
 import { consultOracleAction } from "../app/actions/oracle";
 
+// ✅ UPDATE 1: Added Yuan Symbol
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",
   GBP: "£",
   EUR: "€",
+  CNY: "¥",
   NGN: "₦",
 };
 
 const VAT_RATE = 0.075;
 
-export function Calculator() {
+// ✅ NEW INTERFACE
+interface CalculatorProps {
+  isPro?: boolean;
+}
+
+export function Calculator({ isPro = false }: CalculatorProps) {
   const [mounted, setMounted] = useState(false);
   const [oracle, setOracle] = useState<{
     rate: number;
@@ -57,7 +64,6 @@ export function Calculator() {
   const [margin, setMargin] = useState("15");
   const [includeVat, setIncludeVat] = useState(false);
 
-  // ✅ UPDATE: Default to 1 Hour (60 mins) to drive scarcity
   const [validityDuration, setValidityDuration] = useState("60");
 
   const [manualRate, setManualRate] = useState<string>("");
@@ -91,6 +97,7 @@ export function Calculator() {
       lastNetworkCall.current = now;
       setIsFetchingRate(true);
 
+      // This URL will now handle currency=CNY automatically
       fetch(`/api/oracle?currency=${pegCurrency}`)
         .then((res) => {
           if (!res.ok) throw new Error("Rate fetch failed");
@@ -148,6 +155,7 @@ export function Calculator() {
     }
   }, [oracle.rate, uiMode]);
 
+  // 🧮 PRICE CALCULATION LOGIC
   useEffect(() => {
     const costValue = parseFloat(costInput) || 0;
     const marginValue = parseFloat(margin) || 0;
@@ -187,13 +195,19 @@ export function Calculator() {
       ? oracle.rate
       : parseFloat(manualRate) || oracle.rate;
 
+  // ✅ LOGIC FIX: Determine if limit is actually reached
+  // If isPro is true, this is ALWAYS false.
+  const isLimitReached = !isPro && guestCreditsUsed >= 5;
+
   const handleGenerate = async () => {
-    if (guestCreditsUsed >= 3) {
+    // ✅ GUEST LIMIT CHECK
+    if (isLimitReached) {
       toast.info("You've hit the guest limit!", {
         description: "Create a free account to generate unlimited tags.",
         action: {
           label: "Sign Up Free",
-          onClick: () => (window.location.href = "/login"),
+          // ✅ FIX: Redirect to /auth (Magic Link), NOT /login
+          onClick: () => (window.location.href = "/auth"),
         },
         duration: 5000,
       });
@@ -224,7 +238,7 @@ export function Calculator() {
         productName: includeVat ? `${productName} (VAT Incl.)` : productName,
         costInput: costValue,
         margin: effectiveMargin,
-        validityMinutes: parseInt(validityDuration), // ✅ Uses the 30/60/1440 values
+        validityMinutes: parseInt(validityDuration),
         uiMode,
         currentRate: effectiveRate,
         pegCurrency,
@@ -234,10 +248,13 @@ export function Calculator() {
         setGeneratedTag(result.tag);
         toast.success("Tag Generated Successfully");
 
-        const newCount = guestCreditsUsed + 1;
-        setGuestCreditsUsed(newCount);
-        localStorage.setItem("pegtag_guest_count", newCount.toString());
-        window.dispatchEvent(new Event("storage"));
+        // ✅ ONLY Increment Guest Limit if NOT Pro
+        if (!isPro) {
+          const newCount = guestCreditsUsed + 1;
+          setGuestCreditsUsed(newCount);
+          localStorage.setItem("pegtag_guest_count", newCount.toString());
+          window.dispatchEvent(new Event("storage"));
+        }
 
         setTimeout(() => {
           document
@@ -337,6 +354,8 @@ export function Calculator() {
                 <SelectItem value="USD">🇺🇸 USD</SelectItem>
                 <SelectItem value="GBP">🇬🇧 GBP</SelectItem>
                 <SelectItem value="EUR">🇪🇺 EUR</SelectItem>
+                {/* ✅ UPDATE 2: Added CNY Option */}
+                <SelectItem value="CNY">🇨🇳 CNY (Yuan)</SelectItem>
                 <SelectItem value="NGN">🇳🇬 NGN</SelectItem>
               </SelectContent>
             </Select>
@@ -416,7 +435,7 @@ export function Calculator() {
           </div>
           <div className="space-y-1.5">
             <Label className="text-[9px] font-black uppercase text-slate-400 tracking-widest flex justify-between">
-              <span>Margin %</span>
+              <span>Profit Margin %</span>
             </Label>
             <Input
               type="number"
@@ -427,7 +446,6 @@ export function Calculator() {
           </div>
         </div>
 
-        {/* ✅ FIX: RESTRICTED OPTIONS ONLY */}
         <div className="space-y-1.5">
           <Label className="text-[9px] font-black uppercase text-slate-400 tracking-widest">
             Validity Period
@@ -500,17 +518,20 @@ export function Calculator() {
       </div>
 
       <Button
-        onClick={handleGenerate}
+        // ✅ FIX: Use 'isLimitReached' to decide action
+        onClick={() =>
+          isLimitReached ? (window.location.href = "/auth") : handleGenerate()
+        }
         disabled={isGenerating}
         className={`w-full h-14 rounded-xl font-black uppercase shadow-lg transition-all active:scale-[0.98] ${
-          guestCreditsUsed >= 3
-            ? "bg-slate-300 text-slate-500 shadow-none cursor-not-allowed hover:bg-slate-300"
+          isLimitReached
+            ? "bg-slate-300 text-slate-500 shadow-none hover:bg-slate-300"
             : "bg-orange-600 hover:bg-orange-700 text-white shadow-orange-100"
         }`}
       >
         {isGenerating ? (
           <Loader2 className="animate-spin" />
-        ) : guestCreditsUsed >= 3 ? (
+        ) : isLimitReached ? (
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4" /> Limit Reached (Sign Up)
           </div>
