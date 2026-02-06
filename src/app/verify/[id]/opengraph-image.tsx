@@ -10,17 +10,27 @@ export const size = {
 };
 export const contentType = "image/png";
 
-export default async function Image({ params }: { params: { id: string } }) {
-  // 1. Fetch the Tag Data directly from Supabase (Edge Mode)
+// ✅ Fix Type: Next.js 15 treats params as a Promise
+interface Props {
+  params: Promise<{ id: string }>;
+}
+
+export default async function Image(props: Props) {
+  // ✅ 1. Await params properly
+  const params = await props.params;
+  const tagId = params.id?.toUpperCase(); // ✅ Fix Case Sensitivity
+
+  // ✅ 2. Use SERVICE_ROLE_KEY to bypass RLS (Permissions)
+  // This allows the WhatsApp bot to see the tag details even for Guest users
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!, // ⚠️ Ensure this is in your .env
   );
 
   const { data: tag } = await supabase
     .from("price_locks")
     .select("product_name, final_price, peg_currency")
-    .eq("id", params.id)
+    .eq("id", tagId)
     .single();
 
   if (!tag) {
@@ -44,7 +54,7 @@ export default async function Image({ params }: { params: { id: string } }) {
     );
   }
 
-  // Format Price (Simple formatter for Edge)
+  // Format Price
   const formattedPrice = new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
@@ -57,7 +67,7 @@ export default async function Image({ params }: { params: { id: string } }) {
         height: "100%",
         width: "100%",
         display: "flex",
-        flexDirection: "row", // Side by side layout
+        flexDirection: "row",
         backgroundColor: "#fff",
       }}
     >
@@ -126,7 +136,6 @@ export default async function Image({ params }: { params: { id: string } }) {
             color: "#0f172a",
             lineHeight: 1.1,
             marginBottom: "30px",
-            // Truncate text if too long
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
