@@ -7,7 +7,7 @@ import Header from "@/components/Header"; // ✅ 1. Import the Smart Header
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "PegTag | Oracle-Verified Price Tags",
+  title: "PegTag | Market-Verified Price Tags",
   description: "Secure pricing for volatile markets.",
 };
 

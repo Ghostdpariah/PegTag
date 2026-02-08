@@ -5,7 +5,7 @@ import { Loader2, Mail, ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase"; // ✅ Import the function
+import { createClient } from "@/lib/supabase";
 import { PegTagLogo } from "@/components/PegTagLogo";
 
 export default function AuthPage() {
@@ -17,16 +17,21 @@ export default function AuthPage() {
     e.preventDefault();
     setIsLoading(true);
 
-    // ✅ CTO NOTE: Instantiate the client inside the handler/component
-    // This ensures we get the correct browser cookies for this specific request.
     const supabase = createClient();
+
+    // ✅ CTO FIX: robust URL construction
+    // 1. Try to use the explicit Env Var (Best for Production)
+    // 2. Fallback to window.location.origin (Best for Localhost)
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
+
+    // ✅ CTO FIX: Point directly to /dashboard
+    const redirectUrl = `${baseUrl}/auth/callback?next=/dashboard`;
 
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          // Mobile Optimization: Deep link back to history after login
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/history`,
+          emailRedirectTo: redirectUrl,
         },
       });
 
@@ -60,7 +65,7 @@ export default function AuthPage() {
                 Merchant Login
               </h1>
               <p className="text-slate-500 font-medium text-sm">
-                Enter your email to access your saved tags.
+                Enter your email to access your dashboard.
               </p>
             </div>
 
@@ -81,7 +86,6 @@ export default function AuthPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    // Mobile Optimization: Triggers email keyboard
                     inputMode="email"
                     autoComplete="email"
                     className="h-12 pl-11 rounded-xl border-slate-200 bg-slate-50 focus:bg-white transition-all font-bold text-slate-900"

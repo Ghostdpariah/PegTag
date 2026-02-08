@@ -6,13 +6,12 @@ import { revalidatePath } from "next/cache";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
 
-  // 1. Check for Explicit Errors from Supabase (e.g., Expired Link)
+  // 1. Check for Explicit Errors
   const error = searchParams.get("error");
   const error_description = searchParams.get("error_description");
   const error_code = searchParams.get("error_code");
 
   if (error) {
-    // Forward the error details to our custom UI
     return NextResponse.redirect(
       `${origin}/auth/auth-code-error?error=${error}&error_description=${error_description}&error_code=${error_code}`,
     );
@@ -38,9 +37,13 @@ export async function GET(request: Request) {
             return cookieStore.getAll();
           },
           setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
-            );
+            try {
+              cookiesToSet.forEach(({ name, value, options }) =>
+                cookieStore.set(name, value, options),
+              );
+            } catch {
+              // Ignored
+            }
           },
         },
       },
@@ -50,19 +53,14 @@ export async function GET(request: Request) {
       await supabase.auth.exchangeCodeForSession(code);
 
     if (!sessionError) {
-      revalidatePath("/", "layout");
+      revalidatePath("/", "layout"); // Clear cache so the UI knows we are logged in
       return NextResponse.redirect(`${origin}${next}`);
     } else {
-      // Handle session exchange failure
       return NextResponse.redirect(
         `${origin}/auth/auth-code-error?error=exchange_failed&error_description=${encodeURIComponent(sessionError.message)}`,
       );
     }
   }
 
-  // 3. Fallback for weird states (No code, no error param)
   return NextResponse.redirect(`${origin}/auth/auth-code-error?error=unknown`);
 }
-
-// ❌ CRITICAL: DO NOT ADD 'export const config = { matcher: ... }' HERE.
-// That code belongs ONLY in middleware.ts

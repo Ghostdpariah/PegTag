@@ -22,7 +22,7 @@ import {
   Crown,
   Star,
   Lock,
-  Gem, // ✅ Diamond icon for VIPs
+  Gem,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +41,6 @@ const UpgradeModal = dynamic(
   { ssr: false },
 );
 
-// ✅ ADDED 'tier' TO PROPS
 interface DashboardClientProps {
   tags: PegTagData[];
   userEmail: string;
@@ -55,7 +54,7 @@ export default function DashboardClient({
   tags: initialTags,
   userEmail,
   isPro,
-  tier, // ✅ Destructure Tier
+  tier,
 }: DashboardClientProps) {
   const router = useRouter();
   const [tags, setTags] = useState(initialTags || []);
@@ -196,7 +195,7 @@ export default function DashboardClient({
 
       if (result.success && result.tag) {
         toast.success(
-          `Tag Updated (Valid for ${minutes > 60 ? minutes / 60 + " hours" : minutes + " mins"})`,
+          `Tag Updated (Valid for ${minutes >= 60 ? minutes / 60 + " hours" : minutes + " mins"})`,
         );
         setTags((prev) => [result.tag!, ...prev]);
       } else {
@@ -225,9 +224,8 @@ export default function DashboardClient({
 
   const isEmpty = tags.length === 0;
 
-  // ✅ LOGIC: Determine Max Count Display
   const maxCountDisplay = useMemo(() => {
-    if (tier === "influencer") return "∞"; // Infinity symbol for Influencers
+    if (tier === "influencer") return "∞";
     if (isPro) return "50";
     return "0";
   }, [tier, isPro]);
@@ -262,7 +260,6 @@ export default function DashboardClient({
             <div className="flex items-center gap-2">
               {isPro ? (
                 <>
-                  {/* ✅ BADGE LOGIC: Purple for Influencer, Gold for Pro */}
                   {tier === "influencer" ? (
                     <div className="hidden sm:flex items-center gap-2 bg-purple-100 border border-purple-200 text-purple-900 px-4 py-2 rounded-full shadow-sm">
                       <Gem className="h-4 w-4 fill-purple-500 text-purple-600" />
@@ -302,7 +299,6 @@ export default function DashboardClient({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Total Value Card */}
             <div className="bg-orange-600 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4">
                 <TrendingUp className="h-24 w-24" />
@@ -323,7 +319,6 @@ export default function DashboardClient({
               />
             </div>
 
-            {/* Active Items Card */}
             <div className="bg-white border border-slate-200 rounded-3xl p-6 flex items-center justify-between shadow-sm">
               <div className="space-y-1">
                 <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
@@ -333,7 +328,6 @@ export default function DashboardClient({
                   <h2 className="text-2xl font-black text-slate-900 tracking-tight font-mono">
                     {stats.activeCount}
                   </h2>
-                  {/* ✅ FIXED: Shows "∞" for Influencers */}
                   <span className="text-sm font-bold text-slate-300">
                     / {maxCountDisplay}
                   </span>
@@ -349,7 +343,6 @@ export default function DashboardClient({
           </div>
         </div>
 
-        {/* ... Search / Filter Controls ... */}
         <div
           className={cn(
             "flex flex-col md:flex-row gap-3 transition-opacity",
@@ -496,7 +489,9 @@ export default function DashboardClient({
                         >
                           {isSelecting ? (
                             <div className="flex items-center gap-1 animate-in slide-in-from-right-2 duration-200">
+                              {/* ✅ UPDATED MENU: 30m, 1H, 24H */}
                               {[
+                                { label: "30m", mins: 30 },
                                 { label: "1H", mins: 60 },
                                 { label: "24H", mins: 1440 },
                               ].map((opt) => (
