@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-// ✅ 1. Force Node.js Runtime (Stable)
-export const runtime = "nodejs";
+// ✅ 1. Back to Edge (Faster, and we fixed the CSS crash)
+export const runtime = "edge";
 
 export async function GET(req: NextRequest) {
   try {
@@ -34,11 +34,11 @@ export async function GET(req: NextRequest) {
             justifyContent: "space-between",
             backgroundColor: "#0f172a",
             padding: "80px",
-            fontFamily: "sans-serif",
+            fontFamily: "sans-serif", // Uses system sans-serif (Crash-proof)
             color: "white",
           }}
         >
-          {/* Header with INLINED LOGO (No Component, No Transform) */}
+          {/* Header */}
           <div
             style={{
               display: "flex",
@@ -47,48 +47,40 @@ export async function GET(req: NextRequest) {
               alignItems: "center",
             }}
           >
-            {/* LOGO START */}
+            {/* ✅ LOGO: One single SVG (Dot is inside). No HTML positioning. */}
             <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-              <div
-                style={{
-                  position: "relative",
-                  display: "flex",
-                  width: "50px",
-                  height: "50px",
-                }}
-              >
-                <svg
-                  width="50"
-                  height="50"
-                  viewBox="0 0 24 24"
-                  fill="none"
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
+                {/* The Tag Icon */}
+                <path
+                  d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z"
                   stroke="#ea580c"
-                  strokeWidth="3"
+                  strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                >
-                  <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z" />
-                  <path d="M6 6h.01" />
-                </svg>
-                {/* The Dot */}
-                <div
-                  style={{
-                    position: "absolute",
-                    top: -4,
-                    right: -4,
-                    width: 14,
-                    height: 14,
-                    backgroundColor: "#10b981",
-                    borderRadius: "50%",
-                    border: "3px solid #0f172a",
-                  }}
                 />
-              </div>
+                <path
+                  d="M6 6h.01"
+                  stroke="#ea580c"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+
+                {/* ✅ The Green Dot (As an SVG Circle) - No more CSS crashes */}
+                <circle
+                  cx="19"
+                  cy="5"
+                  r="3"
+                  fill="#10b981"
+                  stroke="#0f172a"
+                  strokeWidth="1.5"
+                />
+              </svg>
               <div
                 style={{
                   display: "flex",
                   fontSize: 48,
-                  fontWeight: 800,
+                  fontWeight: 900,
                   color: "white",
                   letterSpacing: "-0.03em",
                 }}
@@ -96,7 +88,6 @@ export async function GET(req: NextRequest) {
                 Peg<span style={{ color: "#ea580c" }}>Tag</span>
               </div>
             </div>
-            {/* LOGO END */}
 
             <div
               style={{
@@ -155,12 +146,14 @@ export async function GET(req: NextRequest) {
                 border: "1px solid rgba(234, 88, 12, 0.3)",
               }}
             >
+              {/* Simple HTML Circle for the badge is fine inside a flex container */}
               <div
                 style={{
+                  display: "flex",
                   width: 16,
                   height: 16,
                   backgroundColor: "#ea580c",
-                  borderRadius: "50%",
+                  borderRadius: "8px",
                 }}
               />
               <div
@@ -197,7 +190,7 @@ export async function GET(req: NextRequest) {
 
     // --- MODE 2: MERCHANT INSIGHT (Light Mode) ---
     const title = (titleParam || "MERCHANT TIP").toUpperCase();
-    let rawText = textParam || "System online. Ready for input.";
+    let rawText = textParam || "System online.";
 
     if (rawText.length > 110) {
       rawText = rawText.substring(0, 107) + "...";
@@ -218,7 +211,7 @@ export async function GET(req: NextRequest) {
           color: "#0f172a",
         }}
       >
-        {/* Header with INLINED LOGO */}
+        {/* Header */}
         <div
           style={{
             display: "flex",
@@ -228,45 +221,36 @@ export async function GET(req: NextRequest) {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            <div
-              style={{
-                position: "relative",
-                display: "flex",
-                width: "50px",
-                height: "50px",
-              }}
-            >
-              <svg
-                width="50"
-                height="50"
-                viewBox="0 0 24 24"
-                fill="none"
+            <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z"
                 stroke="#ea580c"
-                strokeWidth="3"
+                strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-              >
-                <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z" />
-                <path d="M6 6h.01" />
-              </svg>
-              <div
-                style={{
-                  position: "absolute",
-                  top: -4,
-                  right: -4,
-                  width: 14,
-                  height: 14,
-                  backgroundColor: "#10b981",
-                  borderRadius: "50%",
-                  border: "3px solid #ffffff",
-                }}
               />
-            </div>
+              <path
+                d="M6 6h.01"
+                stroke="#ea580c"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Dot with white border for Light Mode */}
+              <circle
+                cx="19"
+                cy="5"
+                r="3"
+                fill="#10b981"
+                stroke="#ffffff"
+                strokeWidth="1.5"
+              />
+            </svg>
             <div
               style={{
                 display: "flex",
                 fontSize: 48,
-                fontWeight: 800,
+                fontWeight: 900,
                 color: "#0f172a",
                 letterSpacing: "-0.03em",
               }}
@@ -308,7 +292,14 @@ export async function GET(req: NextRequest) {
               gap: "16px",
             }}
           >
-            <div style={{ width: 50, height: 6, backgroundColor: "#ea580c" }} />
+            <div
+              style={{
+                display: "flex",
+                width: 50,
+                height: 6,
+                backgroundColor: "#ea580c",
+              }}
+            />
             {title}
           </div>
           <div
@@ -325,9 +316,12 @@ export async function GET(req: NextRequest) {
         </div>
 
         {/* Footer */}
-        <div style={{ width: "100%" }}>
+        <div
+          style={{ display: "flex", width: "100%", flexDirection: "column" }}
+        >
           <div
             style={{
+              display: "flex",
               width: "100%",
               height: "2px",
               backgroundColor: "#e2e8f0",
@@ -337,6 +331,7 @@ export async function GET(req: NextRequest) {
           <div
             style={{
               display: "flex",
+              width: "100%",
               justifyContent: "space-between",
               alignItems: "center",
             }}
@@ -353,9 +348,9 @@ export async function GET(req: NextRequest) {
       { width: 1080, height: 1080 },
     );
   } catch (e: any) {
-    console.error("OG Image Error:", e);
-    // ✅ 3. Return readable error so we can debug if it fails again
-    return new Response(`Failed to generate image. Error: ${e.message}`, {
+    console.error(e);
+    // Return a text response on error so you can see what happened
+    return new Response(`Failed to generate image: ${e.message}`, {
       status: 500,
     });
   }
