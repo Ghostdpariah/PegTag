@@ -354,7 +354,6 @@ export function Calculator({ isPro = false }: CalculatorProps) {
                 <SelectItem value="USD">🇺🇸 USD</SelectItem>
                 <SelectItem value="GBP">🇬🇧 GBP</SelectItem>
                 <SelectItem value="EUR">🇪🇺 EUR</SelectItem>
-                {/* ✅ UPDATE 2: Added CNY Option */}
                 <SelectItem value="CNY">🇨🇳 CNY (Yuan)</SelectItem>
                 <SelectItem value="NGN">🇳🇬 NGN</SelectItem>
               </SelectContent>
