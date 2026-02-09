@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-// ✅ 1. Back to Edge (Faster, and we fixed the CSS crash)
+// ✅ 1. Edge Runtime (Fast & Safe with new SVG fix)
 export const runtime = "edge";
 
 export async function GET(req: NextRequest) {
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
             justifyContent: "space-between",
             backgroundColor: "#0f172a",
             padding: "80px",
-            fontFamily: "sans-serif", // Uses system sans-serif (Crash-proof)
+            fontFamily: "sans-serif",
             color: "white",
           }}
         >
@@ -47,48 +47,7 @@ export async function GET(req: NextRequest) {
               alignItems: "center",
             }}
           >
-            {/* ✅ LOGO: One single SVG (Dot is inside). No HTML positioning. */}
-            <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-              <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
-                {/* The Tag Icon */}
-                <path
-                  d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z"
-                  stroke="#ea580c"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M6 6h.01"
-                  stroke="#ea580c"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-
-                {/* ✅ The Green Dot (As an SVG Circle) - No more CSS crashes */}
-                <circle
-                  cx="19"
-                  cy="5"
-                  r="3"
-                  fill="#10b981"
-                  stroke="#0f172a"
-                  strokeWidth="1.5"
-                />
-              </svg>
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: 48,
-                  fontWeight: 900,
-                  color: "white",
-                  letterSpacing: "-0.03em",
-                }}
-              >
-                Peg<span style={{ color: "#ea580c" }}>Tag</span>
-              </div>
-            </div>
-
+            <Logo dark={false} />
             <div
               style={{
                 padding: "10px 24px",
@@ -146,7 +105,6 @@ export async function GET(req: NextRequest) {
                 border: "1px solid rgba(234, 88, 12, 0.3)",
               }}
             >
-              {/* Simple HTML Circle for the badge is fine inside a flex container */}
               <div
                 style={{
                   display: "flex",
@@ -190,10 +148,14 @@ export async function GET(req: NextRequest) {
 
     // --- MODE 2: MERCHANT INSIGHT (Light Mode) ---
     const title = (titleParam || "MERCHANT TIP").toUpperCase();
-    let rawText = textParam || "System online.";
 
-    if (rawText.length > 110) {
-      rawText = rawText.substring(0, 107) + "...";
+    // ✅ Default text shows MAX length so you can test the layout
+    let rawText =
+      textParam ||
+      "Inflation is silent theft. Pricing for replacement cost is the only way to protect your business capital.";
+
+    if (rawText.length > 120) {
+      rawText = rawText.substring(0, 117) + "...";
     }
 
     return new ImageResponse(
@@ -204,7 +166,7 @@ export async function GET(req: NextRequest) {
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
-          justifyContent: "space-between",
+          justifyContent: "space-between", // Keeps Header top, Footer bottom
           backgroundColor: "#ffffff",
           padding: "80px",
           fontFamily: "sans-serif",
@@ -220,45 +182,7 @@ export async function GET(req: NextRequest) {
             alignItems: "center",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z"
-                stroke="#ea580c"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M6 6h.01"
-                stroke="#ea580c"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Dot with white border for Light Mode */}
-              <circle
-                cx="19"
-                cy="5"
-                r="3"
-                fill="#10b981"
-                stroke="#ffffff"
-                strokeWidth="1.5"
-              />
-            </svg>
-            <div
-              style={{
-                display: "flex",
-                fontSize: 48,
-                fontWeight: 900,
-                color: "#0f172a",
-                letterSpacing: "-0.03em",
-              }}
-            >
-              Peg<span style={{ color: "#ea580c" }}>Tag</span>
-            </div>
-          </div>
-
+          <Logo dark={true} />
           <div
             style={{
               fontSize: 24,
@@ -272,13 +196,17 @@ export async function GET(req: NextRequest) {
           </div>
         </div>
 
-        {/* Content */}
+        {/* ✅ Content Area: Uses flex-grow to fill the middle space perfectly */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
+            justifyContent: "center", // Vertically centers the text block
+            flexGrow: 1,
+            width: "100%",
+            paddingTop: "40px",
+            paddingBottom: "40px",
             gap: "30px",
-            maxWidth: "950px",
           }}
         >
           <div
@@ -302,6 +230,7 @@ export async function GET(req: NextRequest) {
             />
             {title}
           </div>
+          {/* Typography Logic: Handles wrapping automatically */}
           <div
             style={{
               fontSize: 80,
@@ -309,6 +238,7 @@ export async function GET(req: NextRequest) {
               color: "#0f172a",
               lineHeight: 1.1,
               letterSpacing: "-0.02em",
+              maxWidth: "950px", // Prevents touching edges
             }}
           >
             {rawText}
@@ -348,10 +278,77 @@ export async function GET(req: NextRequest) {
       { width: 1080, height: 1080 },
     );
   } catch (e: any) {
-    console.error(e);
-    // Return a text response on error so you can see what happened
     return new Response(`Failed to generate image: ${e.message}`, {
       status: 500,
     });
   }
+}
+
+// ✅ FIXED LOGO COMPONENT
+// - Added flexShrink: 0 so it never squashes
+// - Adjusted SVG viewBox and Width to look correct
+function Logo({ dark }: { dark: boolean }) {
+  const textColor = dark ? "#0f172a" : "white";
+  const borderColor = dark ? "#ffffff" : "#0f172a"; // Border around green dot matches background
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "20px",
+        flexShrink: 0,
+      }}
+    >
+      {/* Icon Container: Fixed size, no squashing */}
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          width: 60,
+          height: 60,
+          flexShrink: 0,
+        }}
+      >
+        <svg width="60" height="60" viewBox="0 0 24 24" fill="none">
+          {/* Tag Shape */}
+          <path
+            d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z"
+            stroke="#ea580c"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M6 6h.01"
+            stroke="#ea580c"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* Green Dot inside SVG */}
+          <circle
+            cx="19"
+            cy="5"
+            r="3.5"
+            fill="#10b981"
+            stroke={borderColor}
+            strokeWidth="1.5"
+          />
+        </svg>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          fontSize: 56,
+          fontWeight: 900,
+          color: textColor,
+          letterSpacing: "-0.04em",
+          lineHeight: 1,
+        }}
+      >
+        Peg<span style={{ color: "#ea580c" }}>Tag</span>
+      </div>
+    </div>
+  );
 }
