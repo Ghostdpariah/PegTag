@@ -1,20 +1,19 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-// We use Node runtime for stability
+// ✅ 1. Force Node.js Runtime (Stable)
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
 
-    // --- INPUTS ---
+    // Inputs
     const rateParam = searchParams.get("rate");
     const titleParam = searchParams.get("title");
     const textParam = searchParams.get("text");
     const breadcrumbParam = searchParams.get("breadcrumb");
 
-    // Defaults
     const date = new Date().toLocaleDateString("en-NG", {
       weekday: "long",
       year: "numeric",
@@ -33,13 +32,13 @@ export async function GET(req: NextRequest) {
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: "#0f172a", // Slate 900
+            backgroundColor: "#0f172a",
             padding: "80px",
             fontFamily: "sans-serif",
             color: "white",
           }}
         >
-          {/* Header */}
+          {/* Header with INLINED LOGO (No Component, No Transform) */}
           <div
             style={{
               display: "flex",
@@ -48,7 +47,57 @@ export async function GET(req: NextRequest) {
               alignItems: "center",
             }}
           >
-            <PegTagLogo theme="dark" scale={1.5} />
+            {/* LOGO START */}
+            <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+              <div
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  width: "50px",
+                  height: "50px",
+                }}
+              >
+                <svg
+                  width="50"
+                  height="50"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#ea580c"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z" />
+                  <path d="M6 6h.01" />
+                </svg>
+                {/* The Dot */}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: -4,
+                    right: -4,
+                    width: 14,
+                    height: 14,
+                    backgroundColor: "#10b981",
+                    borderRadius: "50%",
+                    border: "3px solid #0f172a",
+                  }}
+                />
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: 48,
+                  fontWeight: 800,
+                  color: "white",
+                  letterSpacing: "-0.03em",
+                }}
+              >
+                Peg<span style={{ color: "#ea580c" }}>Tag</span>
+              </div>
+            </div>
+            {/* LOGO END */}
+
             <div
               style={{
                 padding: "10px 24px",
@@ -65,7 +114,7 @@ export async function GET(req: NextRequest) {
             </div>
           </div>
 
-          {/* Center: The Data */}
+          {/* Center Data */}
           <div
             style={{
               display: "flex",
@@ -148,10 +197,8 @@ export async function GET(req: NextRequest) {
 
     // --- MODE 2: MERCHANT INSIGHT (Light Mode) ---
     const title = (titleParam || "MERCHANT TIP").toUpperCase();
-    let rawText =
-      textParam || "The content engine is online. Waiting for input.";
+    let rawText = textParam || "System online. Ready for input.";
 
-    // Safety Clamp
     if (rawText.length > 110) {
       rawText = rawText.substring(0, 107) + "...";
     }
@@ -171,7 +218,7 @@ export async function GET(req: NextRequest) {
           color: "#0f172a",
         }}
       >
-        {/* Header */}
+        {/* Header with INLINED LOGO */}
         <div
           style={{
             display: "flex",
@@ -180,7 +227,54 @@ export async function GET(req: NextRequest) {
             alignItems: "center",
           }}
         >
-          <PegTagLogo theme="light" scale={1.5} />
+          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                width: "50px",
+                height: "50px",
+              }}
+            >
+              <svg
+                width="50"
+                height="50"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#ea580c"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z" />
+                <path d="M6 6h.01" />
+              </svg>
+              <div
+                style={{
+                  position: "absolute",
+                  top: -4,
+                  right: -4,
+                  width: 14,
+                  height: 14,
+                  backgroundColor: "#10b981",
+                  borderRadius: "50%",
+                  border: "3px solid #ffffff",
+                }}
+              />
+            </div>
+            <div
+              style={{
+                display: "flex",
+                fontSize: 48,
+                fontWeight: 800,
+                color: "#0f172a",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              Peg<span style={{ color: "#ea580c" }}>Tag</span>
+            </div>
+          </div>
+
           <div
             style={{
               fontSize: 24,
@@ -259,81 +353,10 @@ export async function GET(req: NextRequest) {
       { width: 1080, height: 1080 },
     );
   } catch (e: any) {
-    console.error(e);
-    return new Response(`Error: ${e.message}`, { status: 500 });
+    console.error("OG Image Error:", e);
+    // ✅ 3. Return readable error so we can debug if it fails again
+    return new Response(`Failed to generate image. Error: ${e.message}`, {
+      status: 500,
+    });
   }
-}
-
-// 🎨 THE BRAND CONSISTENT LOGO COMPONENT
-// This reconstructs your Lucide React component using raw SVG paths
-// so it works perfectly in the Image Generator.
-function PegTagLogo({
-  theme,
-  scale = 1,
-}: {
-  theme: "light" | "dark";
-  scale?: number;
-}) {
-  const isDark = theme === "dark";
-  const textColor = isDark ? "white" : "#0f172a";
-  const primaryColor = "#ea580c"; // Brand Orange
-  const verifiedColor = "#10b981"; // Emerald Green for the dot (or use Orange if you prefer)
-
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: `${12 * scale}px`,
-        transform: `scale(${scale})`,
-        transformOrigin: "left center",
-      }}
-    >
-      {/* Icon Container */}
-      <div style={{ position: "relative", display: "flex" }}>
-        {/* Lucide Tag Icon SVG Path */}
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={primaryColor} // ✅ Icon is always Primary (Orange)
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l5 5a2 2 0 0 0 2.828 0l7.172-7.172a2 2 0 0 0 0-2.828l-5-5z" />
-          <path d="M6 6h.01" />
-        </svg>
-
-        {/* The Verified Dot (Absolute Position) */}
-        <div
-          style={{
-            position: "absolute",
-            top: -2,
-            right: -2,
-            width: 10,
-            height: 10,
-            backgroundColor: verifiedColor, // ✅ The "Green" Dot
-            borderRadius: "50%",
-            border: isDark ? "2px solid #0f172a" : "2px solid white", // Knockout effect
-          }}
-        />
-      </div>
-
-      {/* Text Logo */}
-      <div
-        style={{
-          display: "flex",
-          fontSize: 32,
-          fontWeight: 800,
-          letterSpacing: "-0.03em",
-          color: textColor,
-        }}
-      >
-        Peg
-        <span style={{ color: primaryColor }}>Tag</span>
-      </div>
-    </div>
-  );
 }
