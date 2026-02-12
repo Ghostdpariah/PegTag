@@ -44,8 +44,8 @@ const FEATURES: FeatureItem[] = [
 const STEPS = [
   {
     id: "01",
-    title: "1. Tell us what you bought",
-    desc: "Did you buy goods in Dollars or Naira? Just enter the amount you spent to buy the item.",
+    title: "1. How much did you spend?",
+    desc: "Did you buy goods in Dollars, Pounds,Euro, Yuan or Naira? Enter the amount you spent.",
     tip: "Tracks your cost price instantly.",
     icon: Wallet,
   },
