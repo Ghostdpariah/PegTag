@@ -1,314 +1,215 @@
+// src/app/verify/[id]/client.tsx
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { createClient } from "@/lib/supabase";
-import {
-  mapDatabaseToPegTag,
-  formatNaira,
-  formatTagDate,
-  getValidityStatus,
-  type PegTagData,
-} from "@/lib/pegtag";
-import { PegTagLogo } from "@/components/PegTagLogo";
-import { DownloadReceiptButton } from "@/components/DownloadReceiptButton";
+import { useState, useEffect } from "react";
+import { formatNaira, getValidityStatus } from "@/lib/pegtag";
 import {
   ShieldCheck,
   AlertTriangle,
-  XCircle,
+  UploadCloud,
+  CreditCard,
   Clock,
-  ArrowRight,
-  CalendarDays,
-  Share2,
   Loader2,
+  CheckCircle2,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-// ✅ IMPORT: Using the library you already have
-import { QRCodeSVG } from "qrcode.react";
+import { uploadManualProofAction } from "@/app/actions/verify";
+import { logScanAction } from "@/app/actions/analytics"; // ✅ Added Analytics Import
 
-interface VerifyClientProps {
-  id: string;
-}
+export default function VerifyClient({ lockData }: { lockData: any }) {
+  const [timeLeft, setTimeLeft] = useState<string>("");
+  const [isExpired, setIsExpired] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState(lockData.status);
 
-export default function VerifyClient({ id }: VerifyClientProps) {
-  const [tag, setTag] = useState<PegTagData | null>(null);
-  const [loading, setLoading] = useState(true);
-  // ✅ NEW: Track URL for the QR
-  const [currentUrl, setCurrentUrl] = useState("");
+  const merchant = lockData.merchants;
+  const tag = lockData.tags;
+  const isRestricted = merchant.integrity_status === "RESTRICTED";
 
+  // ✅ ANALYTICS TRIGGER: Log view on mount
   useEffect(() => {
-    // 1. Get the actual URL (e.g., https://pegtag.com/verify/...)
-    if (typeof window !== "undefined") {
-      setCurrentUrl(window.location.href);
+    if (lockData?.id) {
+      logScanAction(lockData.id, navigator.userAgent).catch(console.error);
     }
+  }, [lockData.id]);
 
-    async function fetchTag() {
-      const supabase = createClient();
-      const { data: rawTag } = await supabase
-        .from("price_locks")
-        .select(
-          `id, product_name, final_price, peg_currency, valid_until, created_at, oracle_status, ui_mode, input_cost, margin`,
-        )
-        .eq("id", id.toUpperCase())
-        .single();
+  // Countdown Timer Logic
+  useEffect(() => {
+    if (currentStatus !== "ACTIVE") return;
 
-      if (rawTag) {
-        setTag(mapDatabaseToPegTag(rawTag));
+    const interval = setInterval(() => {
+      const now = new Date().getTime();
+      const validUntil = new Date(lockData.valid_until).getTime();
+      const distance = validUntil - now;
+
+      if (distance < 0) {
+        clearInterval(interval);
+        setIsExpired(true);
+        setTimeLeft("00:00");
+      } else {
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        setTimeLeft(
+          `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`,
+        );
       }
-      setLoading(false);
-    }
-    fetchTag();
-  }, [id]);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [lockData.valid_until, currentStatus]);
 
-  const handleShare = async () => {
-    if (!tag) return;
-    const shareData = {
-      title: `PegTag: ${tag.productName}`,
-      text: `View verified price tag for ${tag.productName}: ${formatNaira(tag.finalPrice)}`,
-      url: window.location.href,
-    };
+  // Handle File Upload (Manual Proof)
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File must be under 5MB");
+      return;
+    }
+
+    setIsUploading(true);
+    const formData = new FormData();
+    formData.append("receipt", file);
+    formData.append("lockId", lockData.id);
 
     try {
-      if (navigator.share) {
-        await navigator.share(shareData);
+      const result = await uploadManualProofAction(formData);
+      if (result.success) {
+        setCurrentStatus("PENDING_VERIFICATION");
+        toast.success("Proof secured in ledger.");
       } else {
-        await navigator.clipboard.writeText(window.location.href);
-        toast.success("Link copied to clipboard");
+        toast.error(result.message); // Will trigger if duplicate hash found
       }
     } catch (err) {
-      console.error("Share failed", err);
+      toast.error("System Error during secure upload.");
+    } finally {
+      setIsUploading(false);
     }
   };
 
-  if (loading)
-    return (
-      <div className="h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-300" />
-      </div>
-    );
-  if (!tag) return <NotFoundScreen id={id} />;
-
-  const timeStatus = getValidityStatus(tag.validUntil);
-  const isExpired = !timeStatus.isValid;
-  const isProtected = tag.protectionMode === "protected";
-
-  let statusTheme = {
-    color: "bg-slate-100 text-slate-600 border-slate-200",
-    icon: Clock,
-    title: "Unknown Status",
-    desc: "Please check details carefully.",
+  // Paystack Integration (Simplified)
+  const initializePaystack = () => {
+    toast.info("Initializing Secure Gateway...");
+    // window.PaystackPop.setup({ ... })
   };
 
-  if (isExpired) {
-    statusTheme = {
-      color: "bg-red-50 text-red-700 border-red-100",
-      icon: XCircle,
-      title: "Price Expired",
-      desc: "This price tag is no longer valid. Request a new one.",
-    };
-  } else if (isProtected) {
-    statusTheme = {
-      color: "bg-green-50 text-green-700 border-green-200",
-      icon: ShieldCheck,
-      title: "Verified Authentic",
-      desc: "This price is backed by live market data.",
-    };
-  } else {
-    statusTheme = {
-      color: "bg-amber-50 text-amber-700 border-amber-200",
-      icon: AlertTriangle,
-      title: "Manual Rate",
-      desc: "Merchant set this rate manually.",
-    };
+  if (currentStatus === "PENDING_VERIFICATION" || currentStatus === "PAID") {
+    return (
+      <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 text-center border border-slate-100 animate-in zoom-in-95">
+          <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle2 className="w-10 h-10" />
+          </div>
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+            {currentStatus === "PAID" ? "Payment Verified" : "Proof Submitted"}
+          </h2>
+          <p className="text-sm text-slate-500 mt-2 font-medium">
+            {currentStatus === "PAID"
+              ? "The merchant's automated ledger has confirmed this transaction."
+              : "Awaiting merchant manual verification. Do not close this dispute window."}
+          </p>
+        </div>
+      </main>
+    );
   }
 
-  const StatusIcon = statusTheme.icon;
-  const cleanId = tag.id.replace("PEG-", "");
-
   return (
-    <main className="min-h-screen bg-[#F8FAFC] flex flex-col items-center py-8 px-4">
-      {/* Header */}
-      <div className="w-full max-w-md flex items-center justify-between mb-8">
-        <Link href="/" className="hover:opacity-80 transition-opacity">
-          <PegTagLogo size="lg" />
-        </Link>
-
-        {!isExpired && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleShare}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-full text-xs font-black uppercase tracking-widest shadow-lg shadow-slate-200 hover:bg-black transition-all active:scale-95"
-            >
-              <Share2 className="h-3.5 w-3.5" /> Share
-            </button>
-            <DownloadReceiptButton
-              elementId="digital-receipt"
-              filename={`PegTag-${cleanId}`}
-            />
+    <main className="min-h-screen bg-[#F8FAFC] flex flex-col items-center py-12 px-4">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+        {/* Header & Immutables */}
+        <div className="p-8 text-center border-b bg-slate-50 relative">
+          <div className="absolute top-4 right-4 bg-white border px-3 py-1 rounded-full flex items-center gap-1.5 text-xs font-bold text-slate-600 shadow-sm">
+            <Clock className="w-3.5 h-3.5" />
+            <span className={isExpired ? "text-red-500" : "text-orange-600"}>
+              {isExpired ? "EXPIRED" : timeLeft}
+            </span>
           </div>
-        )}
-      </div>
-
-      {/* Digital Receipt Card */}
-      <div
-        id="digital-receipt"
-        className="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 mb-8 animate-in slide-in-from-bottom-4 duration-700"
-      >
-        <div
-          className={cn(
-            "p-8 flex flex-col items-center text-center border-b",
-            statusTheme.color,
-          )}
-        >
-          <div className="bg-white p-3 rounded-2xl shadow-sm mb-4">
-            <StatusIcon className="h-8 w-8" />
-          </div>
-          <h1 className="text-2xl font-black uppercase tracking-tight mb-1">
-            {statusTheme.title}
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-4 mb-1">
+            Locked Price for {tag.product_name}
+          </p>
+          <h1 className="text-4xl font-black text-slate-900 tracking-tight">
+            {formatNaira(lockData.final_price)}
           </h1>
-          <p className="text-sm font-medium opacity-90 max-w-[280px]">
-            {statusTheme.desc}
-          </p>
+
+          <div className="mt-4 inline-flex items-center gap-2 text-[10px] font-mono text-slate-400 bg-white px-3 py-1.5 rounded-lg border">
+            <span>FX SNAPSHOT: {lockData.fx_rate_snapshot}</span>
+            <span>|</span>
+            <span className="text-orange-500">
+              ID: {lockData.id.split("-").pop()}
+            </span>
+          </div>
         </div>
 
-        <div className="p-8 space-y-8 bg-white">
-          <div className="text-center space-y-2">
-            <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-              Authorized Price
-            </p>
-            <div className="text-5xl font-black text-slate-900 tracking-tighter">
-              {formatNaira(tag.finalPrice)}
-            </div>
-          </div>
+        {/* Payment Fork (Manifesto III.2) */}
+        <div className="p-8 space-y-6 bg-white">
+          <h3 className="text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">
+            Select Payment Method
+          </h3>
 
-          <div className="h-px bg-slate-100 w-full" />
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-1">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                Item
-              </p>
-              <p className="font-bold text-slate-900 leading-tight break-words">
-                {tag.productName}
-              </p>
-            </div>
-
-            <div className="space-y-1 text-right">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                Ref ID
-              </p>
-              <p className="font-mono font-bold text-slate-900 tracking-tight">
-                {cleanId}
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                Created
-              </p>
-              <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                <CalendarDays className="h-3 w-3 text-slate-400" />
-                {formatTagDate(tag.createdAt)}
-              </div>
-            </div>
-
-            <div className="space-y-1 text-right">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                Valid Until
-              </p>
-              <p
-                className={cn(
-                  "font-bold tabular-nums",
-                  isExpired ? "text-red-600 line-through" : "text-green-700",
-                )}
-              >
-                {formatTagDate(tag.validUntil)}
-              </p>
-            </div>
-          </div>
-
-          {/* ✅ NEW: QR Code Section (Safe to add) */}
-          <div className="flex flex-col items-center justify-center pt-2 pb-2">
-            <div className="bg-white p-2 rounded-xl border border-slate-100 shadow-sm">
-              <QRCodeSVG
-                value={currentUrl || "https://pegtag.com"}
-                size={80}
-                level="L"
-                bgColor="#ffffff"
-                fgColor="#0f172a"
-              />
-            </div>
-            <p className="text-[9px] text-slate-400 font-bold uppercase mt-2 tracking-widest">
-              Scan to Verify
-            </p>
-          </div>
-
-          {isExpired ? (
-            <div className="text-center p-4 bg-red-50 rounded-xl">
-              <p className="text-xs font-bold text-red-600">
-                This offer has expired.
-              </p>
-            </div>
-          ) : (
-            <div className="bg-slate-50 rounded-xl p-4 flex items-center justify-between border border-slate-100">
-              <span className="text-xs font-bold text-slate-500">
-                Payment is safe within window
+          <div className="space-y-4">
+            <Button
+              disabled={isExpired}
+              onClick={initializePaystack}
+              className="w-full h-14 bg-slate-900 hover:bg-black text-white font-bold rounded-xl flex items-center justify-between px-6 shadow-md transition-all active:scale-[0.98]"
+            >
+              <span className="flex items-center gap-2">
+                <CreditCard className="w-5 h-5" /> Paystack (Instant)
               </span>
-              <ShieldCheck className="h-4 w-4 text-slate-300" />
-            </div>
-          )}
+              <ShieldCheck className="w-5 h-5 text-green-400" />
+            </Button>
+
+            {!isRestricted ? (
+              <div className="relative">
+                <input
+                  type="file"
+                  id="proof-upload"
+                  accept="image/*,.pdf"
+                  onChange={handleFileUpload}
+                  disabled={isExpired || isUploading}
+                  className="hidden"
+                />
+                <Label htmlFor="proof-upload">
+                  <div
+                    className={`w-full h-14 font-bold rounded-xl flex items-center justify-between px-6 border-2 border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors ${isExpired ? "opacity-50 pointer-events-none" : ""}`}
+                  >
+                    <span className="flex items-center gap-2 text-slate-700">
+                      {isUploading ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <UploadCloud className="w-5 h-5" />
+                      )}
+                      {isUploading
+                        ? "Securing Proof..."
+                        : "Upload Transfer Receipt"}
+                    </span>
+                  </div>
+                </Label>
+              </div>
+            ) : (
+              <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <p className="text-[11px] font-medium text-amber-800 leading-relaxed">
+                  <strong>
+                    Manual verification is disabled for this merchant.
+                  </strong>{" "}
+                  To protect your transaction, secure automated payment
+                  processing via Paystack is required.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="bg-slate-50 p-4 text-center border-t border-slate-100">
-          <p className="text-[9px] text-slate-400 uppercase font-bold tracking-widest">
-            Secure Ledger Record
+        {/* LEGAL FOOTER (Manifesto Rule IV.1) */}
+        <div className="bg-slate-50 p-6 border-t border-slate-100 text-center">
+          <p className="text-[9px] text-slate-400 font-medium leading-relaxed max-w-xs mx-auto">
+            PegTag verifies payment provider events; it does not verify bank
+            settlement or hold funds. By proceeding, you agree to our Terms of
+            Infrastructure.
           </p>
         </div>
-      </div>
-
-      {!isExpired && (
-        <Link href="/">
-          <button className="group flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-full text-xs font-black uppercase tracking-widest text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all shadow-sm">
-            Create your own PegTag
-            <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-        </Link>
-      )}
-
-      {isExpired && (
-        <Link href="/" className="w-full max-w-md">
-          <button className="w-full py-4 bg-orange-600 text-white rounded-xl font-black uppercase tracking-widest hover:bg-orange-700 transition-all shadow-lg shadow-orange-100 mb-8 active:scale-95">
-            Generate New Tag
-          </button>
-        </Link>
-      )}
-    </main>
-  );
-}
-
-function NotFoundScreen({ id }: { id: string }) {
-  return (
-    <main className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
-      <div className="bg-white p-8 rounded-3xl shadow-xl text-center max-w-sm w-full border border-slate-100">
-        <div className="bg-red-50 text-red-600 h-16 w-16 rounded-full flex items-center justify-center mx-auto mb-6">
-          <XCircle className="h-8 w-8" />
-        </div>
-        <h1 className="text-xl font-black text-slate-900 uppercase mb-2">
-          Tag Not Found
-        </h1>
-        <p className="text-sm text-slate-500 mb-8 leading-relaxed">
-          The reference ID{" "}
-          <span className="font-mono font-bold text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded text-xs">
-            {id}
-          </span>{" "}
-          does not exist.
-        </p>
-        <Link href="/">
-          <button className="w-full py-3 bg-slate-900 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-black transition-all">
-            Go Home <ArrowRight className="h-4 w-4" />
-          </button>
-        </Link>
       </div>
     </main>
   );

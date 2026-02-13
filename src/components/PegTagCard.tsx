@@ -1,150 +1,141 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
-import { Clock, Tag, ShieldCheck, AlertCircle } from "lucide-react";
-import { formatNaira, formatTagDate, type PegTagData } from "@/lib/pegtag";
+// src/components/PegTagCard.tsx
+import {
+  formatNaira,
+  formatTagDate,
+  getValidityStatus,
+  type PegTagData,
+} from "@/lib/pegtag";
 import { PegTagLogo } from "./PegTagLogo";
+import { CheckCircle2, Clock, ShieldCheck, Tag, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { type SubscriptionTier, PRICING_TIERS } from "@/lib/tiers";
+
+interface PegTagCardProps {
+  tag: PegTagData;
+  className?: string;
+  merchantTier?: SubscriptionTier;
+  // ✅ Added Branding Props
+  customLogo?: string | null;
+  customColor?: string;
+}
 
 export function PegTagCard({
   tag,
   className,
-}: {
-  tag: PegTagData;
-  className?: string;
-}) {
-  const [timeLeft, setTimeLeft] = useState("");
-  const [isExpired, setIsExpired] = useState(false);
-
-  useEffect(() => {
-    // ✅ FIX: Enhanced Timer Logic to handle Hours/Minutes/Seconds properly
-    const updateTimer = () => {
-      const now = new Date().getTime();
-      const validUntil = new Date(tag.validUntil).getTime();
-      const distance = validUntil - now;
-
-      if (distance < 0) {
-        setIsExpired(true);
-        setTimeLeft("Expired");
-      } else {
-        const hours = Math.floor(distance / (1000 * 60 * 60));
-        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-
-        // If more than 0 hours, show "2h 30m 10s", else just "30m 10s"
-        if (hours > 0) {
-          setTimeLeft(`${hours}h ${minutes}m ${seconds}s`);
-        } else {
-          setTimeLeft(`${minutes}m ${seconds}s`);
-        }
-      }
-    };
-
-    updateTimer(); // Run immediately
-    const timer = setInterval(updateTimer, 1000);
-
-    return () => clearInterval(timer);
-  }, [tag.validUntil]);
+  merchantTier = "free",
+  customLogo,
+  customColor = "#ea580c", // Default to PegTag Orange
+}: PegTagCardProps) {
+  const { isValid, label, variant, color } = getValidityStatus(tag.validUntil);
+  const branding = PRICING_TIERS[merchantTier].branding;
+  const isWhiteLabel = branding === "white_label";
+  const isProtected = tag.protectionMode === "protected";
 
   return (
-    <div className={cn("relative group perspective-1000", className)}>
-      {/* Receipt Container */}
-      <div className="bg-white relative rounded-[24px] shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden transition-all hover:rotate-x-2">
-        {/* 1. Header (Brand + ID) */}
-        <div className="bg-slate-900 p-5 text-white flex justify-between items-start">
-          <div>
+    <div
+      id="tag-receipt"
+      className={cn(
+        "bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xl w-full max-w-sm mx-auto",
+        className,
+      )}
+    >
+      {/* 1. BRANDING HEADER (White Label & Custom Logo Logic) */}
+      <div
+        className="p-5 text-white flex justify-between items-start transition-colors"
+        style={{ backgroundColor: customColor }} // ✅ Dynamic Brand Color
+      >
+        <div>
+          {/* Logo Logic */}
+          {branding === "white_label" ? (
+            <div className="font-black text-lg tracking-widest uppercase opacity-90">
+              SECURE LEDGER
+            </div>
+          ) : branding === "custom_logo" && customLogo ? (
+            // ✅ Render Custom Logo if available and allowed
+            <img
+              src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${customLogo}`}
+              alt="Store Logo"
+              className="h-8 w-auto object-contain mb-2"
+            />
+          ) : (
+            // ✅ Default Fallback
             <div className="scale-75 origin-top-left opacity-90">
               <PegTagLogo theme="dark" />
             </div>
-            <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-slate-300">
-              <Tag className="h-3 w-3" />
-              {tag.id}
-            </div>
+          )}
+
+          <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
+            <Tag className="h-3 w-3" /> {tag.id.split("-").pop()}
           </div>
-          <div className="bg-white p-1.5 rounded-lg">
-            <QRCodeSVG
-              value={`${typeof window !== "undefined" ? window.location.origin : ""}/verify/${tag.id}`}
-              size={48}
-            />
+        </div>
+        <div className="text-right">
+          <p className="text-[9px] font-black uppercase text-white/70 tracking-widest">
+            Locked Rate
+          </p>
+          <p className="text-lg font-bold tabular-nums leading-tight">
+            ₦{tag.fxRateSnapshot.toLocaleString()}
+          </p>
+        </div>
+      </div>
+
+      <div className="p-6 space-y-6">
+        <div>
+          <h3 className="text-2xl font-black text-slate-900 uppercase leading-none break-words">
+            {tag.productName}
+          </h3>
+          <p className="text-xs font-bold text-slate-400 mt-2 uppercase tracking-wide">
+            Input:{" "}
+            {tag.pegCurrency === "USD"
+              ? "$"
+              : tag.pegCurrency === "GBP"
+                ? "£"
+                : "€"}
+            {tag.costInput.toLocaleString()}
+          </p>
+        </div>
+
+        <div className="py-4 border-y border-dashed border-slate-200">
+          <div className="flex justify-between items-baseline">
+            <span className="text-xs font-black uppercase text-slate-400 tracking-widest">
+              Final Price
+            </span>
+            <span className="text-4xl font-black text-orange-600 tracking-tighter">
+              {formatNaira(tag.finalPrice)}
+            </span>
           </div>
         </div>
 
-        {/* 2. Zig-Zag Divider (CSS Trick) */}
-        <div className="h-4 bg-slate-900 relative">
+        <div className="flex items-center justify-between">
           <div
-            className="absolute top-0 left-0 w-full h-full bg-white"
-            style={{
-              clipPath:
-                "polygon(0 100%, 5% 0, 10% 100%, 15% 0, 20% 100%, 25% 0, 30% 100%, 35% 0, 40% 100%, 45% 0, 50% 100%, 55% 0, 60% 100%, 65% 0, 70% 100%, 75% 0, 80% 100%, 85% 0, 90% 100%, 95% 0, 100% 100%)",
-            }}
-          ></div>
-        </div>
-
-        {/* 3. Main Content */}
-        <div className="p-6 space-y-6">
-          {/* Product Info */}
-          <div className="text-center space-y-1">
-            <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest">
-              Item Verified
-            </h3>
-            <p className="text-xl font-black text-slate-900 leading-tight">
-              {tag.productName}
-            </p>
-          </div>
-
-          <div className="h-px bg-slate-100 w-full" />
-
-          {/* Price Block */}
-          <div className="text-center">
-            <div className="inline-block relative">
-              <span className="text-4xl font-black text-slate-900 tracking-tighter">
-                {formatNaira(tag.finalPrice)}
-              </span>
-              {tag.protectionMode === "protected" && (
-                <div className="absolute -right-6 -top-2">
-                  <ShieldCheck className="h-5 w-5 text-green-500 fill-green-100" />
-                </div>
-              )}
-            </div>
-            {/* ✅ FIXED: More customer-friendly text */}
-            <p className="text-xs text-slate-400 font-medium mt-1">
-              Guaranteed Price
-            </p>
-          </div>
-
-          {/* Status Footer */}
-          <div
-            className={`rounded-xl p-3 flex items-center justify-between border ${
-              isExpired
-                ? "bg-red-50 border-red-100 text-red-700"
-                : "bg-orange-50 border-orange-100 text-orange-800"
-            }`}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest",
+              color,
+            )}
           >
-            <div className="flex items-center gap-2">
-              {isExpired ? (
-                <AlertCircle className="h-4 w-4" />
-              ) : (
-                <Clock className="h-4 w-4" />
-              )}
-              <span className="text-xs font-bold uppercase tracking-wide">
-                {isExpired ? "Tag Expired" : "Valid Until"}
+            {isValid ? (
+              <Clock className="h-3 w-3" />
+            ) : (
+              <XCircle className="h-3 w-3" />
+            )}
+            {label}
+          </div>
+
+          {isProtected && (
+            <div className="flex items-center gap-1.5 text-emerald-600">
+              <ShieldCheck className="h-4 w-4" />
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                Auto-Pegged
               </span>
             </div>
-            <div className="text-right">
-              <p className="text-xs font-black">
-                {isExpired ? "Invalid" : formatTagDate(tag.validUntil)}
-              </p>
-              {!isExpired && (
-                <p className="text-[10px] opacity-80 font-mono">{timeLeft}</p>
-              )}
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* 4. Watermark */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 opacity-[0.03] pointer-events-none">
-          <PegTagLogo size="lg" />
+        <div className="text-center">
+          <p className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">
+            {isValid
+              ? `Valid until ${formatTagDate(tag.validUntil)}`
+              : "Price expired"}
+          </p>
         </div>
       </div>
     </div>

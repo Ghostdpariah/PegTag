@@ -1,0 +1,158 @@
+// src/app/dashboard/disputes/client.tsx
+"use client";
+
+import { useState } from "react";
+import { formatNaira, formatTagDate } from "@/lib/pegtag";
+import {
+  ShieldCheck,
+  AlertTriangle,
+  FileText,
+  CheckCircle2,
+  XOctagon,
+  Loader2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import {
+  rejectManualProofAction,
+  approveManualProofAction,
+} from "@/app/actions/integrity";
+
+export default function DisputesClient({
+  locks,
+  merchantId,
+}: {
+  locks: any[];
+  merchantId: string;
+}) {
+  const [processingId, setProcessingId] = useState<string | null>(null);
+
+  const handleAction = async (lockId: string, action: "APPROVE" | "REJECT") => {
+    if (
+      action === "REJECT" &&
+      !confirm(
+        "WARNING: Rejecting this proof will reduce your Trust Score by 3 points. Are you sure no payment was received?",
+      )
+    ) {
+      return;
+    }
+
+    setProcessingId(lockId);
+    try {
+      const result =
+        action === "APPROVE"
+          ? await approveManualProofAction(lockId, merchantId)
+          : await rejectManualProofAction(lockId, merchantId);
+
+      if (result.success) {
+        toast.success(
+          action === "APPROVE"
+            ? "Payment Verified (+0.5 Trust)"
+            : "Proof Rejected (-3 Trust). Credit Refunded.",
+        );
+      } else {
+        toast.error(result.message);
+      }
+    } catch (err) {
+      toast.error("System error processing dispute.");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const pendingLocks = locks.filter((l) => l.status === "PENDING_VERIFICATION");
+
+  return (
+    <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 animate-in fade-in duration-500">
+      <div>
+        <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+          Dispute Center
+        </h1>
+        <p className="text-xs text-slate-500 font-bold mt-1">
+          Verify manual uploads to maintain your Trust Score.
+        </p>
+      </div>
+
+      {pendingLocks.length === 0 ? (
+        <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center flex flex-col items-center">
+          <ShieldCheck className="h-12 w-12 text-emerald-300 mb-4" />
+          <h3 className="text-lg font-bold text-slate-900">All Clear</h3>
+          <p className="text-sm text-slate-500">
+            No pending manual verifications.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {pendingLocks.map((lock) => (
+            <div
+              key={lock.id}
+              className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+            >
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="bg-amber-100 text-amber-700 text-[10px] font-black uppercase px-2 py-1 rounded">
+                    Action Required
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-slate-400">
+                    ID: {lock.id.split("-").pop()}
+                  </span>
+                </div>
+                <h3 className="text-lg font-black text-slate-900 uppercase">
+                  {lock.tags.product_name}
+                </h3>
+                <p className="text-2xl font-black text-orange-600 tracking-tight my-1">
+                  {formatNaira(lock.final_price)}
+                </p>
+                <p className="text-xs font-medium text-slate-500">
+                  {formatTagDate(lock.created_at)}
+                </p>
+              </div>
+
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex-1">
+                <p className="text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">
+                  Buyer Evidence
+                </p>
+                <a
+                  href={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/proofs/${lock.proof_url}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors"
+                >
+                  <FileText className="w-4 h-4" /> View Uploaded Receipt
+                </a>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  onClick={() => handleAction(lock.id, "APPROVE")}
+                  disabled={processingId === lock.id}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12 px-6 rounded-xl flex items-center gap-2"
+                >
+                  {processingId === lock.id ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" />
+                  )}
+                  Confirm Payment
+                </Button>
+                <Button
+                  onClick={() => handleAction(lock.id, "REJECT")}
+                  disabled={processingId === lock.id}
+                  variant="outline"
+                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 font-bold h-12 px-6 rounded-xl flex items-center gap-2"
+                >
+                  {processingId === lock.id ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <XOctagon className="w-4 h-4" />
+                  )}
+                  Reject Proof
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

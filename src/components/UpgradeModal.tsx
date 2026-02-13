@@ -1,16 +1,15 @@
+// src/components/UpgradeModal.tsx
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Check, Crown, ShieldCheck, Database, PackageOpen } from "lucide-react";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { PricingTable } from "@/components/PricingTable";
 import { usePaystackPayment } from "react-paystack";
 import { toast } from "sonner";
-import { verifyPaymentAction } from "@/app/actions"; // ✅ Server Verification
+import { verifySubscriptionUpgradeAction } from "@/app/actions/upgrade";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import { Button } from "@/components/ui/button";
+import { Mail } from "lucide-react";
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -23,138 +22,127 @@ export function UpgradeModal({
   onClose,
   userEmail,
 }: UpgradeModalProps) {
-  const config = {
-    reference: new Date().getTime().toString(),
-    email: userEmail || "customer@pegtag.com.ng",
-    amount: 3000 * 100, // 3000 Naira
-    publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY as string,
+  const [selectedTier, setSelectedTier] = useState<SubscriptionTier | null>(
+    null,
+  );
+
+  // Paystack Config Generator
+  const getPaystackConfig = (tierKey: SubscriptionTier) => {
+    const tier = PRICING_TIERS[tierKey];
+    return {
+      reference: new Date().getTime().toString(),
+      email: userEmail || "merchant@pegtag.com.ng",
+      amount: tier.price * 100, // Amount in Kobo
+      publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY as string,
+      metadata: {
+        custom_fields: [
+          {
+            display_name: "Subscription Tier",
+            variable_name: "tier",
+            value: tier.name,
+          },
+        ],
+      },
+    };
   };
 
-  const initializePayment = usePaystackPayment(config);
+  // Triggered when user clicks a button in the Pricing Table
+  const handleTierSelect = (tierKey: string) => {
+    const key = tierKey as SubscriptionTier;
 
-  // ✅ SECURE SUCCESS HANDLER
-  const onSuccess = async (reference: any) => {
-    // 1. Show loading state
-    const toastId = toast.loading("Verifying payment...");
-
-    try {
-      // 2. Verify with Server
-      const result = await verifyPaymentAction(reference.reference);
-
-      // 3. Handle Result
-      if (result.success) {
-        toast.dismiss(toastId);
-        toast.success("Payment successful! 50 Tags added. 🚀");
-        // We don't need to close here because we closed it before opening Paystack
-      } else {
-        toast.dismiss(toastId);
-        toast.error("Verification failed: " + result.message);
-      }
-    } catch (err) {
-      toast.dismiss(toastId);
-      toast.error("System error during verification.");
-      console.error(err);
+    // 1. Handle Business / Contact Sales
+    if (key === "business") {
+      window.open(
+        "mailto:sales@pegtag.com.ng?subject=PegTag%20Business%20Inquiry",
+        "_blank",
+      );
+      return;
     }
+
+    // 2. Handle Free (Already Active)
+    if (key === "free") {
+      toast.info("You are currently on the Free Plan.");
+      return;
+    }
+
+    // 3. Handle Paid Tiers (Starter / Growth)
+    setSelectedTier(key);
   };
 
-  const onClosePayment = () => {
-    toast.info("Payment cancelled.");
+  // Paystack Hook Wrapper
+  const PaystackTrigger = ({ tierKey }: { tierKey: SubscriptionTier }) => {
+    const config = getPaystackConfig(tierKey);
+    const initializePayment = usePaystackPayment(config);
+
+    const onSuccess = async (reference: any) => {
+      const toastId = toast.loading(
+        `Activating ${PRICING_TIERS[tierKey].name} Plan...`,
+      );
+      try {
+        const result = await verifySubscriptionUpgradeAction(
+          reference.reference,
+          tierKey,
+        );
+        if (result.success) {
+          toast.dismiss(toastId);
+          toast.success(`Success! Upgraded to ${PRICING_TIERS[tierKey].name}.`);
+          onClose();
+          // Reload to refresh limits and UI
+          setTimeout(() => window.location.reload(), 1000);
+        } else {
+          toast.dismiss(toastId);
+          toast.error("Activation failed: " + result.message);
+        }
+      } catch (err) {
+        toast.dismiss(toastId);
+        toast.error("System error during activation.");
+      }
+    };
+
+    const onClosePayment = () => {
+      toast.info("Payment cancelled.");
+      setSelectedTier(null); // Reset selection
+    };
+
+    // Auto-trigger payment when component mounts (since user already clicked "Get Tier")
+    useState(() => {
+      initializePayment({ onSuccess, onClose: onClosePayment });
+    });
+
+    return null;
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden border-0 rounded-3xl shadow-2xl">
-        {/* 🎨 HEADER */}
-        <div className="bg-slate-900 p-8 text-center relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4">
-            <PackageOpen className="h-32 w-32 text-orange-500" />
-          </div>
-
-          <div className="relative z-10 flex flex-col items-center">
-            <div className="bg-slate-800 p-3 rounded-full mb-4 ring-4 ring-slate-800/50">
-              <Crown className="h-8 w-8 text-orange-500 fill-orange-500" />
-            </div>
-            <DialogTitle className="text-2xl font-black text-white uppercase tracking-tight">
-              Top Up Inventory
-            </DialogTitle>
-            <p className="text-slate-400 text-sm font-medium mt-2">
-              Increase your capacity instantly.
-            </p>
-          </div>
+      <DialogContent className="max-w-5xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-[#F8FAFC]">
+        {/* Header */}
+        <div className="bg-slate-900 p-8 text-center">
+          <DialogTitle className="text-3xl font-black text-white uppercase tracking-tight">
+            Upgrade Your Infrastructure
+          </DialogTitle>
+          <p className="text-slate-400 text-sm font-medium mt-2">
+            Scale your transaction limits and unlock automated integrity.
+          </p>
         </div>
 
-        {/* 📝 BODY */}
-        <div className="p-8 bg-white space-y-6">
-          <div className="space-y-4">
-            {/* Feature 1 */}
-            <div className="flex items-start gap-4">
-              <div className="bg-orange-100 p-1.5 rounded-full shrink-0 mt-0.5">
-                <Database className="h-4 w-4 text-orange-600" />
-              </div>
-              <div>
-                <h4 className="font-bold text-slate-900 text-sm">
-                  50 Tag Capacity
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Add space for 50 more active price tags to your account.
-                </p>
-              </div>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="flex items-start gap-4">
-              <div className="bg-orange-100 p-1.5 rounded-full shrink-0 mt-0.5">
-                <ShieldCheck className="h-4 w-4 text-orange-600" />
-              </div>
-              <div>
-                <h4 className="font-bold text-slate-900 text-sm">
-                  One-Time Payment
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  No monthly fees. Pay once, use the tags until you delete them.
-                </p>
-              </div>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="flex items-start gap-4">
-              <div className="bg-orange-100 p-1.5 rounded-full shrink-0 mt-0.5">
-                <Check className="h-4 w-4 text-orange-600" />
-              </div>
-              <div>
-                <h4 className="font-bold text-slate-900 text-sm">
-                  Priority Support
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Direct WhatsApp access to our merchant success team.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 💰 BUTTON WITH FIX */}
-          <div className="pt-2">
-            <Button
-              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold h-14 text-lg rounded-xl shadow-lg shadow-orange-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
-              onClick={() => {
-                // 🛑 CRITICAL FIX: Close modal first to prevent Focus Trap
-                onClose();
-
-                // Wait 150ms for modal to vanish, then open Paystack
-                setTimeout(() => {
-                  initializePayment({ onSuccess, onClose: onClosePayment });
-                }, 150);
-              }}
-            >
-              <span className="flex items-center gap-2">
-                Buy 50 Tags for ₦3,000
-              </span>
-            </Button>
-            <p className="text-center text-[10px] text-slate-400 mt-4 font-medium uppercase tracking-wide">
-              Secure Payment via Paystack • No Expiry
-            </p>
-          </div>
+        {/* Pricing Table Container */}
+        <div className="p-4 sm:p-8 overflow-x-auto">
+          <PricingTable onSelectTier={handleTierSelect} />
         </div>
+
+        {/* Footer / Contact */}
+        <div className="bg-white p-6 border-t border-slate-200 text-center">
+          <Button
+            variant="ghost"
+            onClick={() => window.open("mailto:support@pegtag.com.ng")}
+            className="text-slate-500 hover:text-orange-600 text-xs font-bold uppercase tracking-widest gap-2"
+          >
+            <Mail className="w-4 h-4" /> Need a Custom Enterprise Solution?
+          </Button>
+        </div>
+
+        {/* Invisible Payment Trigger */}
+        {selectedTier && <PaystackTrigger tierKey={selectedTier} />}
       </DialogContent>
     </Dialog>
   );

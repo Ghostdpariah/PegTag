@@ -1,3 +1,4 @@
+// src/lib/pegtag.ts
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -17,8 +18,6 @@ export function formatNaira(amount: number) {
 
 export function formatTagDate(dateInput: string | Date) {
   const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
-
-  // We force "Africa/Lagos" so VPNs don't shift the time.
   const timeString = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -28,14 +27,12 @@ export function formatTagDate(dateInput: string | Date) {
     hour12: true,
     timeZone: "Africa/Lagos",
   }).format(date);
-
   return `${timeString} WAT`;
 }
 
 export function getValidityStatus(validUntilStr: string) {
   const now = new Date();
   const validUntil = new Date(validUntilStr);
-
   const isValid = now < validUntil;
 
   return {
@@ -46,13 +43,21 @@ export function getValidityStatus(validUntilStr: string) {
   };
 }
 
-// --- TYPES ---
-
+// --- MANIFESTO-COMPLIANT TYPES ---
 export type CurrencyCode = "USD" | "GBP" | "EUR" | "CNY" | "NGN";
 export type PricingMode = "protected" | "manual";
+export type IntegrityStatus = "GOOD" | "WARNING" | "RESTRICTED";
+export type LockStatus =
+  | "ACTIVE"
+  | "PENDING_VERIFICATION"
+  | "PAID"
+  | "EXPIRED"
+  | "DISPUTED"
+  | "CANCELLED";
 
 export interface PegTagData {
-  id: string;
+  id: string; // Lock ID
+  tagId: string; // Asset ID
   productName: string;
   finalPrice: number;
   costInput: number;
@@ -61,22 +66,24 @@ export interface PegTagData {
   protectionMode: PricingMode;
   validUntil: string;
   createdAt: string;
+  riskScoreSnapshot: number; // IMMUTABLE
+  fxRateSnapshot: number; // IMMUTABLE
 }
 
-export function mapDatabaseToPegTag(row: any): PegTagData {
+export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
   return {
-    id: row.id,
-    productName: row.product_name,
-    finalPrice: Number(row.final_price),
-    costInput: Number(row.input_cost),
-    margin: Number(row.margin),
-    pegCurrency: row.peg_currency as CurrencyCode,
-    protectionMode: row.ui_mode as PricingMode,
-    validUntil: row.valid_until,
-    createdAt: row.created_at,
+    id: lockRow.id,
+    tagId: lockRow.tag_id,
+    productName: tagRow.product_name,
+    finalPrice: Number(lockRow.final_price),
+    costInput: Number(tagRow.input_cost),
+    margin: Number(tagRow.margin),
+    pegCurrency: tagRow.peg_currency as CurrencyCode,
+    protectionMode:
+      lockRow.payment_method === "PAYSTACK" ? "protected" : "manual",
+    validUntil: lockRow.valid_until,
+    createdAt: lockRow.created_at,
+    riskScoreSnapshot: lockRow.risk_score_snapshot,
+    fxRateSnapshot: lockRow.fx_rate_snapshot,
   };
 }
-
-// ❌ DELETED: calculateTagPricing
-// ❌ DELETED: BUFFER_CONFIG
-// The logic is now hidden in src/app/actions/oracle.ts

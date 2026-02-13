@@ -1,13 +1,37 @@
+// src/app/verify/[id]/page.tsx
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import VerifyClient from "./client";
 
-interface PageProps {
-  params: Promise<{ id: string }>; // ✅ Next.js 16 Type: It's a Promise!
-}
+export const dynamic = "force-dynamic";
 
-export default async function VerifyPage(props: PageProps) {
-  // ✅ 1. Await the params before touching them
-  const params = await props.params;
+export default async function VerifyPage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
 
-  // ✅ 2. Pass unwrapped ID to Client Component
-  return <VerifyClient id={params.id} />;
+  // 1. Fetch Liability (Lock) joined with Asset (Tag) and Merchant
+  const { data: lock, error } = await supabase
+    .from("price_locks")
+    .select(
+      `
+      *,
+      tags ( product_name, peg_currency ),
+      merchants ( business_name, paystack_public_key, integrity_status )
+    `,
+    )
+    .eq("id", params.id)
+    .single();
+
+  if (error || !lock) notFound();
+
+  return <VerifyClient lockData={lock} />;
 }

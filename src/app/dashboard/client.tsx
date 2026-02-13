@@ -1,3 +1,4 @@
+// src/app/dashboard/client.tsx
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
@@ -6,23 +7,22 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   ShieldCheck,
-  Calculator,
-  ArrowRight,
+  AlertTriangle,
   TrendingUp,
   Zap,
   Search,
   Trash2,
   Loader2,
-  AlertTriangle,
   Plus,
-  ArrowUpRight,
-  ArrowDownRight,
-  Clock,
-  XCircle,
-  Crown,
-  Star,
   Lock,
-  Gem,
+  Activity,
+  OctagonX,
+  CheckCircle2,
+  Settings,
+  BarChart3,
+  Receipt,
+  Calculator, // ✅ Added
+  ArrowRight, // ✅ Added
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,11 +30,13 @@ import {
   type PegTagData,
   formatNaira,
   getValidityStatus,
-  formatTagDate,
+  type IntegrityStatus,
 } from "@/lib/pegtag";
 import { cn } from "@/lib/utils";
-import { deletePegTagAction, createPegTagAction } from "@/app/actions";
+import { deletePegTagAction } from "@/app/actions/tags";
 import { toast } from "sonner";
+import { SettingsDialog } from "@/components/SettingsDialog";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 
 const UpgradeModal = dynamic(
   () => import("@/components/UpgradeModal").then((mod) => mod.UpgradeModal),
@@ -43,18 +45,28 @@ const UpgradeModal = dynamic(
 
 interface DashboardClientProps {
   tags: PegTagData[];
+  merchantData: {
+    integrity_status: IntegrityStatus;
+    trust_score: number;
+    // SaaS Fields
+    subscription_tier: SubscriptionTier;
+    monthly_locks_used: number;
+    overage_bill: number;
+    // Legacy / Other
+    lock_credits: number;
+    manual_proofs_count: number;
+    manual_disputes_count: number;
+    paystack_success_count: number;
+    brand_color?: string;
+    logo_url?: string;
+  };
   userEmail: string;
-  isPro: boolean;
-  tier: string;
 }
-
-const SAFETY_BUFFER = 1.015;
 
 export default function DashboardClient({
   tags: initialTags,
+  merchantData,
   userEmail,
-  isPro,
-  tier,
 }: DashboardClientProps) {
   const router = useRouter();
   const [tags, setTags] = useState(initialTags || []);
@@ -64,15 +76,19 @@ export default function DashboardClient({
   );
 
   const [liveRate, setLiveRate] = useState<number>(0);
-  const [isLoadingRate, setIsLoadingRate] = useState(true);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
-  const [tagToDelete, setTagToDelete] = useState<string | null>(null);
-  const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
-  const [selectingDurationId, setSelectingDurationId] = useState<string | null>(
-    null,
-  );
-
   const [showUpgrade, setShowUpgrade] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Resolve SaaS Limits
+  const currentTier = PRICING_TIERS[merchantData.subscription_tier || "free"];
+  const usageCount = merchantData.monthly_locks_used || 0;
+  const usageLimit = currentTier.locks;
+  const hasOverage = merchantData.overage_bill > 0;
+
+  // Is user blocked? (Only Free tier gets blocked at limit)
+  const isBlocked =
+    merchantData.subscription_tier === "free" && usageCount >= usageLimit;
 
   useEffect(() => {
     const fetchLiveRate = async () => {
@@ -83,77 +99,37 @@ export default function DashboardClient({
           setLiveRate(data.rate);
         }
       } catch (e) {
-        console.error("Ticker failed", e);
-      } finally {
-        setIsLoadingRate(false);
+        console.error("Oracle failed", e);
       }
     };
     fetchLiveRate();
   }, []);
 
   const filteredTags = useMemo(() => {
-    if (!tags) return [];
     return tags.filter((tag) => {
       const matchesSearch =
         tag.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         tag.id.toLowerCase().includes(searchQuery.toLowerCase());
-
       const status = getValidityStatus(tag.validUntil);
-
       const matchesFilter =
         statusFilter === "all" ||
-        (statusFilter === "valid" &&
-          (status.label === "Active" || status.label === "Expiring")) ||
+        (statusFilter === "valid" && status.isValid) ||
         (statusFilter === "expired" && !status.isValid);
-
       return matchesSearch && matchesFilter;
     });
   }, [tags, searchQuery, statusFilter]);
 
-  const stats = useMemo(() => {
-    if (!tags || tags.length === 0)
-      return { activeCount: 0, replacementValue: 0 };
-
-    const activeTags = tags.filter(
-      (t) => getValidityStatus(t.validUntil).isValid,
-    );
-
-    const rateToUse = liveRate > 0 ? liveRate : 0;
-
-    const totalReplacementValue = activeTags.reduce((sum, t) => {
-      if (rateToUse > 0 && t.pegCurrency === "USD") {
-        return sum + t.costInput * rateToUse;
-      }
-      return sum + t.finalPrice;
-    }, 0);
-
-    return {
-      activeCount: activeTags.length,
-      replacementValue: totalReplacementValue,
-    };
-  }, [tags, liveRate]);
-
-  const promptDelete = (e: React.MouseEvent, tagId: string) => {
+  const promptDelete = async (e: React.MouseEvent, tagId: string) => {
     e.preventDefault();
     e.stopPropagation();
-    setTagToDelete(tagId);
-  };
-
-  const confirmDelete = async () => {
-    if (!tagToDelete) return;
-
-    setIsDeleting(tagToDelete);
-    const idToDelete = tagToDelete;
-    setTagToDelete(null);
-
+    if (!confirm("Remove this lock from active ledger?")) return;
+    setIsDeleting(tagId);
     try {
-      const result = await deletePegTagAction(idToDelete);
+      const result = await deletePegTagAction(tagId);
       if (result.success) {
-        setTags((prev) => prev.filter((t) => t.id !== idToDelete));
-        toast.success("Record deleted");
-      } else {
-        toast.error("Could not delete record");
-      }
+        setTags((prev) => prev.filter((t) => t.id !== tagId));
+        toast.success("Liability removed from ledger");
+      } else toast.error("Could not modify ledger");
     } catch (err) {
       toast.error("System error");
     } finally {
@@ -161,74 +137,29 @@ export default function DashboardClient({
     }
   };
 
-  const handleQuickUpdate = async (
-    e: React.MouseEvent,
-    oldTag: PegTagData,
-    minutes: number,
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setSelectingDurationId(null);
-
-    if (liveRate === 0) {
-      toast.error("Waiting for live rates...");
-      return;
-    }
-
-    setIsRegenerating(oldTag.id);
-
-    try {
-      const result = await createPegTagAction({
-        productName: oldTag.productName,
-        costInput: oldTag.costInput,
-        margin: oldTag.margin,
-        validityMinutes: minutes,
-        uiMode: oldTag.protectionMode,
-        currentRate: liveRate,
-        pegCurrency: oldTag.pegCurrency,
-      });
-
-      if (!result.success && result.message === "LIMIT_REACHED") {
-        setShowUpgrade(true);
-        return;
-      }
-
-      if (result.success && result.tag) {
-        toast.success(
-          `Tag Updated (Valid for ${minutes >= 60 ? minutes / 60 + " hours" : minutes + " mins"})`,
-        );
-        setTags((prev) => [result.tag!, ...prev]);
-      } else {
-        toast.error("Update failed");
-      }
-    } catch (err) {
-      toast.error("System Error");
-    } finally {
-      setIsRegenerating(null);
-    }
-  };
-
-  const handleCardClick = (tagId: string) => {
-    router.push(`/verify/${tagId}`);
-  };
-
-  const toggleDurationPicker = (e: React.MouseEvent, tagId: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (selectingDurationId === tagId) {
-      setSelectingDurationId(null);
-    } else {
-      setSelectingDurationId(tagId);
-    }
-  };
-
+  const handleCardClick = (tagId: string) => router.push(`/verify/${tagId}`);
   const isEmpty = tags.length === 0;
 
-  const maxCountDisplay = useMemo(() => {
-    if (tier === "influencer") return "∞";
-    if (isPro) return "50";
-    return "0";
-  }, [tier, isPro]);
+  const getIntegrityUI = () => {
+    if (merchantData.integrity_status === "GOOD")
+      return {
+        color: "text-emerald-700 bg-emerald-50 border-emerald-200",
+        icon: ShieldCheck,
+        text: "Good Standing",
+      };
+    if (merchantData.integrity_status === "WARNING")
+      return {
+        color: "text-amber-700 bg-amber-50 border-amber-200",
+        icon: AlertTriangle,
+        text: "Warning: High Disputes",
+      };
+    return {
+      color: "text-red-700 bg-red-50 border-red-200",
+      icon: OctagonX,
+      text: "RESTRICTED (Forced Paystack)",
+    };
+  };
+  const integrityUI = getIntegrityUI();
 
   return (
     <>
@@ -238,111 +169,151 @@ export default function DashboardClient({
         userEmail={userEmail}
       />
 
+      <SettingsDialog
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+        currentSettings={{
+          brand_color: merchantData.brand_color || "#ea580c",
+          logo_url: merchantData.logo_url || null,
+        }}
+      />
+
       <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
+        {/* Header & Primary Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
               <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
-                Live Inventory
+                Intelligence Hub
               </h1>
-              <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
-                {isLoadingRate ? (
-                  <>Connecting to Market...</>
-                ) : (
-                  <>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    USD Rate Active: ₦{liveRate.toLocaleString()}
-                  </>
+              <span className="bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-slate-200">
+                {currentTier.name} Plan
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
+              <Activity className="w-3 h-3 text-orange-500" /> Infrastructure
+              Live
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {/* Overage Warning */}
+            {hasOverage && (
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-red-50 border border-red-100 rounded-full animate-pulse">
+                <Receipt className="h-3 w-3 text-red-600" />
+                <span className="text-[10px] font-bold text-red-700 uppercase tracking-wide">
+                  Overage Bill: {formatNaira(merchantData.overage_bill)}
+                </span>
+              </div>
+            )}
+
+            {/* Usage Status Bar */}
+            <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-4 py-2 rounded-full">
+              <Lock className="h-4 w-4 text-slate-400" />
+              <span
+                className={cn(
+                  "text-xs font-black uppercase tracking-widest",
+                  usageCount >= usageLimit
+                    ? "text-orange-600"
+                    : "text-slate-600",
                 )}
-              </p>
+              >
+                {usageCount} / {currentTier.locks >= 999999 ? "∞" : usageLimit}{" "}
+                {currentTier.lockLabel}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              {isPro ? (
-                <>
-                  {tier === "influencer" ? (
-                    <div className="hidden sm:flex items-center gap-2 bg-purple-100 border border-purple-200 text-purple-900 px-4 py-2 rounded-full shadow-sm">
-                      <Gem className="h-4 w-4 fill-purple-500 text-purple-600" />
-                      <span className="text-xs font-black uppercase tracking-widest">
-                        VIP Access
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="hidden sm:flex items-center gap-2 bg-gradient-to-r from-yellow-100 to-amber-100 border border-amber-200 text-amber-900 px-4 py-2 rounded-full shadow-sm">
-                      <Star className="h-4 w-4 fill-amber-500 text-amber-600" />
-                      <span className="text-xs font-black uppercase tracking-widest">
-                        Pro Plan
-                      </span>
-                    </div>
-                  )}
+            <Button
+              variant="ghost"
+              onClick={() => setShowSettings(true)}
+              className="rounded-full w-10 h-10 p-0 border border-slate-200 hover:bg-slate-100"
+              title="Settings"
+            >
+              <Settings className="w-5 h-5 text-slate-600" />
+            </Button>
 
-                  <Link href="/create">
-                    <Button
-                      size="sm"
-                      className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md hover:shadow-lg"
-                    >
-                      <Plus className="h-3 w-3 mr-1" /> New Item
-                    </Button>
-                  </Link>
-                </>
-              ) : (
+            {isBlocked ? (
+              <Button
+                size="sm"
+                onClick={() => setShowUpgrade(true)}
+                className="bg-slate-900 text-white hover:bg-slate-800 rounded-full text-xs font-bold uppercase tracking-widest shadow-md animate-pulse"
+              >
+                <Zap className="h-3 w-3 mr-1 text-orange-400" /> Upgrade Now
+              </Button>
+            ) : (
+              <Link href="/create">
                 <Button
                   size="sm"
-                  onClick={() => setShowUpgrade(true)}
-                  className="bg-slate-900 text-white hover:bg-slate-800 rounded-full text-xs font-bold uppercase tracking-widest shadow-md animate-pulse"
+                  className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md"
                 >
-                  <Lock className="h-3 w-3 mr-1 text-orange-400" />
-                  Unlock Access
+                  <Plus className="h-3 w-3 mr-1" /> Create Lock
                 </Button>
-              )}
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* The Intelligence Engines */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 p-8 opacity-5">
+              <ShieldCheck className="h-32 w-32" />
+            </div>
+            <div className="relative z-10 space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                Trust Performance Score
+              </p>
+              <div className="flex items-baseline gap-2">
+                <h2 className="text-5xl font-black tracking-tight">
+                  {merchantData.trust_score}
+                </h2>
+                <span className="text-sm font-bold text-slate-500">/100</span>
+              </div>
+              <div
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-widest",
+                  integrityUI.color,
+                )}
+              >
+                <integrityUI.icon className="w-3 h-3" /> {integrityUI.text}
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-orange-600 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between relative overflow-hidden group">
-              <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4">
-                <TrendingUp className="h-24 w-24" />
-              </div>
-              <div className="space-y-1 relative z-10">
-                <p className="text-[10px] font-black uppercase tracking-widest text-orange-100">
-                  Total Replacement Value
-                </p>
-                <h2 className="text-2xl font-black tracking-tight font-mono">
-                  {formatNaira(stats.replacementValue)}
-                </h2>
-              </div>
-              <TrendingUp
-                className={cn(
-                  "h-6 w-6 relative z-10",
-                  isEmpty ? "text-orange-400" : "text-white",
-                )}
-              />
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+            <div className="space-y-1 relative z-10">
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
+                <TrendingUp className="w-3 h-3 text-orange-500" /> Conversion
+                Intelligence
+              </p>
+              <p className="text-sm font-medium text-slate-600 mt-2 leading-relaxed">
+                Data shows automated Paystack payments convert{" "}
+                <strong className="font-black text-slate-900">
+                  22% higher
+                </strong>{" "}
+                than manual transfers.
+              </p>
             </div>
-
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 flex items-center justify-between shadow-sm">
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
-                  Tags Used
+            <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between relative z-10">
+              <div>
+                <p className="text-[10px] uppercase font-bold text-slate-400">
+                  Paystack Sales
                 </p>
-                <div className="flex items-baseline gap-1">
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight font-mono">
-                    {stats.activeCount}
-                  </h2>
-                  <span className="text-sm font-bold text-slate-300">
-                    / {maxCountDisplay}
-                  </span>
-                </div>
+                <p className="text-lg font-black text-emerald-600">
+                  {merchantData.paystack_success_count}
+                </p>
               </div>
-              <Zap
-                className={cn(
-                  "h-6 w-6",
-                  isEmpty ? "text-slate-300" : "text-orange-500",
-                )}
-              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs font-bold rounded-lg border-slate-200"
+              >
+                Setup Gateway
+              </Button>
             </div>
           </div>
         </div>
 
+        {/* Ledger Controls */}
         <div
           className={cn(
             "flex flex-col md:flex-row gap-3 transition-opacity",
@@ -352,7 +323,7 @@ export default function DashboardClient({
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
-              placeholder="Search inventory..."
+              placeholder="Search immutable ledger..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-orange-500 font-medium"
@@ -376,35 +347,23 @@ export default function DashboardClient({
           </div>
         </div>
 
+        {/* The Liabilities List */}
         {isEmpty ? (
-          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-6">
+          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col items-center text-center space-y-6">
             <div className="bg-white p-4 rounded-full shadow-sm">
               <Calculator className="h-8 w-8 text-slate-400" />
             </div>
             <div className="max-w-xs space-y-2">
-              <h3 className="text-lg font-bold text-slate-900">
-                Start Tracking
-              </h3>
+              <h3 className="text-lg font-bold text-slate-900">Ledger Empty</h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Add your stock to see live replacement costs.
+                Secure your first transaction to initiate intelligence tracking.
               </p>
             </div>
-
-            {isPro ? (
-              <Link href="/create">
-                <Button className="h-12 px-8 bg-orange-600 text-white hover:bg-orange-700 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-orange-100 hover:scale-105 transition-transform">
-                  Add First Item <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-            ) : (
-              <Button
-                onClick={() => setShowUpgrade(true)}
-                className="h-12 px-8 bg-slate-900 text-white hover:bg-slate-800 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg"
-              >
-                <Crown className="mr-2 h-4 w-4 text-orange-400 fill-orange-400" />
-                Unlock 50 Tags
+            <Link href="/create">
+              <Button className="h-12 px-8 bg-slate-900 text-white hover:bg-black rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg">
+                Create First Lock <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
-            )}
+            </Link>
           </div>
         ) : (
           <div className="space-y-3">
@@ -412,31 +371,14 @@ export default function DashboardClient({
               const statusObj = getValidityStatus(tag.validUntil);
               const isProtected = tag.protectionMode === "protected";
               const isExpired = !statusObj.isValid;
-              const isSelecting = selectingDurationId === tag.id;
-
-              let suggestedPrice = 0;
-              let priceDiff = 0;
-              let isPriceRisk = false;
-
-              if (liveRate > 0 && tag.pegCurrency === "USD") {
-                const effectiveRate = isProtected
-                  ? liveRate * SAFETY_BUFFER
-                  : liveRate;
-                const baseCost = tag.costInput * effectiveRate;
-                const withMargin = baseCost * (1 + tag.margin / 100);
-                suggestedPrice = Math.ceil(withMargin / 100) * 100;
-
-                priceDiff = suggestedPrice - tag.finalPrice;
-                isPriceRisk = priceDiff > 0;
-              }
 
               return (
                 <div
                   key={tag.id}
                   onClick={() => handleCardClick(tag.id)}
-                  className="group cursor-pointer block bg-white border border-slate-200 rounded-3xl p-5 hover:border-orange-300 hover:shadow-lg hover:shadow-orange-50 transition-all active:scale-[0.99] relative overflow-hidden"
+                  className="group cursor-pointer block bg-white border border-slate-200 rounded-3xl p-5 hover:border-orange-300 hover:shadow-lg transition-all relative overflow-hidden"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 relative z-10">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         {isProtected ? (
@@ -446,7 +388,7 @@ export default function DashboardClient({
                         )}
                         <h3
                           className={cn(
-                            "font-black text-slate-900 uppercase truncate transition-colors",
+                            "font-black text-slate-900 uppercase truncate",
                             !isExpired && "group-hover:text-orange-600",
                           )}
                         >
@@ -454,120 +396,43 @@ export default function DashboardClient({
                         </h3>
                       </div>
                       <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-slate-400">
-                        <span>{tag.id.split("-").pop()}</span>
+                        <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">
+                          {tag.id.split("-").pop()}
+                        </span>
                         <span>•</span>
                         <span>
-                          Input: {tag.pegCurrency === "USD" ? "$" : ""}
+                          Input: {tag.pegCurrency === "USD" ? "$" : ""}{" "}
                           {tag.costInput.toLocaleString()}
                         </span>
                       </div>
                     </div>
-
-                    {liveRate > 0 && tag.pegCurrency === "USD" && (
-                      <div className="flex items-center gap-3 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-                        {!isSelecting && (
-                          <div className="text-right">
-                            <p className="text-[9px] uppercase font-black text-slate-400">
-                              Current Safe Price
-                            </p>
-                            <p
-                              className={cn(
-                                "text-sm font-black tabular-nums",
-                                isPriceRisk
-                                  ? "text-red-600"
-                                  : "text-emerald-600",
-                              )}
-                            >
-                              {formatNaira(suggestedPrice)}
-                            </p>
-                          </div>
-                        )}
-
-                        <div
-                          className="relative"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {isSelecting ? (
-                            <div className="flex items-center gap-1 animate-in slide-in-from-right-2 duration-200">
-                              {/* ✅ UPDATED MENU: 30m, 1H, 24H */}
-                              {[
-                                { label: "30m", mins: 30 },
-                                { label: "1H", mins: 60 },
-                                { label: "24H", mins: 1440 },
-                              ].map((opt) => (
-                                <Button
-                                  key={opt.label}
-                                  size="sm"
-                                  onClick={(e) =>
-                                    handleQuickUpdate(e, tag, opt.mins)
-                                  }
-                                  className="h-8 px-2.5 text-[10px] font-black bg-slate-900 text-white hover:bg-slate-700"
-                                >
-                                  {opt.label}
-                                </Button>
-                              ))}
-                              <button
-                                onClick={(e) => toggleDurationPicker(e, tag.id)}
-                                className="p-1 text-slate-300 hover:text-slate-500"
-                              >
-                                <XCircle className="h-5 w-5" />
-                              </button>
-                            </div>
-                          ) : (
-                            (Math.abs(priceDiff) > 1000 || isExpired) && (
-                              <Button
-                                size="sm"
-                                disabled={isRegenerating === tag.id}
-                                onClick={(e) => toggleDurationPicker(e, tag.id)}
-                                className={cn(
-                                  "h-8 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wide shadow-sm",
-                                  isPriceRisk || isExpired
-                                    ? "bg-red-100 text-red-700 hover:bg-red-200 border border-red-200"
-                                    : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200",
-                                )}
-                              >
-                                {isRegenerating === tag.id ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <div className="flex items-center gap-1">
-                                    {isExpired ? (
-                                      <Clock className="h-3 w-3" />
-                                    ) : isPriceRisk ? (
-                                      <ArrowUpRight className="h-3 w-3" />
-                                    ) : (
-                                      <ArrowDownRight className="h-3 w-3" />
-                                    )}
-                                    {isExpired
-                                      ? "Revive"
-                                      : isPriceRisk
-                                        ? "Update"
-                                        : "Safe"}
-                                  </div>
-                                )}
-                              </Button>
-                            )
-                          )}
-                        </div>
-                      </div>
-                    )}
-
+                    <div className="hidden md:block text-right border-r border-slate-100 pr-6 mr-2">
+                      <p className="text-[9px] uppercase font-black text-slate-400 tracking-widest">
+                        Locked Rate
+                      </p>
+                      <p className="text-xs font-bold text-slate-600 tabular-nums">
+                        ₦{tag.fxRateSnapshot.toLocaleString()}
+                      </p>
+                    </div>
                     <div className="flex items-center gap-4 text-right shrink-0">
                       <div>
                         <p
                           className={cn(
                             "text-lg font-black tabular-nums tracking-tight",
                             isExpired
-                              ? "text-slate-300 line-through decoration-2"
+                              ? "text-slate-300 line-through"
                               : "text-slate-900",
                           )}
                         >
                           {formatNaira(tag.finalPrice)}
                         </p>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase">
-                          {isExpired ? "Expired" : "Locked Price"}
+                        <p className="text-[9px] text-slate-400 font-bold uppercase flex items-center justify-end gap-1">
+                          {isExpired ? "Expired" : "Active Lock"}
+                          {!isExpired && (
+                            <CheckCircle2 className="h-3 w-3 text-green-500" />
+                          )}
                         </p>
                       </div>
-
                       <button
                         onClick={(e) => promptDelete(e, tag.id)}
                         disabled={isDeleting === tag.id}

@@ -1,39 +1,39 @@
+// src/app/verify/[id]/opengraph-image.tsx
 import { ImageResponse } from "next/og";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "edge";
 
 export const alt = "Verified Price Tag";
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// ✅ Fix Type: Next.js 15 treats params as a Promise
 interface Props {
-  params: Promise<{ id: string }>;
+  params: { id: string };
 }
 
 export default async function Image(props: Props) {
-  // ✅ 1. Await params properly
-  const params = await props.params;
-  const tagId = params.id?.toUpperCase(); // ✅ Fix Case Sensitivity
+  const tagId = props.params.id?.toUpperCase();
 
-  // ✅ 2. Use SERVICE_ROLE_KEY to bypass RLS (Permissions)
-  // This allows the WhatsApp bot to see the tag details even for Guest users
+  // 1. Use SERVICE_ROLE_KEY to bypass RLS for public bot scraping
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!, // ⚠️ Ensure this is in your .env
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
-  const { data: tag } = await supabase
+  // 2. NEW QUERY: Join price_locks with tags to get the product_name
+  const { data: lock } = await supabase
     .from("price_locks")
-    .select("product_name, final_price, peg_currency")
+    .select(
+      `
+      final_price,
+      tags ( product_name, peg_currency )
+    `,
+    )
     .eq("id", tagId)
     .single();
 
-  if (!tag) {
+  if (!lock || !lock.tags) {
     return new ImageResponse(
       <div
         style={{
@@ -48,18 +48,21 @@ export default async function Image(props: Props) {
           color: "#94a3b8",
         }}
       >
-        Tag Not Found
+        Ledger Record Not Found
       </div>,
       { ...size },
     );
   }
+
+  // ✅ SAFE ACCESS: Handle array or object return type for foreign keys
+  const tagData = Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
 
   // Format Price
   const formattedPrice = new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     maximumFractionDigits: 0,
-  }).format(tag.final_price);
+  }).format(lock.final_price);
 
   return new ImageResponse(
     <div
@@ -71,7 +74,7 @@ export default async function Image(props: Props) {
         backgroundColor: "#fff",
       }}
     >
-      {/* Left Side: Orange Brand Area */}
+      {/* Left Side: Brand Area */}
       <div
         style={{
           width: "35%",
@@ -101,7 +104,7 @@ export default async function Image(props: Props) {
             textAlign: "center",
           }}
         >
-          VERIFIED PRICE LOCK
+          VERIFIED LEDGER RECORD
         </div>
       </div>
 
@@ -128,7 +131,6 @@ export default async function Image(props: Props) {
         >
           Item Details
         </div>
-
         <div
           style={{
             fontSize: 60,
@@ -141,9 +143,8 @@ export default async function Image(props: Props) {
             textOverflow: "ellipsis",
           }}
         >
-          {tag.product_name}
+          {tagData?.product_name}
         </div>
-
         <div
           style={{
             display: "flex",
@@ -154,14 +155,8 @@ export default async function Image(props: Props) {
             border: "2px solid #e2e8f0",
           }}
         >
-          <div
-            style={{
-              fontSize: 24,
-              color: "#64748b",
-              marginBottom: "10px",
-            }}
-          >
-            Confirmed Price
+          <div style={{ fontSize: 24, color: "#64748b", marginBottom: "10px" }}>
+            Locked Price
           </div>
           <div
             style={{
@@ -176,8 +171,6 @@ export default async function Image(props: Props) {
         </div>
       </div>
     </div>,
-    {
-      ...size,
-    },
+    { ...size },
   );
 }

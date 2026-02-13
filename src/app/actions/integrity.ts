@@ -1,0 +1,144 @@
+// src/app/actions/integrity.ts
+"use server";
+
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { revalidatePath } from "next/cache";
+
+/**
+ * Executes the Dispute Logic & Trust Score Penalties (Reject)
+ * Manifesto Rule III.1 & III.2
+ */
+export async function rejectManualProofAction(
+  lockId: string,
+  merchantId: string,
+) {
+  try {
+    // 1. Mark Lock as Disputed & Refund the Credit atomically
+    await supabaseAdmin
+      .from("price_locks")
+      .update({ status: "DISPUTED" })
+      .eq("id", lockId);
+    await supabaseAdmin.rpc("increment", {
+      row_id: merchantId,
+      table_name: "merchants",
+      field_name: "lock_credits",
+      x: 1,
+    });
+
+    // 2. Fetch Merchant Stats
+    const { data: merchant } = await supabaseAdmin
+      .from("merchants")
+      .select(
+        "manual_proofs_count, manual_disputes_count, trust_score, integrity_status",
+      )
+      .eq("id", merchantId)
+      .single();
+
+    if (!merchant) throw new Error("Merchant not found");
+
+    const newDisputeCount = merchant.manual_disputes_count + 1;
+    // Penalty: -3 Trust Score
+    const newTrustScore = Math.max(0, merchant.trust_score - 3);
+    const disputeRate =
+      (newDisputeCount / Math.max(1, merchant.manual_proofs_count)) * 100;
+
+    let newStatus = merchant.integrity_status;
+    let reason = "Standard Dispute";
+
+    // 3. The Enforcer Logic (Tiered Penalties)
+    if (merchant.manual_proofs_count >= 10) {
+      if (disputeRate > 40 && merchant.integrity_status !== "RESTRICTED") {
+        newStatus = "RESTRICTED";
+        reason = "Dispute rate exceeded 40%. Forced Paystack enabled.";
+      } else if (disputeRate > 25 && merchant.integrity_status === "GOOD") {
+        newStatus = "WARNING";
+        reason = "Dispute rate exceeded 25%. Warning issued.";
+      }
+    }
+
+    // 4. Update Merchant & Log History
+    await supabaseAdmin
+      .from("merchants")
+      .update({
+        manual_disputes_count: newDisputeCount,
+        trust_score: newTrustScore,
+        integrity_status: newStatus,
+        ...(newStatus === "RESTRICTED" &&
+        merchant.integrity_status !== "RESTRICTED"
+          ? { restricted_at: new Date().toISOString() }
+          : {}),
+      })
+      .eq("id", merchantId);
+
+    if (newStatus !== merchant.integrity_status) {
+      await supabaseAdmin.from("integrity_history").insert({
+        merchant_id: merchantId,
+        previous_status: merchant.integrity_status,
+        new_status: newStatus,
+        reason: reason,
+      });
+    }
+
+    // 5. Telemetry
+    await supabaseAdmin
+      .from("lock_events")
+      .insert({ lock_id: lockId, event_type: "DISPUTED" });
+
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/disputes");
+    return { success: true };
+  } catch (error) {
+    console.error("Reject Error:", error);
+    return { success: false, message: "System Error" };
+  }
+}
+
+/**
+ * Executes the Approval Logic & Trust Score Bonus (Accept)
+ */
+export async function approveManualProofAction(
+  lockId: string,
+  merchantId: string,
+) {
+  try {
+    // 1. Mark Lock as PAID
+    await supabaseAdmin
+      .from("price_locks")
+      .update({ status: "PAID" })
+      .eq("id", lockId);
+
+    // 2. Fetch Merchant Stats
+    const { data: merchant } = await supabaseAdmin
+      .from("merchants")
+      .select("manual_proofs_count, trust_score")
+      .eq("id", merchantId)
+      .single();
+
+    if (!merchant) throw new Error("Merchant not found");
+
+    const newProofsCount = merchant.manual_proofs_count + 1;
+    // Bonus: +0.5 Trust Score, capped at 100
+    const newTrustScore = Math.min(100, merchant.trust_score + 0.5);
+
+    // 3. Update Merchant Stats
+    await supabaseAdmin
+      .from("merchants")
+      .update({
+        manual_proofs_count: newProofsCount,
+        trust_score: newTrustScore,
+      })
+      .eq("id", merchantId);
+
+    // 4. Telemetry
+    await supabaseAdmin
+      .from("lock_events")
+      .insert({ lock_id: lockId, event_type: "PAID" });
+
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/disputes");
+    return { success: true };
+  } catch (error) {
+    console.error("Approve Error:", error);
+    return { success: false, message: "System Error" };
+  }
+}
