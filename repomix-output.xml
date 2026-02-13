@@ -1,10 +1,10 @@
-This file is a merged representation of a subset of the codebase, containing files not matching ignore patterns, combined into a single document by Repomix.
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 
 <file_summary>
 This section contains a summary of this file.
 
 <purpose>
-This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+This file contains a packed representation of the entire repository's contents.
 It is designed to be easily consumable by AI systems for analysis, code review,
 or other automated processes.
 </purpose>
@@ -32,7 +32,6 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Files matching these patterns are excluded: .next/*, out/*, dist/*, build/*
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Files are sorted by Git change count (files with more changes are at the bottom)
@@ -48,6 +47,8 @@ public/
   window.svg
 src/
   app/
+    about/
+      page.tsx
     actions/
       analytics.ts
       integrity.ts
@@ -79,12 +80,25 @@ src/
         route.ts
       page.tsx
     create/
+      client.tsx
       page.tsx
     dashboard/
       disputes/
         client.tsx
         page.tsx
       client.tsx
+      page.tsx
+    features/
+      page.tsx
+    how-it-works/
+      page.tsx
+    pricing/
+      page.tsx
+    privacy/
+      page.tsx
+    protection/
+      page.tsx
+    terms/
       page.tsx
     verify/
       [id]/
@@ -196,6 +210,7 @@ supabase/
     storage-version
 .gitignore
 .npmrc
+.repomixignore
 eslint.config.mjs
 next.config.ts
 package.json
@@ -207,865 +222,13 @@ tsconfig.json
 <files>
 This section contains the contents of the repository's files.
 
-<file path="src/components/landing/CTASection.tsx">
-// src/components/landing/CTASection.tsx
-"use client";
-
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Shield } from "lucide-react";
-
-export function CTASection() {
-  return (
-    <section className="py-24 md:py-32 relative overflow-hidden">
-      <div className="absolute inset-0 bg-dot-pattern opacity-40" />
-      <div className="container mx-auto px-4 md:px-6 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="bg-foreground rounded-[2rem] p-12 md:p-20 text-center relative overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full bg-primary/10 blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-[300px] h-[300px] rounded-full bg-primary/5 blur-3xl" />
-
-          <div className="relative z-10 max-w-2xl mx-auto space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-background/10 bg-background/5">
-              <Shield className="w-3 h-3 text-primary" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-background/60">
-                Trusted Infrastructure
-              </span>
-            </div>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-background">
-              Price for Replacement,
-              <br />
-              <span className="text-primary">Not Yesterday</span>
-            </h2>
-            <p className="text-background/50 max-w-lg mx-auto">
-              Join merchants who protect their margins with real-time FX-locked
-              pricing. Start with 5 free locks today.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-              {/* Using secondary variant and custom height to maintain UI scale without type errors */}
-              <Button
-                variant="secondary"
-                size="lg"
-                className="h-14 px-8 rounded-xl font-bold"
-              >
-                Create Your First Tag <ArrowRight className="ml-2 !size-5" />
-              </Button>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-</file>
-
-<file path="src/components/landing/FeaturesSection.tsx">
-"use client";
-import { motion } from "framer-motion";
-import {
-  Activity,
-  Shield,
-  TrendingUp,
-  BarChart3,
-  Zap,
-  FileText,
-} from "lucide-react";
-
-const features = [
-  {
-    icon: Activity,
-    title: "Live Oracle Engine",
-    description:
-      "Real-time FX rates with a secret buffer formula. Your prices always reflect the true cost of replacement.",
-  },
-  {
-    icon: Shield,
-    title: "Anti-Griefing System",
-    description:
-      "Risk scoring, CAPTCHA challenges, and duplicate proof detection. Fraudsters don't stand a chance.",
-  },
-  {
-    icon: TrendingUp,
-    title: "Trust Performance Score",
-    description:
-      "A 0–100 score that tracks your dispute history. Better scores unlock premium features automatically.",
-  },
-  {
-    icon: BarChart3,
-    title: "Intelligence Dashboard",
-    description:
-      "Conversion analytics, Paystack vs manual comparison, and revenue protection metrics in real-time.",
-  },
-  {
-    icon: Zap,
-    title: "Instant Paystack Verification",
-    description:
-      "Webhook-driven payment confirmation. No more waiting for screenshots or manual bank checks.",
-  },
-  {
-    icon: FileText,
-    title: "Immutable Audit Trail",
-    description:
-      "Every scan, lock, payment, and dispute is permanently recorded. Full compliance, zero disputes.",
-  },
-];
-
-export function FeaturesSection() {
-  return (
-    <section id="features" className="py-24 md:py-32">
-      <div className="container mx-auto px-4 md:px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <span className="text-xs font-black uppercase tracking-widest text-primary">
-            The 6-Layer Stack
-          </span>
-          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
-            Enterprise-Grade Infrastructure
-          </h2>
-          <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
-            Built for trust, revenue, and legal safety. Every layer is designed
-            to protect your business.
-          </p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature, i) => (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.08 }}
-              className="bg-card rounded-3xl p-8 border border-border hover:border-primary/20 hover:shadow-lg transition-all duration-300 group"
-            >
-              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                <feature.icon className="w-6 h-6 text-primary group-hover:text-primary-foreground transition-colors" />
-              </div>
-              <h3 className="text-base font-black uppercase tracking-tight text-foreground mb-2">
-                {feature.title}
-              </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {feature.description}
-              </p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-</file>
-
-<file path="src/components/landing/Footer.tsx">
-// src/components/landing/Footer.tsx
-import { PegTagLogo } from "@/components/PegTagLogo";
-import { Separator } from "@/components/ui/separator";
-
-export function Footer() {
-  return (
-    <footer className="bg-black text-white py-16">
-      <div className="container mx-auto px-4 md:px-6">
-        {/* Changed grid-cols-1 to grid-cols-2 for mobile to prevent long vertical stacking */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-8 mb-12">
-          {/* Logo & Disclaimer: Spans full width on mobile, 2 cols on desktop */}
-          <div className="col-span-2 space-y-4">
-            <PegTagLogo theme="dark" size="md" />
-            <p className="text-sm text-white/60 max-w-sm leading-relaxed">
-              The intelligence-driven price infrastructure for Nigerian
-              merchants. Lock prices to live FX rates and protect your margins.
-            </p>
-            <p className="text-[10px] text-white/40 font-medium uppercase tracking-widest mt-6">
-              PegTag verifies payment provider events; it does not verify bank
-              settlement or hold funds.
-            </p>
-          </div>
-
-          {/* Product Links: Now stands side-by-side with Company on mobile */}
-          <div className="space-y-4">
-            <h4 className="text-xs font-black uppercase tracking-widest text-white">
-              Product
-            </h4>
-            <div className="flex flex-col space-y-2.5">
-              {["Features", "Pricing", "How It Works", "Dashboard"].map(
-                (link) => (
-                  <a
-                    key={link}
-                    href={`#${link.toLowerCase().replace(/\s+/g, "-")}`}
-                    className="text-sm text-white/70 hover:text-white transition-colors"
-                  >
-                    {link}
-                  </a>
-                ),
-              )}
-            </div>
-          </div>
-
-          {/* Company Links */}
-          <div className="space-y-4">
-            <h4 className="text-xs font-black uppercase tracking-widest text-white">
-              Company
-            </h4>
-            <div className="flex flex-col space-y-2.5">
-              {["About", "Blog", "Support", "Contact Sales"].map((link) => (
-                <a
-                  key={link}
-                  href="#"
-                  className="text-sm text-white/70 hover:text-white transition-colors"
-                >
-                  {link}
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <Separator className="bg-white/10" />
-
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8">
-          <p className="text-xs text-white/40">
-            © {new Date().getFullYear()} PegTag. All rights reserved.
-          </p>
-          <div className="flex items-center gap-8">
-            <a
-              href="#"
-              className="text-xs text-white/40 hover:text-white transition-colors"
-            >
-              Privacy Policy
-            </a>
-            <a
-              href="#"
-              className="text-xs text-white/40 hover:text-white transition-colors"
-            >
-              Terms of Service
-            </a>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
-}
-</file>
-
-<file path="src/components/landing/HeroSection.tsx">
-"use client"; // ✅ CTO FIX: Explicitly marks this as a Client Component to enable Framer Motion
-
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Shield, Tag, Zap, ArrowRight, QrCode } from "lucide-react";
-import Link from "next/link";
-
-export function HeroSection() {
-  return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-16">
-      {/* Background Decorators */}
-      <div className="absolute inset-0 bg-dot-pattern opacity-60" />
-      <div className="absolute top-20 right-[10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
-      <div className="absolute bottom-20 left-[10%] w-[400px] h-[400px] rounded-full bg-primary/3 blur-3xl" />
-
-      <div className="container mx-auto px-4 md:px-6 relative z-10">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
-          {/* Animated Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-4 py-2 mx-auto"
-          >
-            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Live Infrastructure
-            </span>
-          </motion.div>
-
-          {/* Animated Headline */}
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter leading-[0.9] text-foreground"
-          >
-            The Inflation-Proof
-            <br />
-            <span className="text-gradient-brand">Price Tag</span>
-          </motion.h1>
-
-          {/* Animated Subtitle */}
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
-          >
-            Lock your prices to live FX rates. Generate QR-verified price tags
-            that protect both you and your buyers from currency volatility.
-          </motion.p>
-
-          {/* Animated CTA Actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4"
-          >
-            <Link href="/auth" className="w-full sm:w-auto">
-              <Button
-                variant="default" // ✅ Mapped to existing type
-                className="w-full h-14 px-10 text-lg rounded-2xl font-bold bg-orange-600 hover:bg-orange-700 text-white animate-pulse-glow"
-              >
-                Start Free <ArrowRight className="ml-2 !size-5" />
-              </Button>
-            </Link>
-
-            <Link href="#how-it-works" className="w-full sm:w-auto">
-              <Button
-                variant="outline" // ✅ Mapped to existing type
-                className="w-full h-14 px-10 text-lg rounded-2xl font-bold border-2"
-              >
-                See How It Works
-              </Button>
-            </Link>
-          </motion.div>
-
-          {/* Trust signals */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            className="flex items-center justify-center gap-6 pt-4"
-          >
-            {[
-              { icon: Shield, text: "Anti-Griefing Protection" },
-              { icon: Zap, text: "Instant Paystack Verification" },
-              { icon: Tag, text: "Immutable Price Locks" },
-            ].map(({ icon: Icon, text }) => (
-              <div
-                key={text}
-                className="flex items-center gap-1.5 text-muted-foreground"
-              >
-                <Icon className="w-3.5 h-3.5 text-primary" />
-                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">
-                  {text}
-                </span>
-              </div>
-            ))}
-          </motion.div>
-        </div>
-
-        {/* Floating card preview (The Centerpiece Animation) */}
-        <motion.div
-          initial={{ opacity: 0, y: 60 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="mt-16 max-w-sm mx-auto"
-        >
-          {/* Added 'animate-float' custom class for continuous movement */}
-          <div className="bg-card rounded-3xl overflow-hidden border border-border shadow-2xl shadow-primary/10 animate-float">
-            {/* Card header */}
-            <div className="bg-primary p-5 flex justify-between items-start">
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-primary-foreground/70">
-                  <Tag className="w-3 h-3" />
-                  <span className="text-[9px] font-black uppercase tracking-widest">
-                    PegTag
-                  </span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
-                  A7K9X2
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-[9px] font-black uppercase text-primary-foreground/70 tracking-widest">
-                  Locked Rate
-                </p>
-                <p className="text-lg font-bold tabular-nums leading-tight text-white">
-                  ₦1,620
-                </p>
-              </div>
-            </div>
-
-            {/* Card body */}
-            <div className="p-6 space-y-4 text-left">
-              <div>
-                <h3 className="text-xl font-black text-foreground uppercase leading-none">
-                  iPhone 15 Pro Max
-                </h3>
-                <p className="text-xs font-bold text-muted-foreground mt-1.5 uppercase tracking-wide">
-                  Input: $1,199
-                </p>
-              </div>
-              <div className="py-3 border-y border-dashed border-border flex justify-between items-baseline">
-                <span className="text-xs font-black uppercase text-muted-foreground tracking-widest">
-                  Final Price
-                </span>
-                <span className="text-3xl font-black text-primary tracking-tighter">
-                  ₦2,232,100
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/5 text-[10px] font-black uppercase tracking-widest text-emerald-600">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  18:42 left
-                </div>
-                <div className="flex items-center gap-1.5 text-emerald-600">
-                  <Shield className="h-4 w-4" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">
-                    Auto-Pegged
-                  </span>
-                </div>
-              </div>
-              {/* QR Code Section */}
-              <div className="flex flex-col items-center gap-1.5 pt-2 border-t border-dashed border-border">
-                <QrCode
-                  className="w-14 h-14 text-primary/80"
-                  strokeWidth={1.5}
-                />
-                <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Scan to Verify
-                </span>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-</file>
-
-<file path="src/components/landing/HowItWorks.tsx">
-"use client";
-import { motion } from "framer-motion";
-import { QrCode, Lock, CreditCard, ShieldCheck } from "lucide-react";
-
-const steps = [
-  {
-    icon: QrCode,
-    title: "Create a Tag",
-    description:
-      "Enter your product cost in any currency. Our Oracle engine calculates the real-time Naira price with your margin built in.",
-    step: "01",
-  },
-  {
-    icon: Lock,
-    title: "Lock the Price",
-    description:
-      "The FX rate and final price are locked as an immutable snapshot. A QR-verified price tag is generated instantly.",
-    step: "02",
-  },
-  {
-    icon: CreditCard,
-    title: "Buyer Pays",
-    description:
-      "Share the tag via WhatsApp. Buyers scan, see the verified price, and pay via Paystack or manual transfer.",
-    step: "03",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Auto-Verified",
-    description:
-      "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.",
-    step: "04",
-  },
-];
-
-export function HowItWorks() {
-  return (
-    <section id="how-it-works" className="py-24 md:py-32 bg-secondary/50">
-      <div className="container mx-auto px-4 md:px-6">
-        {/* Optimized Header Animation */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="text-center mb-16"
-        >
-          <span className="text-xs font-black uppercase tracking-widest text-primary">
-            How It Works
-          </span>
-          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
-            Four Steps to Price Certainty
-          </h2>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((step, i) => (
-            <motion.div
-              key={step.step}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{
-                duration: 0.7,
-                delay: i * 0.15, // ✅ Optimized: Slightly longer stagger for visual clarity
-                ease: [0.21, 0.47, 0.32, 0.98], // ✅ Elite: Custom cubic-bezier for "snappy" entrance
-              }}
-              whileHover={{ y: -8, transition: { duration: 0.2 } }} // ✅ Enhanced: Interactive hover
-              className="relative bg-card rounded-3xl p-8 border border-border shadow-sm hover:shadow-xl hover:border-primary/20 transition-all duration-300 group cursor-default"
-            >
-              {/* Animated Step Number */}
-              <span className="text-6xl font-black text-primary/10 absolute top-4 right-6 select-none group-hover:text-primary/30 transition-colors duration-500">
-                {step.step}
-              </span>
-
-              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-500">
-                <step.icon className="w-6 h-6 text-primary" />
-              </div>
-
-              <h3 className="text-lg font-black uppercase tracking-tight text-foreground mb-2">
-                {step.title}
-              </h3>
-
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {step.description}
-              </p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-</file>
-
-<file path="src/components/landing/Navbar.tsx">
-"use client";
-
-import { useState } from "react";
-import Link from "next/link"; // ✅ Optimized for Next.js routing
-import { PegTagLogo } from "@/components/PegTagLogo";
-import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
-
-export function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const navLinks = [
-    { label: "Features", href: "#features" },
-    { label: "How It Works", href: "#how-it-works" },
-    { label: "Pricing", href: "#pricing" },
-  ];
-
-  return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between h-16">
-          <Link href="/">
-            <PegTagLogo size="sm" />
-          </Link>
-
-          {/* Desktop */}
-          <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-
-          <div className="hidden md:flex items-center gap-3">
-            {/* ✅ Optimized navigation to Auth portal */}
-            <Link href="/auth">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs font-bold uppercase tracking-widest"
-              >
-                Log In
-              </Button>
-            </Link>
-
-            <Link href="/auth">
-              {/* ✅ Fixed variant to match standard button types while keeping UI scale */}
-              <Button
-                variant="default"
-                size="sm"
-                className="bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
-              >
-                Start Free
-              </Button>
-            </Link>
-          </div>
-
-          {/* Mobile toggle */}
-          <button
-            className="md:hidden p-2 rounded-lg hover:bg-secondary"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle Menu"
-          >
-            {mobileOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
-          </button>
-        </div>
-
-        {/* Mobile menu */}
-        {mobileOpen && (
-          <div className="md:hidden pb-6 pt-2 space-y-4 border-t border-border/50 animate-in fade-in slide-in-from-top-4 duration-300">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="block text-sm font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground py-2"
-              >
-                {link.label}
-              </a>
-            ))}
-            <div className="flex flex-col gap-2 pt-2">
-              <Link href="/auth" onClick={() => setMobileOpen(false)}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-start text-xs font-bold uppercase tracking-widest"
-                >
-                  Log In
-                </Button>
-              </Link>
-              <Link href="/auth" onClick={() => setMobileOpen(false)}>
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="w-full bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
-                >
-                  Start Free
-                </Button>
-              </Link>
-            </div>
-          </div>
-        )}
-      </div>
-    </nav>
-  );
-}
-</file>
-
-<file path="src/components/landing/PricingSection.tsx">
-"use client";
-
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Check, Zap, Crown, Building2 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import Link from "next/link"; // ✅ Optimized for Next.js navigation
-
-const plans = [
-  {
-    name: "Free Trial",
-    price: "₦0",
-    period: "/forever",
-    description: "Testing It Out",
-    cta: "Start Free",
-    // ✅ Realigned variant to match your UI library types
-    ctaVariant: "outline" as const,
-    popular: false,
-    features: [
-      "Unlimited Tags",
-      "5 Lifetime Locks",
-      "10 Minute Lock Duration",
-      "Manual Transfer Only",
-      "PegTag Logo Branding",
-      "No Analytics",
-      "Single User",
-      "Community Support",
-    ],
-    limits: ["Stops working at limit"],
-    icon: Zap,
-  },
-  {
-    name: "Starter",
-    price: "₦5,000",
-    period: "/month",
-    description: "Instagram Vendors",
-    cta: "Get Starter",
-    ctaVariant: "default" as const,
-    popular: true,
-    features: [
-      "Unlimited Tags",
-      "50 Locks / Month",
-      "20 Minute Lock Duration",
-      "Paystack Link Payments",
-      "Custom Store Logo",
-      "View Count Analytics",
-      "Single User",
-      "Email Support",
-    ],
-    limits: ["₦150 per extra lock"],
-    icon: Zap,
-  },
-  {
-    name: "Growth",
-    price: "₦20,000",
-    period: "/month",
-    description: "Importers & Traders",
-    cta: "Go Growth",
-    ctaVariant: "default" as const,
-    popular: false,
-    features: [
-      "Unlimited Tags",
-      "250 Locks / Month",
-      "45 Minute Lock Duration",
-      "Paystack Link Payments",
-      "Logo & Brand Colors",
-      "Volatility Report",
-      "Single User",
-      "Priority Support",
-    ],
-    limits: ["₦100 per extra lock"],
-    icon: Crown,
-  },
-  {
-    name: "Business",
-    price: "Custom",
-    period: "",
-    description: "High Volume Teams",
-    cta: "Join Waitlist",
-    ctaVariant: "outline" as const,
-    popular: false,
-    features: [
-      "Unlimited Tags",
-      "Custom Lock Volume",
-      "60 Minute Lock Duration",
-      "API & Webhook Integration",
-      "White Label (No PegTag)",
-      "Full Data Export",
-      "Multiple Seats",
-      "Dedicated Manager",
-    ],
-    limits: ["Negotiated overage"],
-    icon: Building2,
-  },
-];
-
-export function PricingSection() {
-  return (
-    <section id="pricing" className="py-24 md:py-32 bg-secondary/50">
-      <div className="container mx-auto px-4 md:px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <span className="text-xs font-black uppercase tracking-widest text-primary">
-            Pricing
-          </span>
-          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
-            Scale With Confidence
-          </h2>
-          <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
-            Start free, upgrade when you need more locks and automation.
-          </p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-          {plans.map((plan, i) => (
-            <motion.div
-              key={plan.name}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className={cn(
-                "relative bg-card rounded-3xl border overflow-hidden flex flex-col transition-all duration-300 hover:shadow-xl",
-                plan.popular
-                  ? "border-primary shadow-lg shadow-primary/10 scale-[1.02]"
-                  : "border-border hover:border-primary/20",
-              )}
-            >
-              {plan.popular && (
-                <div className="bg-primary text-primary-foreground text-center py-1.5 text-[10px] font-black uppercase tracking-widest">
-                  Most Popular
-                </div>
-              )}
-
-              <div className="p-8 flex-1 flex flex-col">
-                {/* Header */}
-                <div className="mb-6">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center">
-                      <plan.icon className="w-4 h-4 text-primary" />
-                    </div>
-                    <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                      {plan.name}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-black tracking-tighter text-foreground">
-                      {plan.price}
-                    </span>
-                    <span className="text-sm text-muted-foreground font-medium">
-                      {plan.period}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1 font-medium">
-                    {plan.description}
-                  </p>
-                </div>
-
-                {/* Features */}
-                <div className="space-y-3 flex-1">
-                  {plan.features.map((feature) => (
-                    <div key={feature} className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                      <span className="text-sm text-foreground/80">
-                        {feature}
-                      </span>
-                    </div>
-                  ))}
-                  {plan.limits.map((limit) => (
-                    <div key={limit} className="flex items-start gap-2.5">
-                      <div className="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center">
-                        <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
-                      </div>
-                      <span className="text-xs text-muted-foreground italic">
-                        {limit}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* CTA */}
-                <div className="mt-8">
-                  {/* ✅ Link wrapper for pre-fetching and instant auth routing */}
-                  <Link
-                    href={`/auth?tier=${plan.name.toLowerCase().replace(" ", "_")}`}
-                  >
-                    <Button
-                      variant={plan.ctaVariant}
-                      className={cn(
-                        "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all",
-                        plan.popular &&
-                          "bg-orange-600 hover:bg-orange-700 text-white shadow-lg shadow-orange-100",
-                      )}
-                      size="lg"
-                    >
-                      {plan.cta}
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+<file path=".repomixignore">
+.next/
+dist/
+build/
+.env*
+node_modules/
+.git/
 </file>
 
 <file path="public/file.svg">
@@ -1082,6 +245,87 @@ export function PricingSection() {
 
 <file path="public/window.svg">
 <svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
+</file>
+
+<file path="src/app/about/page.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import { Shield, TrendingUp, Users } from "lucide-react";
+
+export default function AboutPage() {
+  return (
+    <div className="min-h-screen bg-background pt-24 pb-16">
+      <div className="container mx-auto px-4 md:px-6">
+        {/* Header */}
+        <div className="max-w-3xl mx-auto text-center mb-16 space-y-4">
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900"
+          >
+            We Build <span className="text-orange-600">Stability</span>
+            <br />
+            In A Volatile World.
+          </motion.h1>
+          <p className="text-xl text-slate-500 leading-relaxed">
+            PegTag is the intelligence layer that sits between Nigerian
+            merchants and currency fluctuation. We protect margins, not
+            deposits.
+          </p>
+        </div>
+
+        {/* Mission Grid */}
+        <div className="grid md:grid-cols-3 gap-8 mb-20">
+          {[
+            {
+              icon: TrendingUp,
+              title: "The Problem",
+              desc: "Merchants lose 15-30% of profit annually because the price they sold at yesterday can't replace the stock today.",
+            },
+            {
+              icon: Shield,
+              title: "Our Solution",
+              desc: "We provide an immutable price lock. A 'Peg' that ensures the price on the tag always matches the cost of replacement.",
+            },
+            {
+              icon: Users,
+              title: "Who We Are",
+              desc: "Engineers and financial architects building the first 'Inflation-Proof' commerce infrastructure for Lagos and Abuja.",
+            },
+          ].map((item, i) => (
+            <motion.div
+              key={item.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1 }}
+              className="bg-slate-50 p-8 rounded-3xl border border-slate-100 hover:border-orange-200 transition-colors"
+            >
+              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-sm mb-6">
+                <item.icon className="w-6 h-6 text-orange-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">
+                {item.title}
+              </h3>
+              <p className="text-slate-500 leading-relaxed">{item.desc}</p>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Legal Disclaimer Section (Blueprint Compliance) */}
+        <div className="bg-slate-900 text-white rounded-3xl p-8 md:p-12 text-center max-w-4xl mx-auto">
+          <h3 className="text-2xl font-bold mb-4">A Note on Compliance</h3>
+          <p className="text-slate-400 max-w-2xl mx-auto mb-0">
+            PegTag is a technology provider, not a bank. We do not hold funds,
+            offer loans, or facilitate cross-border settlements. We strictly
+            verify payment events from providers like Paystack to ensure price
+            tag validity.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 </file>
 
 <file path="src/app/actions/analytics.ts">
@@ -1881,6 +1125,45 @@ export async function POST(request: Request) {
 }
 </file>
 
+<file path="src/app/create/client.tsx">
+"use client";
+
+import { useState } from "react";
+import { Calculator } from "@/components/Calculator";
+import { type SubscriptionTier } from "@/lib/tiers";
+import dynamic from "next/dynamic";
+
+// Dynamic import prevents hydration errors and keeps the initial load fast
+const UpgradeModal = dynamic(
+  () => import("@/components/UpgradeModal").then((mod) => mod.UpgradeModal),
+  { ssr: false },
+);
+
+interface CreateClientProps {
+  tier: SubscriptionTier;
+  userEmail: string;
+}
+
+export default function CreateClient({ tier, userEmail }: CreateClientProps) {
+  const [showUpgrade, setShowUpgrade] = useState(false);
+
+  return (
+    <>
+      <UpgradeModal
+        isOpen={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        userEmail={userEmail}
+      />
+
+      <Calculator
+        merchantTier={tier}
+        onUpgradeTrigger={() => setShowUpgrade(true)}
+      />
+    </>
+  );
+}
+</file>
+
 <file path="src/app/dashboard/disputes/client.tsx">
 // src/app/dashboard/disputes/client.tsx
 "use client";
@@ -2083,6 +1366,827 @@ export default async function DisputesPage() {
 }
 </file>
 
+<file path="src/app/features/page.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import {
+  ShieldAlert,
+  Zap,
+  Globe,
+  Lock,
+  BarChart3,
+  Database,
+  ShieldCheck,
+} from "lucide-react";
+
+export default function FeaturesPage() {
+  const coreFeatures = [
+    {
+      icon: Globe,
+      title: "Consensus Oracle Network",
+      desc: "Our engine doesn't rely on a single source. It aggregates data from multiple independent FX providers to create a consensus 'True Rate', filtering out market noise and flash crashes.",
+    },
+    {
+      icon: ShieldAlert,
+      title: "Integrity-Based Griefing Protection",
+      desc: "An intelligent security layer that monitors intent. High-value locks trigger a dynamic integrity check to prevent malicious inventory tie-ups without capital commitment.",
+    },
+    {
+      icon: Zap,
+      title: "Atomic Settlement Verification",
+      desc: "Integration with Paystack webhooks ensures payment verification is atomic. Once confirmed, the tag state flips instantly in our ledger, preventing double-verification errors.",
+    },
+    {
+      icon: BarChart3,
+      title: "Tiered Intelligence",
+      desc: "From basic view counts to complex volatility reports and full CSV data exports, we provide the accounting tools needed to manage a business in a fluctuating economy.",
+    },
+    {
+      icon: Database,
+      title: "Immutable Trade Ledger",
+      desc: "Every generated tag is etched into a secure, non-tamperable record. You get a perfect audit trail of every replacement value calculated and every naira collected.",
+    },
+    {
+      icon: Lock,
+      title: "Circuit-Breaker Protection",
+      desc: "A built-in slippage buffer accounts for micro-fluctuations. If market volatility exceeds your safety threshold during checkout, the system auto-pauses to save your margin.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pt-24 pb-20">
+      <div className="container mx-auto px-4 md:px-6">
+        {/* Header Section */}
+        <div className="max-w-3xl mx-auto mb-16">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-100 mb-4"
+          >
+            <ShieldCheck className="w-3 h-3 text-orange-600" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-orange-600">
+              Enterprise Grade Infrastructure
+            </span>
+          </motion.div>
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mb-6"
+          >
+            Built for <span className="text-orange-600">Commerce War</span>.
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="text-lg text-slate-500 leading-relaxed"
+          >
+            Ordinary tools fail during hyper-inflation. We built an arsenal of
+            proprietary features designed to protect your net worth and scale
+            your operational intelligence.
+          </motion.p>
+        </div>
+
+        {/* Feature Grid */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {coreFeatures.map((f, i) => (
+            <motion.div
+              key={f.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.05 }}
+              className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 hover:border-orange-200 hover:shadow-xl hover:shadow-orange-500/5 transition-all group"
+            >
+              <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-sm mb-8 group-hover:bg-orange-600 transition-colors">
+                <f.icon className="w-6 h-6 text-slate-900 group-hover:text-white transition-colors" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-3">
+                {f.title}
+              </h3>
+              <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/how-it-works/page.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import { ArrowRight, Calculator, Lock, ScanLine } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+export default function HowItWorksPage() {
+  const steps = [
+    {
+      step: "01",
+      icon: Calculator,
+      title: "Input Replacement Cost",
+      desc: "Don't guess the price. Tell us what it costs to replace the item in USD. We automatically calculate the Naira price using live market rates.",
+    },
+    {
+      step: "02",
+      icon: Lock,
+      title: "Generate a Peg",
+      desc: "We create a unique, time-locked Price Tag. This tag updates automatically. If the Naira falls, your price adjusts to protect your margin.",
+    },
+    {
+      step: "03",
+      icon: ScanLine,
+      title: "Verify & Sell",
+      desc: "Your customer scans the tag or pays via the link. We verify the transaction instantly via Paystack and mark the trade as 'Safe'.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pt-24 pb-16">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mb-6">
+            Price for <span className="text-orange-600">Replacement</span>.
+          </h1>
+          <p className="text-lg text-slate-500">
+            Stop checking the black market rate every hour. Let our
+            infrastructure handle it.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-8 relative mb-20">
+          {/* Connector Line (Desktop only) */}
+          <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-slate-100 -z-10" />
+
+          {steps.map((s, i) => (
+            <motion.div
+              key={s.step}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.2 }}
+              className="relative bg-white pt-8"
+            >
+              <div className="w-24 h-24 mx-auto bg-slate-50 rounded-full flex items-center justify-center border-4 border-white shadow-xl mb-8 text-orange-600">
+                <s.icon className="w-10 h-10" />
+              </div>
+              <div className="text-center px-4">
+                <span className="text-xs font-black text-slate-300 uppercase tracking-widest mb-2 block">
+                  Step {s.step}
+                </span>
+                <h3 className="text-xl font-bold text-slate-900 mb-3">
+                  {s.title}
+                </h3>
+                <p className="text-slate-500 leading-relaxed">{s.desc}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="text-center">
+          <Link href="/auth">
+            <Button
+              size="lg"
+              className="h-14 px-8 rounded-full font-bold bg-orange-600 hover:bg-orange-700"
+            >
+              Try It Now <ArrowRight className="ml-2 w-5 h-5" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/pricing/page.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import {
+  Check,
+  X,
+  Zap,
+  Crown,
+  Building2,
+  ShieldCheck,
+  Plus,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import { cn } from "@/lib/utils";
+
+export default function PricingPage() {
+  const tiers = Object.values(PRICING_TIERS) as Array<
+    (typeof PRICING_TIERS)[SubscriptionTier]
+  >;
+
+  const getIcon = (key: string) => {
+    switch (key) {
+      case "free":
+        return ShieldCheck;
+      case "starter":
+        return Zap;
+      case "growth":
+        return Crown;
+      case "business":
+        return Building2;
+      default:
+        return ShieldCheck;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background pt-24 pb-20">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-slate-900 mb-4">
+            Simple, Transparent{" "}
+            <span className="text-orange-600">Protection</span>.
+          </h1>
+          <p className="text-lg text-slate-500">
+            Start for free. Upgrade when your volume demands automation.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+          {tiers.map((tier, i) => {
+            const Icon = getIcon(tier.key);
+            const isGrowth = tier.key === "growth";
+            const previousTier = i > 0 ? tiers[i - 1] : null;
+
+            const FeatureItem = ({
+              included,
+              text,
+              highlight = false,
+            }: {
+              included: boolean;
+              text: string;
+              highlight?: boolean;
+            }) => (
+              <li className="flex items-start gap-3 text-xs font-medium">
+                {included ? (
+                  <Check
+                    className={cn(
+                      "w-4 h-4 shrink-0",
+                      isGrowth ? "text-orange-400" : "text-orange-600",
+                    )}
+                  />
+                ) : (
+                  <X
+                    className={cn(
+                      "w-4 h-4 shrink-0",
+                      isGrowth ? "text-white/30" : "text-slate-300",
+                    )}
+                  />
+                )}
+                <span
+                  className={cn(
+                    included
+                      ? isGrowth
+                        ? "text-white/90"
+                        : "text-slate-700"
+                      : isGrowth
+                        ? "text-white/30"
+                        : "text-slate-400",
+                    highlight && included && "font-bold",
+                  )}
+                >
+                  {text}
+                </span>
+              </li>
+            );
+
+            return (
+              <motion.div
+                key={tier.key}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className={cn(
+                  "flex flex-col p-6 rounded-[2rem] border transition-all duration-300 relative",
+                  isGrowth
+                    ? "bg-slate-900 text-white border-slate-900 shadow-2xl scale-105 z-10"
+                    : "bg-white border-slate-200 text-slate-900 hover:border-orange-200 hover:shadow-xl",
+                )}
+              >
+                {isGrowth && (
+                  <div className="absolute top-0 inset-x-0 -mt-3 flex justify-center">
+                    <span className="bg-orange-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
+                      Best Value
+                    </span>
+                  </div>
+                )}
+
+                <div className="mb-6">
+                  <div
+                    className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center mb-4",
+                      isGrowth ? "bg-white/10" : "bg-orange-50",
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "w-5 h-5",
+                        isGrowth ? "text-orange-400" : "text-orange-600",
+                      )}
+                    />
+                  </div>
+                  <h3
+                    className={cn(
+                      "text-lg font-black uppercase tracking-wide",
+                      isGrowth ? "text-white" : "text-slate-900",
+                    )}
+                  >
+                    {tier.name}
+                  </h3>
+                  <div className="flex items-baseline gap-1 mt-2">
+                    <span
+                      className={cn(
+                        "text-3xl font-black",
+                        isGrowth ? "text-white" : "text-slate-900",
+                      )}
+                    >
+                      {tier.price === 0
+                        ? "₦0"
+                        : tier.price === -1
+                          ? "Custom"
+                          : `₦${tier.price.toLocaleString()}`}
+                    </span>
+                    {tier.price > 0 && (
+                      <span
+                        className={cn(
+                          "text-xs font-medium",
+                          isGrowth ? "text-white/50" : "text-slate-400",
+                        )}
+                      >
+                        /mo
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className={cn(
+                      "text-xs mt-2 font-medium",
+                      isGrowth ? "text-white/60" : "text-slate-500",
+                    )}
+                  >
+                    {tier.key === "free" && "For testing the waters."}
+                    {tier.key === "starter" && "For instagram vendors."}
+                    {tier.key === "growth" && "For volume importers."}
+                    {tier.key === "business" && "For enterprise teams."}
+                  </p>
+                </div>
+
+                <ul className="space-y-3 mb-8 flex-1">
+                  {previousTier && (
+                    <li
+                      className={cn(
+                        "flex items-center gap-2 text-xs font-bold pb-2 mb-2 border-b",
+                        isGrowth
+                          ? "text-orange-400 border-white/10"
+                          : "text-orange-600 border-orange-50",
+                      )}
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Everything in {previousTier.name}, plus:</span>
+                    </li>
+                  )}
+
+                  <FeatureItem included={true} text="Unlimited Tag Creation" />
+                  <FeatureItem included={true} text="Anti-Griefing Logic" />
+                  <FeatureItem
+                    included={true}
+                    highlight={true}
+                    text={`${tier.locks >= 999999 ? "Unlimited" : tier.locks} Active Locks`}
+                  />
+                  <FeatureItem
+                    included={true}
+                    highlight={true}
+                    text={`${tier.durationMax} Minute Duration`}
+                  />
+                  <FeatureItem
+                    included={tier.paymentMethod !== "manual"}
+                    text={
+                      tier.paymentMethod !== "manual"
+                        ? "Auto-Verify (Paystack)"
+                        : "No Auto-Verification"
+                    }
+                  />
+                  <FeatureItem
+                    included={tier.branding !== "pegtag"}
+                    text={
+                      tier.branding !== "pegtag"
+                        ? "Custom Branding"
+                        : "No Custom Branding"
+                    }
+                  />
+
+                  {/* ✅ FIXED ANALYTICS LOGIC: Show Check for all tiers except 'free' */}
+                  <FeatureItem
+                    included={tier.key !== "free"}
+                    text={
+                      tier.key === "free"
+                        ? "No Analytics"
+                        : tier.key === "starter"
+                          ? "View Count Analytics"
+                          : tier.key === "growth"
+                            ? "Volatility Reports"
+                            : "Full Data Export"
+                    }
+                  />
+
+                  <FeatureItem
+                    included={tier.key === "business"}
+                    text={
+                      tier.key === "business"
+                        ? "API & Webhooks"
+                        : "No API Access"
+                    }
+                  />
+                  <FeatureItem included={true} text={tier.support} />
+                </ul>
+
+                <Link href={`/auth?tier=${tier.key}`}>
+                  <Button
+                    variant={isGrowth ? "default" : "outline"}
+                    className={cn(
+                      "w-full h-12 rounded-xl font-bold transition-all",
+                      isGrowth
+                        ? "bg-orange-600 hover:bg-orange-700 text-white border-0"
+                        : "border-slate-200 hover:border-slate-900 hover:bg-slate-50",
+                    )}
+                  >
+                    {tier.price === 0
+                      ? "Start Free"
+                      : tier.price === -1
+                        ? "Contact Sales"
+                        : `Get ${tier.name}`}
+                  </Button>
+                </Link>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/privacy/page.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import { Eye, Lock, Database, Share2 } from "lucide-react";
+
+export default function PrivacyPage() {
+  const sections = [
+    {
+      title: "Data We Collect",
+      icon: Database,
+      content:
+        "We collect merchant profile data, transaction metadata, and buyer-submitted evidence (receipts). For security, we generate SHA-256 cryptographic hashes of uploaded files to prevent duplicate fraud attempts.",
+    },
+    {
+      title: "Telemetry & Analytics",
+      icon: Eye,
+      content:
+        "We track scan events and user-agent strings to provide merchants with intelligence on customer intent and conversion performance.",
+    },
+    {
+      title: "Security & Encryption",
+      icon: Lock,
+      content:
+        "All data is stored via AES-256 encrypted infrastructure provided by Supabase. Merchant credentials and private API keys are stored in isolated environment variables and never exposed to the client side.",
+    },
+    {
+      title: "Information Sharing",
+      icon: Share2,
+      content:
+        "We do not sell data. Information is only shared with verified payment partners (e.g., Paystack) to facilitate transaction verification or when required by Nigerian regulatory authorities.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pt-24 pb-16">
+      <div className="container mx-auto px-4 max-w-4xl">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-12"
+        >
+          <h1 className="text-4xl font-black tracking-tighter text-slate-900 mb-4 uppercase">
+            Privacy & Data Ledger
+          </h1>
+          <p className="text-slate-500 font-medium">
+            How we protect your business data and merchant intelligence.
+          </p>
+        </motion.div>
+
+        <div className="grid gap-8">
+          {sections.map((section, i) => (
+            <motion.div
+              key={section.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1 }}
+              viewport={{ once: true }}
+              className="bg-white border border-slate-200 p-8 rounded-[2rem] shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center gap-4 mb-4">
+                <section.icon className="w-6 h-6 text-orange-600" />
+                <h2 className="text-lg font-black text-slate-900 uppercase">
+                  {section.title}
+                </h2>
+              </div>
+              <p className="text-slate-600 leading-relaxed">
+                {section.content}
+              </p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/protection/page.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import {
+  ShieldCheck,
+  Lock,
+  Search,
+  Fingerprint,
+  Zap,
+  Database,
+  UserCheck,
+  ArrowRight,
+  AlertCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+export default function ProtectionPage() {
+  const sellerProtections = [
+    {
+      icon: Search,
+      title: "Margin Integrity",
+      desc: "Our engine aggregates multiple FX sources to calculate a 'True Replacement Rate'. This ensures your capital isn't eroded by market volatility.",
+    },
+    {
+      icon: Lock,
+      title: "Lock Finality",
+      desc: "Deterministic logic prevents inventory from being reserved without intent. Once a price is locked, the protocol ensures it remains valid until settlement.",
+    },
+    {
+      icon: Fingerprint,
+      title: "Verification Ledger",
+      desc: "We utilize cryptographic hashing to index transaction evidence. This prevents the reuse of verification data across multiple trades.",
+    },
+  ];
+
+  const buyerProtections = [
+    {
+      icon: UserCheck,
+      title: "Verified Accountability",
+      desc: "Every merchant is measured by a Performance Trust Score. The system automatically restricts high-risk behavior to maintain ecosystem health.",
+    },
+    {
+      icon: Zap,
+      title: "Immediate Settlement",
+      desc: "Direct integration with payment providers ensures your transaction is logged instantly. The ledger updates the moment your bank confirms the transfer.",
+    },
+    {
+      icon: Database,
+      title: "Transparent History",
+      desc: "Access a non-tamperable record of your trade. Every transaction is etched with the exact market consensus used at that moment/client.tsx].",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pt-24 pb-20">
+      <div className="container mx-auto px-4 md:px-6">
+        {/* Header */}
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 mb-6"
+          >
+            <ShieldCheck className="w-3 h-3 text-slate-900" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-slate-900">
+              Deterministic Trade Infrastructure
+            </span>
+          </motion.div>
+          <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mb-6 uppercase leading-[0.9]">
+            Trade with <span className="text-orange-600">Certainty</span>.
+          </h1>
+          <p className="text-lg text-slate-500 font-medium leading-relaxed">
+            PegTag provides the infrastructure for verifiable commerce. We use
+            cryptographic ledgers and real-time market data to ensure every
+            trade is executed with absolute integrity.
+          </p>
+        </div>
+
+        {/* Side-by-Side Infrastructure Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start mb-20">
+          {/* Column 1: Merchant Infrastructure */}
+          <div className="flex flex-col gap-8 h-full">
+            <div className="flex items-center gap-3 px-4 py-2 bg-orange-50 border border-orange-100 rounded-2xl w-fit">
+              <div className="w-2 h-2 rounded-full bg-orange-600" />
+              <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-600">
+                Merchant Margin Guards
+              </h2>
+            </div>
+            <div className="grid gap-6">
+              {sellerProtections.map((p, i) => (
+                <motion.div
+                  key={p.title}
+                  initial={{ opacity: 0, x: -20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.1 }}
+                  viewport={{ once: true }}
+                  className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col h-full"
+                >
+                  <p.icon className="w-8 h-8 text-orange-600 mb-4 shrink-0" />
+                  <h3 className="text-lg font-black text-slate-900 mb-2 uppercase tracking-tight">
+                    {p.title}
+                  </h3>
+                  <p className="text-sm text-slate-500 leading-relaxed font-medium flex-grow">
+                    {p.desc}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {/* Column 2: Buyer Infrastructure */}
+          <div className="flex flex-col gap-8 h-full">
+            <div className="flex items-center gap-3 px-4 py-2 bg-emerald-50 border border-emerald-100 rounded-2xl w-fit">
+              <div className="w-2 h-2 rounded-full bg-emerald-600" />
+              <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">
+                Buyer Transaction Rights
+              </h2>
+            </div>
+            <div className="grid gap-6">
+              {buyerProtections.map((p, i) => (
+                <motion.div
+                  key={p.title}
+                  initial={{ opacity: 0, x: 20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.1 }}
+                  viewport={{ once: true }}
+                  className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col h-full"
+                >
+                  <p.icon className="w-8 h-8 text-emerald-600 mb-4 shrink-0" />
+                  <h3 className="text-lg font-black text-slate-900 mb-2 uppercase tracking-tight">
+                    {p.title}
+                  </h3>
+                  <p className="text-sm text-slate-500 leading-relaxed font-medium flex-grow">
+                    {p.desc}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ✅ LEGAL DISCLAIMER BOX */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          className="max-w-4xl mx-auto mb-20 p-6 rounded-3xl bg-slate-50 border border-slate-100 flex gap-4 items-start"
+        >
+          <AlertCircle className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+          <div className="space-y-2">
+            <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">
+              Infrastructure Disclaimer
+            </h4>
+            <p className="text-[11px] text-slate-500 leading-relaxed font-medium">
+              PegTag is a technology service provider. We are not a bank,
+              financial institution, or licensed currency exchange. The
+              'Protection' and 'Integrity' measures described above refer to the
+              functional logic of our software protocol, including data
+              consensus and immutable record-keeping. PegTag does not hold,
+              transmit, or manage user funds; all settlements are processed by
+              licensed third-party partners.
+            </p>
+          </div>
+        </motion.div>
+
+        {/* Footer CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center bg-slate-900 rounded-[3rem] p-12 text-white max-w-4xl mx-auto"
+        >
+          <h2 className="text-2xl font-black uppercase mb-4 tracking-tight">
+            Ready to scale your business with code?
+          </h2>
+          <Link href="/auth">
+            <Button
+              size="lg"
+              className="h-16 px-10 rounded-2xl font-bold bg-orange-600 hover:bg-orange-700 shadow-xl shadow-orange-600/20 text-white"
+            >
+              Start Free Trial <ArrowRight className="ml-2 w-5 h-5" />
+            </Button>
+          </Link>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/terms/page.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import { ShieldAlert, Gavel, Scale, Ban } from "lucide-react";
+
+export default function TermsPage() {
+  const sections = [
+    {
+      title: "1. Nature of Service",
+      icon: Gavel,
+      content:
+        "PegTag is a technology infrastructure provider. We facilitate the creation of time-locked price data ('Locks') based on third-party market indicators. PegTag is NOT a bank, a money transmitter, or a payment processor. We do not hold, manage, or settle merchant funds.",
+    },
+    {
+      title: "2. Oracle & Pricing Accuracy",
+      icon: Scale,
+      content:
+        "Our system utilizes a consensus of multiple independent FX sources to calculate 'True Rates'. While we apply safety buffers for slippage protection, PegTag does not guarantee that the locked price will perfectly match every specific liquidity source at the moment of replacement.",
+    },
+    {
+      title: "3. Integrity & Anti-Griefing",
+      icon: ShieldAlert,
+      content:
+        "To protect the ecosystem, we employ automated risk scoring and integrity checks. Merchants acknowledge that high dispute rates or fraudulent proof-of-payment uploads will result in automated status downgrades or account restriction.",
+    },
+    {
+      title: "4. Limitation of Liability",
+      icon: Ban,
+      content:
+        "PegTag shall not be held liable for any business losses, inventory mismanagement, or currency fluctuations occurring outside the specific parameters of a valid, Active Lock. We verify payment provider events (e.g., Paystack webhooks) but do not verify final bank-to-bank settlement/client.tsx].",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pt-24 pb-16">
+      <div className="container mx-auto px-4 max-w-4xl">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-12"
+        >
+          <h1 className="text-4xl font-black tracking-tighter text-slate-900 mb-4 uppercase">
+            Terms of Infrastructure
+          </h1>
+          <p className="text-slate-500 font-medium italic">
+            Last Updated: February 2026 • Version 1.0 (Manifesto Compliant)
+          </p>
+        </motion.div>
+
+        <div className="space-y-12">
+          {sections.map((section, i) => (
+            <motion.section
+              key={section.title}
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.1 }}
+              viewport={{ once: true }}
+              className="group"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-slate-100 rounded-lg group-hover:bg-orange-600 group-hover:text-white transition-colors">
+                  <section.icon className="w-5 h-5" />
+                </div>
+                <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+                  {section.title}
+                </h2>
+              </div>
+              <p className="text-slate-600 leading-relaxed pl-11">
+                {section.content}
+              </p>
+            </motion.section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+</file>
+
 <file path="src/app/icon.tsx">
 import { ImageResponse } from "next/og";
 
@@ -2216,6 +2320,923 @@ export default async function Image() {
     {
       ...size,
     },
+  );
+}
+</file>
+
+<file path="src/components/landing/CTASection.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Shield } from "lucide-react";
+import Link from "next/link"; // ✅ Imported Link
+
+export function CTASection() {
+  return (
+    <section className="py-24 md:py-32 relative overflow-hidden">
+      <div className="absolute inset-0 bg-dot-pattern opacity-40" />
+      <div className="container mx-auto px-4 md:px-6 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="bg-foreground rounded-[2rem] p-12 md:p-20 text-center relative overflow-hidden"
+        >
+          <div className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full bg-primary/10 blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-[300px] h-[300px] rounded-full bg-primary/5 blur-3xl" />
+
+          <div className="relative z-10 max-w-2xl mx-auto space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-background/10 bg-background/5">
+              <Shield className="w-3 h-3 text-primary" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-background/60">
+                Trusted Infrastructure
+              </span>
+            </div>
+            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-background">
+              Price for Replacement,
+              <br />
+              <span className="text-primary">Not Yesterday</span>
+            </h2>
+            <p className="text-background/50 max-w-lg mx-auto">
+              Join merchants who protect their margins with real-time FX-locked
+              pricing. Start with 5 free locks today.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+              {/* ✅ FIX: Button is now clickable */}
+              <Link href="/auth">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="h-14 px-8 rounded-xl font-bold"
+                >
+                  Create Your First Tag <ArrowRight className="ml-2 !size-5" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/FeaturesSection.tsx">
+"use client";
+import { motion } from "framer-motion";
+import {
+  Activity,
+  Shield,
+  TrendingUp,
+  BarChart3,
+  Zap,
+  FileText,
+} from "lucide-react";
+
+const features = [
+  {
+    icon: Activity,
+    title: "Live Oracle Engine",
+    description:
+      "Real-time FX rates with a secret buffer formula. Your prices always reflect the true cost of replacement.",
+  },
+  {
+    icon: Shield,
+    title: "Anti-Griefing System",
+    description:
+      "Risk scoring, CAPTCHA challenges, and duplicate proof detection. Fraudsters don't stand a chance.",
+  },
+  {
+    icon: TrendingUp,
+    title: "Trust Performance Score",
+    description:
+      "A 0–100 score that tracks your dispute history. Better scores unlock premium features automatically.",
+  },
+  {
+    icon: BarChart3,
+    title: "Intelligence Dashboard",
+    description:
+      "Conversion analytics, Paystack vs manual comparison, and revenue protection metrics in real-time.",
+  },
+  {
+    icon: Zap,
+    title: "Instant Paystack Verification",
+    description:
+      "Webhook-driven payment confirmation. No more waiting for screenshots or manual bank checks.",
+  },
+  {
+    icon: FileText,
+    title: "Immutable Audit Trail",
+    description:
+      "Every scan, lock, payment, and dispute is permanently recorded. Full compliance, zero disputes.",
+  },
+];
+
+export function FeaturesSection() {
+  return (
+    <section id="features" className="py-24 md:py-32">
+      <div className="container mx-auto px-4 md:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-16"
+        >
+          <span className="text-xs font-black uppercase tracking-widest text-primary">
+            The 6-Layer Stack
+          </span>
+          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
+            Enterprise-Grade Infrastructure
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
+            Built for trust, revenue, and legal safety. Every layer is designed
+            to protect your business.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map((feature, i) => (
+            <motion.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.08 }}
+              className="bg-card rounded-3xl p-8 border border-border hover:border-primary/20 hover:shadow-lg transition-all duration-300 group"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                <feature.icon className="w-6 h-6 text-primary group-hover:text-primary-foreground transition-colors" />
+              </div>
+              <h3 className="text-base font-black uppercase tracking-tight text-foreground mb-2">
+                {feature.title}
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {feature.description}
+              </p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/Footer.tsx">
+import { PegTagLogo } from "@/components/PegTagLogo";
+import { Separator } from "@/components/ui/separator";
+import Link from "next/link"; // ✅ Imported Link for routing
+
+export function Footer() {
+  return (
+    <footer className="bg-black text-white py-16">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-8 mb-12">
+          {/* Logo & Disclaimer */}
+          <div className="col-span-2 space-y-4">
+            <PegTagLogo theme="dark" size="md" />
+            <p className="text-sm text-white/60 max-w-sm leading-relaxed">
+              The intelligence-driven price infrastructure for Nigerian
+              merchants. Lock prices to live FX rates and protect your margins.
+            </p>
+            <p className="text-[10px] text-white/40 font-medium uppercase tracking-widest mt-6">
+              PegTag verifies payment provider events; it does not verify bank
+              settlement or hold funds.
+            </p>
+          </div>
+
+          {/* Product Links - ✅ UPDATED TO REAL ROUTES */}
+          <div className="space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-widest text-white">
+              Product
+            </h4>
+            <div className="flex flex-col space-y-2.5">
+              <Link
+                href="/features"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                Features
+              </Link>
+              <Link
+                href="/pricing"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                Pricing
+              </Link>
+              <Link
+                href="/how-it-works"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                How It Works
+              </Link>
+              <Link
+                href="/dashboard"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                Dashboard
+              </Link>
+            </div>
+          </div>
+
+          {/* Company Links - ✅ UPDATED */}
+          <div className="space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-widest text-white">
+              Company
+            </h4>
+            <div className="flex flex-col space-y-2.5">
+              <Link
+                href="/about"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                About Us
+              </Link>
+              <a
+                href="#"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                Blog
+              </a>
+              <a
+                href="mailto:support@pegtag.com.ng"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                Support
+              </a>
+              <a
+                href="mailto:sales@pegtag.com.ng"
+                className="text-sm text-white/70 hover:text-white transition-colors"
+              >
+                Contact Sales
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <Separator className="bg-white/10" />
+
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8">
+          <p className="text-xs text-white/40">
+            © {new Date().getFullYear()} PegTag. All rights reserved.
+          </p>
+          <div className="flex items-center gap-8">
+            {/* ✅ FIXED: Corrected real routes for legal documents */}
+            <Link
+              href="/privacy"
+              className="text-xs text-white/40 hover:text-white transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/terms"
+              className="text-xs text-white/40 hover:text-white transition-colors"
+            >
+              Terms of Service
+            </Link>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+</file>
+
+<file path="src/components/landing/HeroSection.tsx">
+"use client"; // ✅ CTO FIX: Explicitly marks this as a Client Component to enable Framer Motion
+
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Shield, Tag, Zap, ArrowRight, QrCode } from "lucide-react";
+import Link from "next/link";
+
+export function HeroSection() {
+  return (
+    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-16">
+      {/* Background Decorators */}
+      <div className="absolute inset-0 bg-dot-pattern opacity-60" />
+      <div className="absolute top-20 right-[10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
+      <div className="absolute bottom-20 left-[10%] w-[400px] h-[400px] rounded-full bg-primary/3 blur-3xl" />
+
+      <div className="container mx-auto px-4 md:px-6 relative z-10">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          {/* Animated Badge */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 px-4 py-2 mx-auto"
+          >
+            <div className="w-2 h-2 " />
+            {/* <span className="text-xs font-bold uppercase tracking-widest text-primary">
+              Live Infrastructure
+            </span> */}
+          </motion.div>
+
+          {/* Animated Headline */}
+          <motion.h1
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter leading-[0.9] text-foreground"
+          >
+            The Inflation-Proof
+            <br />
+            <span className="text-gradient-brand">Price Tag</span>
+          </motion.h1>
+
+          {/* Animated Subtitle */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
+          >
+            Lock your prices to live FX rates. Generate QR-verified price tags
+            that protect both you and your buyers from currency volatility.
+          </motion.p>
+
+          {/* Animated CTA Actions */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-4"
+          >
+            {/* Primary Action */}
+            <Link href="/auth" className="w-full sm:w-auto">
+              <Button
+                variant="default"
+                className="w-full h-14 px-10 text-lg rounded-2xl font-bold bg-orange-600 text-white 
+                transition-all duration-300 
+                hover:bg-orange-700 hover:scale-105 hover:shadow-xl hover:shadow-orange-500/25 
+                active:scale-95"
+              >
+                Use for Free <ArrowRight className="ml-2 !size-5" />
+              </Button>
+            </Link>
+
+            {/* Secondary Action - ✅ FIXED: Now routes to dedicated /how-it-works page */}
+            <Link href="/how-it-works" className="w-full sm:w-auto">
+              <Button
+                variant="outline"
+                className="w-full h-14 px-10 text-lg rounded-2xl font-bold border-2 
+                transition-all duration-300 
+                hover:bg-slate-100 hover:text-slate-900 hover:border-slate-900 
+                active:scale-95 cursor-pointer"
+              >
+                See How It Works
+              </Button>
+            </Link>
+          </motion.div>
+
+          {/* Trust signals */}
+          {/* Trust signals */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.5 }}
+            // ✅ Added flex-wrap and adjusted gap for better mobile fit
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 pt-4"
+          >
+            {[
+              { icon: Shield, text: "Anti-Griefing Protection" },
+              { icon: Zap, text: "Instant Paystack Verification" },
+              { icon: Tag, text: "Immutable Price Locks" },
+            ].map(({ icon: Icon, text }) => (
+              <div
+                key={text}
+                className="flex items-center gap-1.5 text-muted-foreground"
+              >
+                <Icon className="w-3.5 h-3.5 text-primary" />
+                {/* ✅ Removed 'hidden sm:inline' so text shows on all screens */}
+                <span className="text-[10px] font-bold uppercase tracking-widest">
+                  {text}
+                </span>
+              </div>
+            ))}
+          </motion.div>
+        </div>
+
+        {/* Floating card preview */}
+        <motion.div
+          initial={{ opacity: 0, y: 60 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.6 }}
+          className="mt-16 max-w-sm mx-auto"
+        >
+          <div className="bg-card rounded-3xl overflow-hidden border border-border shadow-2xl shadow-primary/10 animate-float">
+            {/* Card header */}
+            <div className="bg-primary p-5 flex justify-between items-start">
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 text-primary-foreground/70">
+                  <Tag className="w-3 h-3" />
+                  <span className="text-[9px] font-black uppercase tracking-widest">
+                    PegTag
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
+                  A7K9X2
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-[9px] font-black uppercase text-primary-foreground/70 tracking-widest">
+                  Locked Rate
+                </p>
+                <p className="text-lg font-bold tabular-nums leading-tight text-white">
+                  ₦1,620
+                </p>
+              </div>
+            </div>
+
+            {/* Card body */}
+            <div className="p-6 space-y-4 text-left">
+              <div>
+                <h3 className="text-xl font-black text-foreground uppercase leading-none">
+                  iPhone 15 Pro Max
+                </h3>
+                <p className="text-xs font-bold text-muted-foreground mt-1.5 uppercase tracking-wide">
+                  Input: $1,199
+                </p>
+              </div>
+              <div className="py-3 border-y border-dashed border-border flex justify-between items-baseline">
+                <span className="text-xs font-black uppercase text-muted-foreground tracking-widest">
+                  Final Price
+                </span>
+                <span className="text-3xl font-black text-primary tracking-tighter">
+                  ₦2,232,100
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/5 text-[10px] font-black uppercase tracking-widest text-emerald-600">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  18:42 left
+                </div>
+                <div className="flex items-center gap-1.5 text-emerald-600">
+                  <Shield className="h-4 w-4" />
+                  <span className="text-[10px] font-black uppercase tracking-widest">
+                    Auto-Pegged
+                  </span>
+                </div>
+              </div>
+              {/* QR Code Section */}
+              <div className="flex flex-col items-center gap-1.5 pt-2 border-t border-dashed border-border">
+                <QrCode
+                  className="w-14 h-14 text-primary/80"
+                  strokeWidth={1.5}
+                />
+                <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+                  Scan to Verify
+                </span>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/HowItWorks.tsx">
+"use client";
+import { motion } from "framer-motion";
+import { QrCode, Lock, CreditCard, ShieldCheck } from "lucide-react";
+
+const steps = [
+  {
+    icon: QrCode,
+    title: "Create a Tag",
+    description:
+      "Enter your product cost in any currency. Our Oracle engine calculates the real-time Naira price with your margin built in.",
+    step: "01",
+  },
+  {
+    icon: Lock,
+    title: "Lock the Price",
+    description:
+      "The FX rate and final price are locked as an immutable snapshot. A QR-verified price tag is generated instantly.",
+    step: "02",
+  },
+  {
+    icon: CreditCard,
+    title: "Buyer Pays",
+    description:
+      "Share the tag via WhatsApp. Buyers scan, see the verified price, and pay via Paystack or manual transfer.",
+    step: "03",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Auto-Verified",
+    description:
+      "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.",
+    step: "04",
+  },
+];
+
+export function HowItWorks() {
+  return (
+    <section id="how-it-works" className="py-24 md:py-32 bg-secondary/50">
+      <div className="container mx-auto px-4 md:px-6">
+        {/* Optimized Header Animation */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="text-center mb-16"
+        >
+          <span className="text-xs font-black uppercase tracking-widest text-primary">
+            How It Works
+          </span>
+          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
+            Four Steps to Price Certainty
+          </h2>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {steps.map((step, i) => (
+            <motion.div
+              key={step.step}
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{
+                duration: 0.7,
+                delay: i * 0.15, // ✅ Optimized: Slightly longer stagger for visual clarity
+                ease: [0.21, 0.47, 0.32, 0.98], // ✅ Elite: Custom cubic-bezier for "snappy" entrance
+              }}
+              whileHover={{ y: -8, transition: { duration: 0.2 } }} // ✅ Enhanced: Interactive hover
+              className="relative bg-card rounded-3xl p-8 border border-border shadow-sm hover:shadow-xl hover:border-primary/20 transition-all duration-300 group cursor-default"
+            >
+              {/* Animated Step Number */}
+              <span className="text-6xl font-black text-primary/10 absolute top-4 right-6 select-none group-hover:text-primary/30 transition-colors duration-500">
+                {step.step}
+              </span>
+
+              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-500">
+                <step.icon className="w-6 h-6 text-primary" />
+              </div>
+
+              <h3 className="text-lg font-black uppercase tracking-tight text-foreground mb-2">
+                {step.title}
+              </h3>
+
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {step.description}
+              </p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/Navbar.tsx">
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { PegTagLogo } from "@/components/PegTagLogo";
+import { Button } from "@/components/ui/button";
+import { Menu, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
+
+  const navLinks = [
+    // { label: "How we protect you", href: "/protection" },
+    { label: "Features", href: "/features" },
+    { label: "How It Works", href: "/how-it-works" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "Terms of Service", href: "/terms" },
+  ];
+
+  return (
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="flex items-center justify-between h-16">
+          <Link href="/">
+            <PegTagLogo size="sm" />
+          </Link>
+
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center gap-8">
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className={cn(
+                    "text-xs font-bold uppercase tracking-widest transition-colors",
+                    isActive
+                      ? "text-orange-600"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:flex items-center gap-3">
+            <Link href="/auth">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs font-bold uppercase tracking-widest"
+              >
+                Log In
+              </Button>
+            </Link>
+
+            <Link href="/auth">
+              <Button
+                variant="default"
+                size="sm"
+                className="bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+              >
+                Start Free
+              </Button>
+            </Link>
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            className="md:hidden p-2 rounded-lg hover:bg-secondary"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
+          </button>
+        </div>
+
+        {/* Mobile Navigation Menu */}
+        {mobileOpen && (
+          <div className="md:hidden pb-6 pt-2 space-y-4 border-t border-border/50 animate-in fade-in slide-in-from-top-4 duration-300">
+            {navLinks.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "block text-sm font-bold uppercase tracking-widest py-2",
+                  pathname === link.href
+                    ? "text-orange-600"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <div className="flex flex-col gap-2 pt-2">
+              <Link href="/auth" onClick={() => setMobileOpen(false)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start text-xs font-bold uppercase tracking-widest"
+                >
+                  Log In
+                </Button>
+              </Link>
+              <Link href="/auth" onClick={() => setMobileOpen(false)}>
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="w-full bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+                >
+                  Start Free
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+}
+</file>
+
+<file path="src/components/landing/PricingSection.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Check, Zap, Crown, Building2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import Link from "next/link"; // ✅ Optimized for Next.js navigation
+
+const plans = [
+  {
+    name: "Free Trial",
+    price: "₦0",
+    period: "/forever",
+    description: "Testing It Out",
+    cta: "Start Free",
+    // ✅ Realigned variant to match your UI library types
+    ctaVariant: "outline" as const,
+    popular: false,
+    features: [
+      "Unlimited Tags",
+      "5 Lifetime Locks",
+      "10 Minute Lock Duration",
+      "Manual Transfer Only",
+      "PegTag Logo Branding",
+      "No Analytics",
+      "Single User",
+      "Community Support",
+    ],
+    limits: ["Stops working at limit"],
+    icon: Zap,
+  },
+  {
+    name: "Starter",
+    price: "₦5,000",
+    period: "/month",
+    description: "Instagram Vendors",
+    cta: "Get Starter",
+    ctaVariant: "default" as const,
+    popular: true,
+    features: [
+      "Unlimited Tags",
+      "50 Locks / Month",
+      "20 Minute Lock Duration",
+      "Paystack Link Payments",
+      "Custom Store Logo",
+      "View Count Analytics",
+      "Single User",
+      "Email Support",
+    ],
+    limits: ["₦150 per extra lock"],
+    icon: Zap,
+  },
+  {
+    name: "Growth",
+    price: "₦20,000",
+    period: "/month",
+    description: "Importers & Traders",
+    cta: "Go Growth",
+    ctaVariant: "default" as const,
+    popular: false,
+    features: [
+      "Unlimited Tags",
+      "250 Locks / Month",
+      "45 Minute Lock Duration",
+      "Paystack Link Payments",
+      "Logo & Brand Colors",
+      "Volatility Report",
+      "Single User",
+      "Priority Support",
+    ],
+    limits: ["₦100 per extra lock"],
+    icon: Crown,
+  },
+  {
+    name: "Business",
+    price: "Custom",
+    period: "",
+    description: "High Volume Teams",
+    cta: "Join Waitlist",
+    ctaVariant: "outline" as const,
+    popular: false,
+    features: [
+      "Unlimited Tags",
+      "Custom Lock Volume",
+      "60 Minute Lock Duration",
+      "API & Webhook Integration",
+      "White Label (No PegTag)",
+      "Full Data Export",
+      "Multiple Seats",
+      "Dedicated Manager",
+    ],
+    limits: ["Negotiated overage"],
+    icon: Building2,
+  },
+];
+
+export function PricingSection() {
+  return (
+    <section id="pricing" className="py-24 md:py-32 bg-secondary/50">
+      <div className="container mx-auto px-4 md:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-16"
+        >
+          <span className="text-xs font-black uppercase tracking-widest text-primary">
+            Pricing
+          </span>
+          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
+            Scale With Confidence
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
+            Start free, upgrade when you need more locks and automation.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+          {plans.map((plan, i) => (
+            <motion.div
+              key={plan.name}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className={cn(
+                "relative bg-card rounded-3xl border overflow-hidden flex flex-col transition-all duration-300 hover:shadow-xl",
+                plan.popular
+                  ? "border-primary shadow-lg shadow-primary/10 scale-[1.02]"
+                  : "border-border hover:border-primary/20",
+              )}
+            >
+              {plan.popular && (
+                <div className="bg-primary text-primary-foreground text-center py-1.5 text-[10px] font-black uppercase tracking-widest">
+                  Most Popular
+                </div>
+              )}
+
+              <div className="p-8 flex-1 flex flex-col">
+                {/* Header */}
+                <div className="mb-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center">
+                      <plan.icon className="w-4 h-4 text-primary" />
+                    </div>
+                    <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                      {plan.name}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-black tracking-tighter text-foreground">
+                      {plan.price}
+                    </span>
+                    <span className="text-sm text-muted-foreground font-medium">
+                      {plan.period}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 font-medium">
+                    {plan.description}
+                  </p>
+                </div>
+
+                {/* Features */}
+                <div className="space-y-3 flex-1">
+                  {plan.features.map((feature) => (
+                    <div key={feature} className="flex items-start gap-2.5">
+                      <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                      <span className="text-sm text-foreground/80">
+                        {feature}
+                      </span>
+                    </div>
+                  ))}
+                  {plan.limits.map((limit) => (
+                    <div key={limit} className="flex items-start gap-2.5">
+                      <div className="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
+                      </div>
+                      <span className="text-xs text-muted-foreground italic">
+                        {limit}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* CTA */}
+                <div className="mt-8">
+                  {/* ✅ Link wrapper for pre-fetching and instant auth routing */}
+                  <Link
+                    href={`/auth?tier=${plan.name.toLowerCase().replace(" ", "_")}`}
+                  >
+                    <Button
+                      variant={plan.ctaVariant}
+                      className={cn(
+                        "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all",
+                        plan.popular &&
+                          "bg-orange-600 hover:bg-orange-700 text-white shadow-lg shadow-orange-100",
+                      )}
+                      size="lg"
+                    >
+                      {plan.cta}
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 </file>
@@ -6250,167 +7271,6 @@ export function PricingClientWrapper() {
 }
 </file>
 
-<file path="src/components/PricingTable.tsx">
-// src/components/PricingTable.tsx
-import { Check, X, ShieldCheck, Database, Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PRICING_TIERS } from "@/lib/tiers";
-import { cn } from "@/lib/utils";
-
-export function PricingTable({
-  onSelectTier,
-}: {
-  onSelectTier: (tier: string) => void;
-}) {
-  const features = [
-    {
-      name: "Tag Creation",
-      free: "Unlimited",
-      starter: "Unlimited",
-      growth: "Unlimited",
-      business: "Unlimited",
-    },
-    {
-      name: "Lock Capacity",
-      free: "5 Lifetime Locks",
-      starter: "50 Locks / Month",
-      growth: "250 Locks / Month",
-      business: "Custom Volume",
-    },
-    {
-      name: "Overage Fee",
-      free: "Stops Working",
-      starter: "₦150 per extra",
-      growth: "₦100 per extra",
-      business: "Negotiated",
-    },
-    {
-      name: "Lock Duration",
-      free: "10 Minutes",
-      starter: "20 Minutes",
-      growth: "45 Minutes",
-      business: "60 Minutes",
-    },
-    {
-      name: "Payment Method",
-      free: "Manual Transfer",
-      starter: "Paystack Link",
-      growth: "Paystack Link",
-      business: "API & Webhook",
-    },
-    {
-      name: "Branding",
-      free: "PegTag Logo",
-      starter: "Custom Store Logo",
-      growth: "White Label",
-      business: "White Label",
-    },
-    {
-      name: "Analytics",
-      free: "None",
-      starter: "View Counts",
-      growth: "Volatility Report",
-      business: "Full Data Export",
-    },
-    {
-      name: "Team Access",
-      free: "Single User",
-      starter: "Single User",
-      growth: "Single User",
-      business: "Multiple Seats",
-    },
-    {
-      name: "Support",
-      free: "Community",
-      starter: "Email Support",
-      growth: "Priority Support",
-      business: "Dedicated Manager",
-    },
-  ];
-
-  return (
-    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-      <table className="w-full text-left border-collapse min-w-[800px]">
-        <thead>
-          <tr className="bg-slate-50 border-b border-slate-200">
-            <th className="p-6 font-black text-slate-900 w-1/5">Features</th>
-            {Object.entries(PRICING_TIERS).map(([key, tier]) => (
-              <th
-                key={key}
-                className={cn(
-                  "p-6 w-1/5 border-l border-slate-200",
-                  key === "starter" && "bg-orange-50/50",
-                )}
-              >
-                <h3
-                  className={cn(
-                    "text-xl font-black",
-                    key === "growth" ? "text-orange-600" : "text-slate-900",
-                  )}
-                >
-                  {tier.name}
-                </h3>
-                <p className="text-2xl font-black mt-2 tabular-nums">
-                  {tier.price === 0
-                    ? "₦0"
-                    : tier.price === -1
-                      ? "Custom"
-                      : `₦${tier.price.toLocaleString()}`}
-                  {tier.price > 0 && (
-                    <span className="text-xs text-slate-500 font-medium">
-                      /mo
-                    </span>
-                  )}
-                </p>
-                <Button
-                  onClick={() => onSelectTier(key)}
-                  variant={key === "growth" ? "default" : "outline"}
-                  className={cn(
-                    "w-full mt-4 font-bold rounded-xl",
-                    key === "growth" &&
-                      "bg-orange-600 hover:bg-orange-700 text-white",
-                  )}
-                >
-                  {key === "free"
-                    ? "Current Plan"
-                    : key === "business"
-                      ? "Contact Sales"
-                      : `Get ${tier.name}`}
-                </Button>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {features.map((feature, i) => (
-            <tr
-              key={i}
-              className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors"
-            >
-              <td className="p-4 text-sm font-bold text-slate-700">
-                {feature.name}
-              </td>
-              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
-                {feature.free}
-              </td>
-              <td className="p-4 text-sm font-medium text-slate-600 border-l border-orange-100 bg-orange-50/10">
-                {feature.starter}
-              </td>
-              <td className="p-4 text-sm font-bold text-slate-900 border-l border-slate-100">
-                {feature.growth}
-              </td>
-              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
-                {feature.business}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-</file>
-
 <file path="src/components/SettingsDialog.tsx">
 // src/components/SettingsDialog.tsx
 "use client";
@@ -7766,110 +8626,6 @@ export default async function VerifyPage({
 }
 </file>
 
-<file path="src/app/globals.css">
-/* ✅ FIX: @import must be at the absolute top */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap");
-@import "tailwindcss";
-
-@theme {
-  --font-sans: "Inter", system-ui, sans-serif;
-  --radius: 0.75rem;
-
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-
-  /* Custom Infrastructure Tokens */
-  --color-brand: hsl(var(--brand));
-  --color-emerald: hsl(var(--emerald));
-  --color-verified-bg: hsl(var(--verified-bg));
-  --color-verified-foreground: hsl(var(--verified-foreground));
-}
-
-@layer base {
-  :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 21 90% 48%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 215 20% 95%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 215 20% 95%;
-    --muted-foreground: 215 16% 47%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 21 90% 48%;
-    --radius: 0.75rem;
-    --emerald: 160 84% 39%;
-    --verified-bg: 151 81% 96%;
-    --verified-foreground: 152 69% 25%;
-  }
-}
-
-@layer utilities {
-  /* ✅ FIXED: Added missing continuous animations */
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-20px);
-    }
-  }
-
-  @keyframes pulse-glow {
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 rgba(21, 90, 48, 0.4);
-    }
-    50% {
-      box-shadow: 0 0 20px 10px rgba(21, 90, 48, 0.1);
-    }
-  }
-
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
-  }
-
-  .animate-pulse-glow {
-    animation: pulse-glow 3s infinite;
-  }
-
-  .text-gradient-brand {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(21 90% 48%), hsl(30 95% 55%));
-  }
-
-  .bg-dot-pattern {
-    background-image: radial-gradient(
-      circle,
-      hsl(21 90% 48% / 0.07) 1.5px,
-      transparent 1.5px
-    );
-    background-size: 24px 24px;
-  }
-}
-</file>
-
 <file path="src/app/not-found.tsx">
 // src/app/not-found.tsx
 import Link from "next/link";
@@ -8325,6 +9081,167 @@ const ResizableHandle = ({
 export { ResizablePanelGroup, ResizablePanel, ResizableHandle };
 </file>
 
+<file path="src/components/PricingTable.tsx">
+// src/components/PricingTable.tsx
+import { Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PRICING_TIERS } from "@/lib/tiers";
+import { cn } from "@/lib/utils";
+
+export function PricingTable({
+  onSelectTier,
+}: {
+  onSelectTier: (tier: string) => void;
+}) {
+  const features = [
+    {
+      name: "Tag Creation",
+      free: "Unlimited",
+      starter: "Unlimited",
+      growth: "Unlimited",
+      business: "Unlimited",
+    },
+    {
+      name: "Lock Capacity",
+      free: "5 Lifetime Locks",
+      starter: "50 Locks / Month",
+      growth: "250 Locks / Month",
+      business: "Custom Volume",
+    },
+    {
+      name: "Overage Fee",
+      free: "Stops Working",
+      starter: "₦150 per extra",
+      growth: "₦100 per extra",
+      business: "Negotiated",
+    },
+    {
+      name: "Lock Duration",
+      free: "10 Minutes",
+      starter: "20 Minutes",
+      growth: "45 Minutes",
+      business: "60 Minutes",
+    },
+    {
+      name: "Payment Method",
+      free: "Manual Transfer",
+      starter: "Paystack Link",
+      growth: "Paystack Link",
+      business: "API & Webhook",
+    },
+    {
+      name: "Branding",
+      free: "PegTag Branding",
+      starter: "Custom Store Logo",
+      growth: "Full White Label", // ✅ Updated Text
+      business: "Full White Label", // ✅ Updated Text
+    },
+    {
+      name: "Analytics",
+      free: "None",
+      starter: "View Counts",
+      growth: "Volatility Report",
+      business: "Full Data Export",
+    },
+    {
+      name: "Team Access",
+      free: "Single User",
+      starter: "Single User",
+      growth: "Single User",
+      business: "Multiple Seats",
+    },
+    {
+      name: "Support",
+      free: "Community",
+      starter: "Email Support",
+      growth: "Priority Support",
+      business: "Dedicated Manager",
+    },
+  ];
+
+  return (
+    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <table className="w-full text-left border-collapse min-w-[800px]">
+        <thead>
+          <tr className="bg-slate-50 border-b border-slate-200">
+            <th className="p-6 font-black text-slate-900 w-1/5">Features</th>
+            {Object.entries(PRICING_TIERS).map(([key, tier]) => (
+              <th
+                key={key}
+                className={cn(
+                  "p-6 w-1/5 border-l border-slate-200",
+                  key === "starter" && "bg-orange-50/50",
+                )}
+              >
+                <h3
+                  className={cn(
+                    "text-xl font-black",
+                    key === "growth" ? "text-orange-600" : "text-slate-900",
+                  )}
+                >
+                  {tier.name}
+                </h3>
+                <p className="text-2xl font-black mt-2 tabular-nums">
+                  {tier.price === 0
+                    ? "₦0"
+                    : tier.price === -1
+                      ? "Custom"
+                      : `₦${tier.price.toLocaleString()}`}
+                  {tier.price > 0 && (
+                    <span className="text-xs text-slate-500 font-medium">
+                      /mo
+                    </span>
+                  )}
+                </p>
+                <Button
+                  onClick={() => onSelectTier(key)}
+                  variant={key === "growth" ? "default" : "outline"}
+                  className={cn(
+                    "w-full mt-4 font-bold rounded-xl",
+                    key === "growth" &&
+                      "bg-orange-600 hover:bg-orange-700 text-white",
+                  )}
+                >
+                  {key === "free"
+                    ? "Current Plan"
+                    : key === "business"
+                      ? "Contact Sales"
+                      : `Get ${tier.name}`}
+                </Button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {features.map((feature, i) => (
+            <tr
+              key={i}
+              className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors"
+            >
+              <td className="p-4 text-sm font-bold text-slate-700">
+                {feature.name}
+              </td>
+              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
+                {feature.free}
+              </td>
+              <td className="p-4 text-sm font-medium text-slate-600 border-l border-orange-100 bg-orange-50/10">
+                {feature.starter}
+              </td>
+              <td className="p-4 text-sm font-bold text-slate-900 border-l border-slate-100">
+                {feature.growth}
+              </td>
+              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
+                {feature.business}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+</file>
+
 <file path="src/components/UpgradeModal.tsx">
 // src/components/UpgradeModal.tsx
 "use client";
@@ -8667,53 +9584,6 @@ export async function deletePegTagAction(lockId: string) {
 }
 </file>
 
-<file path="src/app/create/page.tsx">
-// src/app/create/page.tsx
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { Calculator } from "@/components/Calculator";
-import { supabaseAdmin } from "@/lib/supabase-admin";
-import { type SubscriptionTier } from "@/lib/tiers";
-
-export default async function CreateTagPage() {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll() } },
-  );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/auth");
-
-  // Fetch Merchant Tier using Admin (Layer 1)
-  const { data: merchant } = await supabaseAdmin
-    .from("merchants")
-    .select("subscription_tier")
-    .eq("id", user.id)
-    .single();
-
-  const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
-
-  return (
-    <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-500">
-      <div className="mb-6">
-        <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
-          New Price Lock
-        </h1>
-        <p className="text-sm text-slate-500 font-medium">
-          Create a secure ledger entry for your product.
-        </p>
-      </div>
-      <Calculator merchantTier={tier} />
-    </div>
-  );
-}
-</file>
-
 <file path="src/app/dashboard/page.tsx">
 // src/app/dashboard/page.tsx
 import { createServerClient } from "@supabase/ssr";
@@ -8979,51 +9849,107 @@ export default async function Image(props: Props) {
 }
 </file>
 
-<file path="src/app/layout.tsx">
-// src/app/layout.tsx
-import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google"; // ✅ Added JetBrains Mono
-import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
-import { Navbar } from "@/components/landing/Navbar";
-import { cn } from "@/lib/utils";
+<file path="src/app/globals.css">
+/* ✅ FIX: @import must be at the absolute top */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap");
+@import "tailwindcss";
 
-// ✅ Optimized Font Loading
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --radius: 0.75rem;
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-});
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
 
-export const metadata: Metadata = {
-  title: "PegTag | Market-Verified Price Tags",
-  description: "Secure pricing for volatile markets.",
-};
+  /* Custom Infrastructure Tokens */
+  --color-brand: hsl(var(--brand));
+  --color-emerald: hsl(var(--emerald));
+  --color-verified-bg: hsl(var(--verified-bg));
+  --color-verified-foreground: hsl(var(--verified-foreground));
+}
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en" className="scroll-smooth">
-      <body
-        className={cn(
-          "min-h-screen font-sans antialiased",
-          inter.variable,
-          jetbrains.variable,
-        )}
-      >
-        <Navbar />
-        <main className="min-h-screen">{children}</main>
-        <Toaster position="top-center" richColors />
-      </body>
-    </html>
-  );
+@layer base {
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --primary: 21 90% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 20% 95%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 215 20% 95%;
+    --muted-foreground: 215 16% 47%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 21 90% 48%;
+    --radius: 0.75rem;
+    --emerald: 160 84% 39%;
+    --verified-bg: 151 81% 96%;
+    --verified-foreground: 152 69% 25%;
+  }
+}
+
+@layer utilities {
+  /* ✅ FIXED: Added missing continuous animations */
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  @keyframes pulse-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(21, 90, 48, 0.4);
+    }
+    50% {
+      box-shadow: 0 0 20px 10px rgba(21, 90, 48, 0.1);
+    }
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 3s infinite;
+  }
+
+  .text-gradient-brand {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(21 90% 48%), hsl(30 95% 55%));
+  }
+
+  .bg-dot-pattern {
+    background-image: radial-gradient(
+      circle,
+      hsl(21 90% 48% / 0.07) 1.5px,
+      transparent 1.5px
+    );
+    background-size: 24px 24px;
+  }
 }
 </file>
 
@@ -9158,6 +10084,54 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 Update: Sun Feb  1 01:07:05 PST 2026
 Force dependency resolution: Sun Feb  1 01:10:40 PST 2026
+</file>
+
+<file path="src/app/create/page.tsx">
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { type SubscriptionTier } from "@/lib/tiers";
+import CreateClient from "./client"; // ✅ We import the new Client Wrapper
+
+export default async function CreateTagPage() {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+
+  // Fetch Merchant Tier using Admin (Layer 1)
+  const { data: merchant } = await supabaseAdmin
+    .from("merchants")
+    .select("subscription_tier")
+    .eq("id", user.id)
+    .single();
+
+  const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-500">
+      <div className="mb-6">
+        <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
+          New Price Lock
+        </h1>
+        <p className="text-sm text-slate-500 font-medium">
+          Create a secure ledger entry for your product.
+        </p>
+      </div>
+
+      {/* ✅ FIX: Now interactive because it's wrapped in a Client Component */}
+      <CreateClient tier={tier} userEmail={user.email || ""} />
+    </div>
+  );
+}
 </file>
 
 <file path="src/app/verify/[id]/client.tsx">
@@ -9379,6 +10353,57 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
 }
 </file>
 
+<file path="src/app/layout.tsx">
+// src/app/layout.tsx
+import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
+import "./globals.css";
+import { Toaster } from "@/components/ui/sonner";
+import { Navbar } from "@/components/landing/Navbar";
+import { cn } from "@/lib/utils";
+
+// ✅ Optimized Font Loading
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
+
+export const metadata: Metadata = {
+  title: "PegTag | Market-Verified Price Tags",
+  description: "Secure pricing for volatile markets.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="scroll-smooth">
+      <body
+        className={cn(
+          "min-h-screen font-sans antialiased",
+          inter.variable,
+          jetbrains.variable,
+        )}
+      >
+        <Navbar />
+
+        {/* ✅ CTO FIX: Added 'pt-16' to reserve space for the fixed h-16 Navbar */}
+        <main className="min-h-screen pt-16">{children}</main>
+
+        <Toaster position="top-center" richColors />
+      </body>
+    </html>
+  );
+}
+</file>
+
 <file path="src/app/page.tsx">
 // src/app/page.tsx
 import { Metadata } from "next";
@@ -9413,612 +10438,6 @@ export default function LandingPage() {
 
       <Footer />
     </div>
-  );
-}
-</file>
-
-<file path="src/components/PegTagCard.tsx">
-// src/components/PegTagCard.tsx
-import {
-  formatNaira,
-  formatTagDate,
-  getValidityStatus,
-  type PegTagData,
-} from "@/lib/pegtag";
-import { PegTagLogo } from "./PegTagLogo";
-import { CheckCircle2, Clock, ShieldCheck, Tag, XCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { type SubscriptionTier, PRICING_TIERS } from "@/lib/tiers";
-
-interface PegTagCardProps {
-  tag: PegTagData;
-  className?: string;
-  merchantTier?: SubscriptionTier;
-  // ✅ Added Branding Props
-  customLogo?: string | null;
-  customColor?: string;
-}
-
-export function PegTagCard({
-  tag,
-  className,
-  merchantTier = "free",
-  customLogo,
-  customColor = "#ea580c", // Default to PegTag Orange
-}: PegTagCardProps) {
-  const { isValid, label, variant, color } = getValidityStatus(tag.validUntil);
-  const branding = PRICING_TIERS[merchantTier].branding;
-  const isWhiteLabel = branding === "white_label";
-  const isProtected = tag.protectionMode === "protected";
-
-  return (
-    <div
-      id="tag-receipt"
-      className={cn(
-        "bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xl w-full max-w-sm mx-auto",
-        className,
-      )}
-    >
-      {/* 1. BRANDING HEADER (White Label & Custom Logo Logic) */}
-      <div
-        className="p-5 text-white flex justify-between items-start transition-colors"
-        style={{ backgroundColor: customColor }} // ✅ Dynamic Brand Color
-      >
-        <div>
-          {/* Logo Logic */}
-          {branding === "white_label" ? (
-            <div className="font-black text-lg tracking-widest uppercase opacity-90">
-              SECURE LEDGER
-            </div>
-          ) : branding === "custom_logo" && customLogo ? (
-            // ✅ Render Custom Logo if available and allowed
-            <img
-              src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${customLogo}`}
-              alt="Store Logo"
-              className="h-8 w-auto object-contain mb-2"
-            />
-          ) : (
-            // ✅ Default Fallback
-            <div className="scale-75 origin-top-left opacity-90">
-              <PegTagLogo theme="dark" />
-            </div>
-          )}
-
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
-            <Tag className="h-3 w-3" /> {tag.id.split("-").pop()}
-          </div>
-        </div>
-        <div className="text-right">
-          <p className="text-[9px] font-black uppercase text-white/70 tracking-widest">
-            Locked Rate
-          </p>
-          <p className="text-lg font-bold tabular-nums leading-tight">
-            ₦{tag.fxRateSnapshot.toLocaleString()}
-          </p>
-        </div>
-      </div>
-
-      <div className="p-6 space-y-6">
-        <div>
-          <h3 className="text-2xl font-black text-slate-900 uppercase leading-none break-words">
-            {tag.productName}
-          </h3>
-          <p className="text-xs font-bold text-slate-400 mt-2 uppercase tracking-wide">
-            Input:{" "}
-            {tag.pegCurrency === "USD"
-              ? "$"
-              : tag.pegCurrency === "GBP"
-                ? "£"
-                : "€"}
-            {tag.costInput.toLocaleString()}
-          </p>
-        </div>
-
-        <div className="py-4 border-y border-dashed border-slate-200">
-          <div className="flex justify-between items-baseline">
-            <span className="text-xs font-black uppercase text-slate-400 tracking-widest">
-              Final Price
-            </span>
-            <span className="text-4xl font-black text-orange-600 tracking-tighter">
-              {formatNaira(tag.finalPrice)}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest",
-              color,
-            )}
-          >
-            {isValid ? (
-              <Clock className="h-3 w-3" />
-            ) : (
-              <XCircle className="h-3 w-3" />
-            )}
-            {label}
-          </div>
-
-          {isProtected && (
-            <div className="flex items-center gap-1.5 text-emerald-600">
-              <ShieldCheck className="h-4 w-4" />
-              <span className="text-[10px] font-black uppercase tracking-widest">
-                Auto-Pegged
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="text-center">
-          <p className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">
-            {isValid
-              ? `Valid until ${formatTagDate(tag.validUntil)}`
-              : "Price expired"}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-</file>
-
-<file path="src/app/dashboard/client.tsx">
-// src/app/dashboard/client.tsx
-"use client";
-
-import { useState, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import dynamic from "next/dynamic";
-import {
-  ShieldCheck,
-  AlertTriangle,
-  TrendingUp,
-  Zap,
-  Search,
-  Trash2,
-  Loader2,
-  Plus,
-  Lock,
-  Activity,
-  OctagonX,
-  CheckCircle2,
-  Settings,
-  BarChart3,
-  Receipt,
-  Calculator, // ✅ Added
-  ArrowRight, // ✅ Added
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  type PegTagData,
-  formatNaira,
-  getValidityStatus,
-  type IntegrityStatus,
-} from "@/lib/pegtag";
-import { cn } from "@/lib/utils";
-import { deletePegTagAction } from "@/app/actions/tags";
-import { toast } from "sonner";
-import { SettingsDialog } from "@/components/SettingsDialog";
-import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
-
-const UpgradeModal = dynamic(
-  () => import("@/components/UpgradeModal").then((mod) => mod.UpgradeModal),
-  { ssr: false },
-);
-
-interface DashboardClientProps {
-  tags: PegTagData[];
-  merchantData: {
-    integrity_status: IntegrityStatus;
-    trust_score: number;
-    // SaaS Fields
-    subscription_tier: SubscriptionTier;
-    monthly_locks_used: number;
-    overage_bill: number;
-    // Legacy / Other
-    lock_credits: number;
-    manual_proofs_count: number;
-    manual_disputes_count: number;
-    paystack_success_count: number;
-    brand_color?: string;
-    logo_url?: string;
-  };
-  userEmail: string;
-}
-
-export default function DashboardClient({
-  tags: initialTags,
-  merchantData,
-  userEmail,
-}: DashboardClientProps) {
-  const router = useRouter();
-  const [tags, setTags] = useState(initialTags || []);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "valid" | "expired">(
-    "all",
-  );
-
-  const [liveRate, setLiveRate] = useState<number>(0);
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
-  const [showUpgrade, setShowUpgrade] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-
-  // Resolve SaaS Limits
-  const currentTier = PRICING_TIERS[merchantData.subscription_tier || "free"];
-  const usageCount = merchantData.monthly_locks_used || 0;
-  const usageLimit = currentTier.locks;
-  const hasOverage = merchantData.overage_bill > 0;
-
-  // Is user blocked? (Only Free tier gets blocked at limit)
-  const isBlocked =
-    merchantData.subscription_tier === "free" && usageCount >= usageLimit;
-
-  useEffect(() => {
-    const fetchLiveRate = async () => {
-      try {
-        const res = await fetch("/api/oracle?currency=USD");
-        if (res.ok) {
-          const data = await res.json();
-          setLiveRate(data.rate);
-        }
-      } catch (e) {
-        console.error("Oracle failed", e);
-      }
-    };
-    fetchLiveRate();
-  }, []);
-
-  const filteredTags = useMemo(() => {
-    return tags.filter((tag) => {
-      const matchesSearch =
-        tag.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tag.id.toLowerCase().includes(searchQuery.toLowerCase());
-      const status = getValidityStatus(tag.validUntil);
-      const matchesFilter =
-        statusFilter === "all" ||
-        (statusFilter === "valid" && status.isValid) ||
-        (statusFilter === "expired" && !status.isValid);
-      return matchesSearch && matchesFilter;
-    });
-  }, [tags, searchQuery, statusFilter]);
-
-  const promptDelete = async (e: React.MouseEvent, tagId: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!confirm("Remove this lock from active ledger?")) return;
-    setIsDeleting(tagId);
-    try {
-      const result = await deletePegTagAction(tagId);
-      if (result.success) {
-        setTags((prev) => prev.filter((t) => t.id !== tagId));
-        toast.success("Liability removed from ledger");
-      } else toast.error("Could not modify ledger");
-    } catch (err) {
-      toast.error("System error");
-    } finally {
-      setIsDeleting(null);
-    }
-  };
-
-  const handleCardClick = (tagId: string) => router.push(`/verify/${tagId}`);
-  const isEmpty = tags.length === 0;
-
-  const getIntegrityUI = () => {
-    if (merchantData.integrity_status === "GOOD")
-      return {
-        color: "text-emerald-700 bg-emerald-50 border-emerald-200",
-        icon: ShieldCheck,
-        text: "Good Standing",
-      };
-    if (merchantData.integrity_status === "WARNING")
-      return {
-        color: "text-amber-700 bg-amber-50 border-amber-200",
-        icon: AlertTriangle,
-        text: "Warning: High Disputes",
-      };
-    return {
-      color: "text-red-700 bg-red-50 border-red-200",
-      icon: OctagonX,
-      text: "RESTRICTED (Forced Paystack)",
-    };
-  };
-  const integrityUI = getIntegrityUI();
-
-  return (
-    <>
-      <UpgradeModal
-        isOpen={showUpgrade}
-        onClose={() => setShowUpgrade(false)}
-        userEmail={userEmail}
-      />
-
-      <SettingsDialog
-        isOpen={showSettings}
-        onClose={() => setShowSettings(false)}
-        currentSettings={{
-          brand_color: merchantData.brand_color || "#ea580c",
-          logo_url: merchantData.logo_url || null,
-        }}
-      />
-
-      <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
-        {/* Header & Primary Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
-                Intelligence Hub
-              </h1>
-              <span className="bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-slate-200">
-                {currentTier.name} Plan
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
-              <Activity className="w-3 h-3 text-orange-500" /> Infrastructure
-              Live
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Overage Warning */}
-            {hasOverage && (
-              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-red-50 border border-red-100 rounded-full animate-pulse">
-                <Receipt className="h-3 w-3 text-red-600" />
-                <span className="text-[10px] font-bold text-red-700 uppercase tracking-wide">
-                  Overage Bill: {formatNaira(merchantData.overage_bill)}
-                </span>
-              </div>
-            )}
-
-            {/* Usage Status Bar */}
-            <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-4 py-2 rounded-full">
-              <Lock className="h-4 w-4 text-slate-400" />
-              <span
-                className={cn(
-                  "text-xs font-black uppercase tracking-widest",
-                  usageCount >= usageLimit
-                    ? "text-orange-600"
-                    : "text-slate-600",
-                )}
-              >
-                {usageCount} / {currentTier.locks >= 999999 ? "∞" : usageLimit}{" "}
-                {currentTier.lockLabel}
-              </span>
-            </div>
-
-            <Button
-              variant="ghost"
-              onClick={() => setShowSettings(true)}
-              className="rounded-full w-10 h-10 p-0 border border-slate-200 hover:bg-slate-100"
-              title="Settings"
-            >
-              <Settings className="w-5 h-5 text-slate-600" />
-            </Button>
-
-            {isBlocked ? (
-              <Button
-                size="sm"
-                onClick={() => setShowUpgrade(true)}
-                className="bg-slate-900 text-white hover:bg-slate-800 rounded-full text-xs font-bold uppercase tracking-widest shadow-md animate-pulse"
-              >
-                <Zap className="h-3 w-3 mr-1 text-orange-400" /> Upgrade Now
-              </Button>
-            ) : (
-              <Link href="/create">
-                <Button
-                  size="sm"
-                  className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md"
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Create Lock
-                </Button>
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {/* The Intelligence Engines */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-8 opacity-5">
-              <ShieldCheck className="h-32 w-32" />
-            </div>
-            <div className="relative z-10 space-y-3">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                Trust Performance Score
-              </p>
-              <div className="flex items-baseline gap-2">
-                <h2 className="text-5xl font-black tracking-tight">
-                  {merchantData.trust_score}
-                </h2>
-                <span className="text-sm font-bold text-slate-500">/100</span>
-              </div>
-              <div
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-widest",
-                  integrityUI.color,
-                )}
-              >
-                <integrityUI.icon className="w-3 h-3" /> {integrityUI.text}
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
-            <div className="space-y-1 relative z-10">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
-                <TrendingUp className="w-3 h-3 text-orange-500" /> Conversion
-                Intelligence
-              </p>
-              <p className="text-sm font-medium text-slate-600 mt-2 leading-relaxed">
-                Data shows automated Paystack payments convert{" "}
-                <strong className="font-black text-slate-900">
-                  22% higher
-                </strong>{" "}
-                than manual transfers.
-              </p>
-            </div>
-            <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between relative z-10">
-              <div>
-                <p className="text-[10px] uppercase font-bold text-slate-400">
-                  Paystack Sales
-                </p>
-                <p className="text-lg font-black text-emerald-600">
-                  {merchantData.paystack_success_count}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs font-bold rounded-lg border-slate-200"
-              >
-                Setup Gateway
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Ledger Controls */}
-        <div
-          className={cn(
-            "flex flex-col md:flex-row gap-3 transition-opacity",
-            isEmpty && "opacity-50 pointer-events-none",
-          )}
-        >
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input
-              placeholder="Search immutable ledger..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-orange-500 font-medium"
-            />
-          </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
-            {(["all", "valid", "expired"] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setStatusFilter(f)}
-                className={cn(
-                  "px-5 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap",
-                  statusFilter === f
-                    ? "bg-orange-600 text-white border-orange-600 shadow-md"
-                    : "bg-white text-slate-500 border-slate-200",
-                )}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* The Liabilities List */}
-        {isEmpty ? (
-          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col items-center text-center space-y-6">
-            <div className="bg-white p-4 rounded-full shadow-sm">
-              <Calculator className="h-8 w-8 text-slate-400" />
-            </div>
-            <div className="max-w-xs space-y-2">
-              <h3 className="text-lg font-bold text-slate-900">Ledger Empty</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">
-                Secure your first transaction to initiate intelligence tracking.
-              </p>
-            </div>
-            <Link href="/create">
-              <Button className="h-12 px-8 bg-slate-900 text-white hover:bg-black rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg">
-                Create First Lock <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredTags.map((tag) => {
-              const statusObj = getValidityStatus(tag.validUntil);
-              const isProtected = tag.protectionMode === "protected";
-              const isExpired = !statusObj.isValid;
-
-              return (
-                <div
-                  key={tag.id}
-                  onClick={() => handleCardClick(tag.id)}
-                  className="group cursor-pointer block bg-white border border-slate-200 rounded-3xl p-5 hover:border-orange-300 hover:shadow-lg transition-all relative overflow-hidden"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        {isProtected ? (
-                          <ShieldCheck className="h-4 w-4 text-green-500 shrink-0" />
-                        ) : (
-                          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                        )}
-                        <h3
-                          className={cn(
-                            "font-black text-slate-900 uppercase truncate",
-                            !isExpired && "group-hover:text-orange-600",
-                          )}
-                        >
-                          {tag.productName}
-                        </h3>
-                      </div>
-                      <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-slate-400">
-                        <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">
-                          {tag.id.split("-").pop()}
-                        </span>
-                        <span>•</span>
-                        <span>
-                          Input: {tag.pegCurrency === "USD" ? "$" : ""}{" "}
-                          {tag.costInput.toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="hidden md:block text-right border-r border-slate-100 pr-6 mr-2">
-                      <p className="text-[9px] uppercase font-black text-slate-400 tracking-widest">
-                        Locked Rate
-                      </p>
-                      <p className="text-xs font-bold text-slate-600 tabular-nums">
-                        ₦{tag.fxRateSnapshot.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-4 text-right shrink-0">
-                      <div>
-                        <p
-                          className={cn(
-                            "text-lg font-black tabular-nums tracking-tight",
-                            isExpired
-                              ? "text-slate-300 line-through"
-                              : "text-slate-900",
-                          )}
-                        >
-                          {formatNaira(tag.finalPrice)}
-                        </p>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase flex items-center justify-end gap-1">
-                          {isExpired ? "Expired" : "Active Lock"}
-                          {!isExpired && (
-                            <CheckCircle2 className="h-3 w-3 text-green-500" />
-                          )}
-                        </p>
-                      </div>
-                      <button
-                        onClick={(e) => promptDelete(e, tag.id)}
-                        disabled={isDeleting === tag.id}
-                        className="p-3 -mr-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                      >
-                        {isDeleting === tag.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-4 w-4" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </>
   );
 }
 </file>
@@ -10453,6 +10872,143 @@ export function Calculator({
 }
 </file>
 
+<file path="src/components/PegTagCard.tsx">
+import {
+  formatNaira,
+  formatTagDate,
+  getValidityStatus,
+  type PegTagData,
+} from "@/lib/pegtag";
+import { PegTagLogo } from "./PegTagLogo";
+import { CheckCircle2, Clock, ShieldCheck, Tag, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { type SubscriptionTier, PRICING_TIERS } from "@/lib/tiers";
+
+interface PegTagCardProps {
+  tag: PegTagData;
+  className?: string;
+  merchantTier?: SubscriptionTier;
+  customLogo?: string | null;
+  customColor?: string;
+}
+
+export function PegTagCard({
+  tag,
+  className,
+  merchantTier = "free",
+  customLogo,
+  customColor = "#ea580c",
+}: PegTagCardProps) {
+  const { isValid, label, variant, color } = getValidityStatus(tag.validUntil);
+  const branding = PRICING_TIERS[merchantTier].branding;
+  const isProtected = tag.protectionMode === "protected";
+
+  return (
+    <div
+      id="tag-receipt"
+      className={cn(
+        "bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xl w-full max-w-sm mx-auto",
+        className,
+      )}
+    >
+      {/* 1. BRANDING HEADER */}
+      <div
+        className="p-5 text-white flex justify-between items-start transition-colors"
+        style={{ backgroundColor: customColor }}
+      >
+        <div>
+          {/* ✅ FIXED LOGIC: If a custom logo is allowed & present, show it. Otherwise, ALWAYS default to PegTag. */}
+          {branding !== "pegtag" && customLogo ? (
+            <img
+              src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${customLogo}`}
+              alt="Store Logo"
+              className="h-8 w-auto object-contain mb-2"
+            />
+          ) : (
+            <div className="scale-75 origin-top-left opacity-90">
+              <PegTagLogo theme="dark" />
+            </div>
+          )}
+
+          <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
+            <Tag className="h-3 w-3" /> {tag.id.split("-").pop()}
+          </div>
+        </div>
+        <div className="text-right">
+          <p className="text-[9px] font-black uppercase text-white/70 tracking-widest">
+            Locked Rate
+          </p>
+          <p className="text-lg font-bold tabular-nums leading-tight">
+            ₦{tag.fxRateSnapshot.toLocaleString()}
+          </p>
+        </div>
+      </div>
+
+      <div className="p-6 space-y-6">
+        <div>
+          <h3 className="text-2xl font-black text-slate-900 uppercase leading-none break-words">
+            {tag.productName}
+          </h3>
+          <p className="text-xs font-bold text-slate-400 mt-2 uppercase tracking-wide">
+            Input:{" "}
+            {tag.pegCurrency === "USD"
+              ? "$"
+              : tag.pegCurrency === "GBP"
+                ? "£"
+                : "€"}
+            {tag.costInput.toLocaleString()}
+          </p>
+        </div>
+
+        <div className="py-4 border-y border-dashed border-slate-200">
+          <div className="flex justify-between items-baseline">
+            <span className="text-xs font-black uppercase text-slate-400 tracking-widest">
+              Final Price
+            </span>
+            <span className="text-4xl font-black text-orange-600 tracking-tighter">
+              {formatNaira(tag.finalPrice)}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest",
+              color,
+            )}
+          >
+            {isValid ? (
+              <Clock className="h-3 w-3" />
+            ) : (
+              <XCircle className="h-3 w-3" />
+            )}
+            {label}
+          </div>
+
+          {isProtected && (
+            <div className="flex items-center gap-1.5 text-emerald-600">
+              <ShieldCheck className="h-4 w-4" />
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                Auto-Pegged
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="text-center">
+          <p className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">
+            {isValid
+              ? `Valid until ${formatTagDate(tag.validUntil)}`
+              : "Price expired"}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+</file>
+
 <file path="src/app/api/marketing/daily-card/route.tsx">
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
@@ -10806,6 +11362,468 @@ function Logo({ dark }: { dark: boolean }) {
         Peg<span style={{ color: "#ea580c" }}>Tag</span>
       </div>
     </div>
+  );
+}
+</file>
+
+<file path="src/app/dashboard/client.tsx">
+"use client";
+
+import { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import {
+  ShieldCheck,
+  AlertTriangle,
+  TrendingUp,
+  Zap,
+  Search,
+  Trash2,
+  Loader2,
+  Plus,
+  Lock,
+  Activity,
+  OctagonX,
+  CheckCircle2,
+  Settings,
+  Receipt,
+  Calculator,
+  ArrowRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  type PegTagData,
+  formatNaira,
+  getValidityStatus,
+  type IntegrityStatus,
+} from "@/lib/pegtag";
+import { cn } from "@/lib/utils";
+import { deletePegTagAction } from "@/app/actions/tags";
+import { toast } from "sonner";
+import { SettingsDialog } from "@/components/SettingsDialog";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+
+const UpgradeModal = dynamic(
+  () => import("@/components/UpgradeModal").then((mod) => mod.UpgradeModal),
+  { ssr: false },
+);
+
+interface DashboardClientProps {
+  tags: PegTagData[];
+  merchantData: {
+    integrity_status: IntegrityStatus;
+    trust_score: number;
+    subscription_tier: SubscriptionTier;
+    monthly_locks_used: number;
+    overage_bill: number;
+    lock_credits: number;
+    manual_proofs_count: number;
+    manual_disputes_count: number;
+    paystack_success_count: number;
+    brand_color?: string;
+    logo_url?: string;
+  };
+  userEmail: string;
+}
+
+export default function DashboardClient({
+  tags: initialTags,
+  merchantData,
+  userEmail,
+}: DashboardClientProps) {
+  const router = useRouter();
+  const [tags, setTags] = useState(initialTags || []);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "valid" | "expired">(
+    "all",
+  );
+
+  const [liveRate, setLiveRate] = useState<number>(0);
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Resolve SaaS Limits
+  const currentTier = PRICING_TIERS[merchantData.subscription_tier || "free"];
+  const usageCount = merchantData.monthly_locks_used || 0;
+  const usageLimit = currentTier.locks;
+  const hasOverage = merchantData.overage_bill > 0;
+
+  const isBlocked =
+    merchantData.subscription_tier === "free" && usageCount >= usageLimit;
+
+  useEffect(() => {
+    const fetchLiveRate = async () => {
+      try {
+        const res = await fetch("/api/oracle?currency=USD");
+        if (res.ok) {
+          const data = await res.json();
+          setLiveRate(data.rate);
+        }
+      } catch (e) {
+        console.error("Oracle failed", e);
+      }
+    };
+    fetchLiveRate();
+  }, []);
+
+  const filteredTags = useMemo(() => {
+    return tags.filter((tag) => {
+      const matchesSearch =
+        tag.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        tag.id.toLowerCase().includes(searchQuery.toLowerCase());
+      const status = getValidityStatus(tag.validUntil);
+      const matchesFilter =
+        statusFilter === "all" ||
+        (statusFilter === "valid" && status.isValid) ||
+        (statusFilter === "expired" && !status.isValid);
+      return matchesSearch && matchesFilter;
+    });
+  }, [tags, searchQuery, statusFilter]);
+
+  const promptDelete = async (e: React.MouseEvent, tagId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!confirm("Remove this lock from active ledger?")) return;
+    setIsDeleting(tagId);
+    try {
+      const result = await deletePegTagAction(tagId);
+      if (result.success) {
+        setTags((prev) => prev.filter((t) => t.id !== tagId));
+        toast.success("Liability removed from ledger");
+      } else toast.error("Could not modify ledger");
+    } catch (err) {
+      toast.error("System error");
+    } finally {
+      setIsDeleting(null);
+    }
+  };
+
+  const handleCardClick = (tagId: string) => router.push(`/verify/${tagId}`);
+  const isEmpty = tags.length === 0;
+
+  const getIntegrityUI = () => {
+    if (merchantData.integrity_status === "GOOD")
+      return {
+        color: "text-emerald-700 bg-emerald-50 border-emerald-200",
+        icon: ShieldCheck,
+        text: "Good Standing",
+      };
+    if (merchantData.integrity_status === "WARNING")
+      return {
+        color: "text-amber-700 bg-amber-50 border-amber-200",
+        icon: AlertTriangle,
+        text: "Warning: High Disputes",
+      };
+    return {
+      color: "text-red-700 bg-red-50 border-red-200",
+      icon: OctagonX,
+      text: "RESTRICTED (Forced Paystack)",
+    };
+  };
+  const integrityUI = getIntegrityUI();
+
+  return (
+    <>
+      <UpgradeModal
+        isOpen={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        userEmail={userEmail}
+      />
+
+      <SettingsDialog
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+        currentSettings={{
+          brand_color: merchantData.brand_color || "#ea580c",
+          logo_url: merchantData.logo_url || null,
+        }}
+      />
+
+      <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
+        {/* Header & Primary Actions */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+                Intelligence Hub
+              </h1>
+              <span className="bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-slate-200">
+                {currentTier.name} Plan
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
+              <Activity className="w-3 h-3 text-orange-500" /> Infrastructure
+              Live
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {hasOverage && (
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-red-50 border border-red-100 rounded-full animate-pulse">
+                <Receipt className="h-3 w-3 text-red-600" />
+                <span className="text-[10px] font-bold text-red-700 uppercase tracking-wide">
+                  Overage Bill: {formatNaira(merchantData.overage_bill)}
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-4 py-2 rounded-full">
+              <Lock className="h-4 w-4 text-slate-400" />
+              <span
+                className={cn(
+                  "text-xs font-black uppercase tracking-widest",
+                  usageCount >= usageLimit
+                    ? "text-orange-600"
+                    : "text-slate-600",
+                )}
+              >
+                {usageCount} / {currentTier.locks >= 999999 ? "∞" : usageLimit}{" "}
+                {currentTier.lockLabel}
+              </span>
+            </div>
+
+            <Button
+              variant="ghost"
+              onClick={() => setShowSettings(true)}
+              className="rounded-full w-10 h-10 p-0 border border-slate-200 hover:bg-slate-100"
+              title="Settings"
+            >
+              <Settings className="w-5 h-5 text-slate-600" />
+            </Button>
+
+            {isBlocked ? (
+              <Button
+                size="sm"
+                onClick={() => setShowUpgrade(true)}
+                className="bg-slate-900 text-white hover:bg-slate-800 rounded-full text-xs font-bold uppercase tracking-widest shadow-md animate-pulse"
+              >
+                <Zap className="h-3 w-3 mr-1 text-orange-400" /> Upgrade Now
+              </Button>
+            ) : (
+              <Link href="/create">
+                <Button
+                  size="sm"
+                  className="bg-orange-600 text-white hover:bg-orange-700 rounded-full text-xs font-bold uppercase tracking-widest shadow-md"
+                >
+                  <Plus className="h-3 w-3 mr-1" /> Create Lock
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Intelligence Engines */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 p-8 opacity-5">
+              <ShieldCheck className="h-32 w-32" />
+            </div>
+            <div className="relative z-10 space-y-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                Trust Performance Score
+              </p>
+              <div className="flex items-baseline gap-2">
+                <h2 className="text-5xl font-black tracking-tight">
+                  {merchantData.trust_score}
+                </h2>
+                <span className="text-sm font-bold text-slate-500">/100</span>
+              </div>
+              <div
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-widest",
+                  integrityUI.color,
+                )}
+              >
+                <integrityUI.icon className="w-3 h-3" /> {integrityUI.text}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-3xl p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+            <div className="space-y-1 relative z-10">
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
+                <TrendingUp className="w-3 h-3 text-orange-500" /> Conversion
+                Intelligence
+              </p>
+              <p className="text-sm font-medium text-slate-600 mt-2 leading-relaxed">
+                Data shows automated Paystack payments convert{" "}
+                <strong className="font-black text-slate-900">
+                  22% higher
+                </strong>{" "}
+                than manual transfers.
+              </p>
+            </div>
+            <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between relative z-10">
+              <div>
+                <p className="text-[10px] uppercase font-bold text-slate-400">
+                  Paystack Sales
+                </p>
+                <p className="text-lg font-black text-emerald-600">
+                  {merchantData.paystack_success_count}
+                </p>
+              </div>
+
+              {/* ✅ FIX: Button now triggers Settings or Upgrade */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (currentTier.paymentMethod === "manual") {
+                    setShowUpgrade(true);
+                  } else {
+                    setShowSettings(true);
+                  }
+                }}
+                className="text-xs font-bold rounded-lg border-slate-200 hover:border-orange-200 hover:text-orange-600 transition-colors"
+              >
+                Setup Gateway
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Ledger Controls */}
+        <div
+          className={cn(
+            "flex flex-col md:flex-row gap-3 transition-opacity",
+            isEmpty && "opacity-50 pointer-events-none",
+          )}
+        >
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input
+              placeholder="Search immutable ledger..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-orange-500 font-medium"
+            />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
+            {(["all", "valid", "expired"] as const).map((f) => (
+              <button
+                key={f}
+                onClick={() => setStatusFilter(f)}
+                className={cn(
+                  "px-5 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all whitespace-nowrap",
+                  statusFilter === f
+                    ? "bg-orange-600 text-white border-orange-600 shadow-md"
+                    : "bg-white text-slate-500 border-slate-200",
+                )}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Liabilities List */}
+        {isEmpty ? (
+          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col items-center text-center space-y-6">
+            <div className="bg-white p-4 rounded-full shadow-sm">
+              <Calculator className="h-8 w-8 text-slate-400" />
+            </div>
+            <div className="max-w-xs space-y-2">
+              <h3 className="text-lg font-bold text-slate-900">Ledger Empty</h3>
+              <p className="text-sm text-slate-500 leading-relaxed">
+                Secure your first transaction to initiate intelligence tracking.
+              </p>
+            </div>
+            <Link href="/create">
+              <Button className="h-12 px-8 bg-slate-900 text-white hover:bg-black rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg">
+                Create First Lock <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredTags.map((tag) => {
+              const statusObj = getValidityStatus(tag.validUntil);
+              const isProtected = tag.protectionMode === "protected";
+              const isExpired = !statusObj.isValid;
+
+              return (
+                <div
+                  key={tag.id}
+                  onClick={() => handleCardClick(tag.id)}
+                  className="group cursor-pointer block bg-white border border-slate-200 rounded-3xl p-5 hover:border-orange-300 hover:shadow-lg transition-all relative overflow-hidden"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        {isProtected ? (
+                          <ShieldCheck className="h-4 w-4 text-green-500 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+                        )}
+                        <h3
+                          className={cn(
+                            "font-black text-slate-900 uppercase truncate",
+                            !isExpired && "group-hover:text-orange-600",
+                          )}
+                        >
+                          {tag.productName}
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-slate-400">
+                        <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500">
+                          {tag.id.split("-").pop()}
+                        </span>
+                        <span>•</span>
+                        <span>
+                          Input: {tag.pegCurrency === "USD" ? "$" : ""}
+                          {tag.costInput.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="hidden md:block text-right border-r border-slate-100 pr-6 mr-2">
+                      <p className="text-[9px] uppercase font-black text-slate-400 tracking-widest">
+                        Locked Rate
+                      </p>
+                      <p className="text-xs font-bold text-slate-600 tabular-nums">
+                        ₦{tag.fxRateSnapshot.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 text-right shrink-0">
+                      <div>
+                        <p
+                          className={cn(
+                            "text-lg font-black tabular-nums tracking-tight",
+                            isExpired
+                              ? "text-slate-300 line-through"
+                              : "text-slate-900",
+                          )}
+                        >
+                          {formatNaira(tag.finalPrice)}
+                        </p>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase flex items-center justify-end gap-1">
+                          {isExpired ? "Expired" : "Active Lock"}
+                          {!isExpired && (
+                            <CheckCircle2 className="h-3 w-3 text-green-500" />
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        onClick={(e) => promptDelete(e, tag.id)}
+                        disabled={isDeleting === tag.id}
+                        className="p-3 -mr-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                      >
+                        {isDeleting === tag.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 </file>

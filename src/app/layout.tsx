@@ -3,15 +3,10 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
-import { Navbar } from "@/components/landing/Navbar";
+import { SiteHeader } from "@/components/SiteHeader"; // ✅ Use the smart header
 import { cn } from "@/lib/utils";
 
-// ✅ Optimized Font Loading
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
@@ -36,9 +31,9 @@ export default function RootLayout({
           jetbrains.variable,
         )}
       >
-        <Navbar />
+        {/* ✅ Dynamic Header: Switches between Landing/Dashboard automatically */}
+        <SiteHeader />
 
-        {/* ✅ CTO FIX: Added 'pt-16' to reserve space for the fixed h-16 Navbar */}
         <main className="min-h-screen pt-16">{children}</main>
 
         <Toaster position="top-center" richColors />
