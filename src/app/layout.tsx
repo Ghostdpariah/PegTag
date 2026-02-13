@@ -1,6 +1,6 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google"; // ✅ Added JetBrains Mono
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { Navbar } from "@/components/landing/Navbar";
@@ -37,7 +37,10 @@ export default function RootLayout({
         )}
       >
         <Navbar />
-        <main className="min-h-screen">{children}</main>
+
+        {/* ✅ CTO FIX: Added 'pt-16' to reserve space for the fixed h-16 Navbar */}
+        <main className="min-h-screen pt-16">{children}</main>
+
         <Toaster position="top-center" richColors />
       </body>
     </html>
