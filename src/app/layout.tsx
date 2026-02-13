@@ -1,10 +1,21 @@
+// src/app/layout.tsx
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google"; // ✅ Added JetBrains Mono
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
-import Header from "@/components/Header"; // ✅ 1. Import the Smart Header
+import { Navbar } from "@/components/landing/Navbar";
+import { cn } from "@/lib/utils";
 
-const inter = Inter({ subsets: ["latin"] });
+// ✅ Optimized Font Loading
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
 
 export const metadata: Metadata = {
   title: "PegTag | Market-Verified Price Tags",
@@ -17,13 +28,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        {/* ✅ 2. The Header lives here now. It will show on History, Create, and Home. */}
-        <Header />
-
+    <html lang="en" className="scroll-smooth">
+      <body
+        className={cn(
+          "min-h-screen font-sans antialiased",
+          inter.variable,
+          jetbrains.variable,
+        )}
+      >
+        <Navbar />
         <main className="min-h-screen">{children}</main>
-
         <Toaster position="top-center" richColors />
       </body>
     </html>

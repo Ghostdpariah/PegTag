@@ -1,4 +1,3 @@
-// src/app/dashboard/client.tsx
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
@@ -19,10 +18,9 @@ import {
   OctagonX,
   CheckCircle2,
   Settings,
-  BarChart3,
   Receipt,
-  Calculator, // ✅ Added
-  ArrowRight, // ✅ Added
+  Calculator,
+  ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,11 +46,9 @@ interface DashboardClientProps {
   merchantData: {
     integrity_status: IntegrityStatus;
     trust_score: number;
-    // SaaS Fields
     subscription_tier: SubscriptionTier;
     monthly_locks_used: number;
     overage_bill: number;
-    // Legacy / Other
     lock_credits: number;
     manual_proofs_count: number;
     manual_disputes_count: number;
@@ -86,7 +82,6 @@ export default function DashboardClient({
   const usageLimit = currentTier.locks;
   const hasOverage = merchantData.overage_bill > 0;
 
-  // Is user blocked? (Only Free tier gets blocked at limit)
   const isBlocked =
     merchantData.subscription_tier === "free" && usageCount >= usageLimit;
 
@@ -196,7 +191,6 @@ export default function DashboardClient({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {/* Overage Warning */}
             {hasOverage && (
               <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-red-50 border border-red-100 rounded-full animate-pulse">
                 <Receipt className="h-3 w-3 text-red-600" />
@@ -206,7 +200,6 @@ export default function DashboardClient({
               </div>
             )}
 
-            {/* Usage Status Bar */}
             <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-4 py-2 rounded-full">
               <Lock className="h-4 w-4 text-slate-400" />
               <span
@@ -252,7 +245,7 @@ export default function DashboardClient({
           </div>
         </div>
 
-        {/* The Intelligence Engines */}
+        {/* Intelligence Engines */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-8 opacity-5">
@@ -302,10 +295,19 @@ export default function DashboardClient({
                   {merchantData.paystack_success_count}
                 </p>
               </div>
+
+              {/* ✅ FIX: Button now triggers Settings or Upgrade */}
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs font-bold rounded-lg border-slate-200"
+                onClick={() => {
+                  if (currentTier.paymentMethod === "manual") {
+                    setShowUpgrade(true);
+                  } else {
+                    setShowSettings(true);
+                  }
+                }}
+                className="text-xs font-bold rounded-lg border-slate-200 hover:border-orange-200 hover:text-orange-600 transition-colors"
               >
                 Setup Gateway
               </Button>
@@ -347,7 +349,7 @@ export default function DashboardClient({
           </div>
         </div>
 
-        {/* The Liabilities List */}
+        {/* Liabilities List */}
         {isEmpty ? (
           <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col items-center text-center space-y-6">
             <div className="bg-white p-4 rounded-full shadow-sm">
@@ -401,7 +403,7 @@ export default function DashboardClient({
                         </span>
                         <span>•</span>
                         <span>
-                          Input: {tag.pegCurrency === "USD" ? "$" : ""}{" "}
+                          Input: {tag.pegCurrency === "USD" ? "$" : ""}
                           {tag.costInput.toLocaleString()}
                         </span>
                       </div>

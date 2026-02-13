@@ -1,10 +1,9 @@
-// src/app/create/page.tsx
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { Calculator } from "@/components/Calculator";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { type SubscriptionTier } from "@/lib/tiers";
+import CreateClient from "./client"; // ✅ We import the new Client Wrapper
 
 export default async function CreateTagPage() {
   const cookieStore = await cookies();
@@ -38,7 +37,9 @@ export default async function CreateTagPage() {
           Create a secure ledger entry for your product.
         </p>
       </div>
-      <Calculator merchantTier={tier} />
+
+      {/* ✅ FIX: Now interactive because it's wrapped in a Client Component */}
+      <CreateClient tier={tier} userEmail={user.email || ""} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // src/components/PricingTable.tsx
-import { Check, X, ShieldCheck, Database, Zap } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRICING_TIERS } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -47,10 +47,10 @@ export function PricingTable({
     },
     {
       name: "Branding",
-      free: "PegTag Logo",
+      free: "PegTag Branding",
       starter: "Custom Store Logo",
-      growth: "White Label",
-      business: "White Label",
+      growth: "Full White Label", // ✅ Updated Text
+      business: "Full White Label", // ✅ Updated Text
     },
     {
       name: "Analytics",

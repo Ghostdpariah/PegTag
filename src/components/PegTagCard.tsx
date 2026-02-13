@@ -1,4 +1,3 @@
-// src/components/PegTagCard.tsx
 import {
   formatNaira,
   formatTagDate,
@@ -14,7 +13,6 @@ interface PegTagCardProps {
   tag: PegTagData;
   className?: string;
   merchantTier?: SubscriptionTier;
-  // ✅ Added Branding Props
   customLogo?: string | null;
   customColor?: string;
 }
@@ -24,11 +22,10 @@ export function PegTagCard({
   className,
   merchantTier = "free",
   customLogo,
-  customColor = "#ea580c", // Default to PegTag Orange
+  customColor = "#ea580c",
 }: PegTagCardProps) {
   const { isValid, label, variant, color } = getValidityStatus(tag.validUntil);
   const branding = PRICING_TIERS[merchantTier].branding;
-  const isWhiteLabel = branding === "white_label";
   const isProtected = tag.protectionMode === "protected";
 
   return (
@@ -39,26 +36,20 @@ export function PegTagCard({
         className,
       )}
     >
-      {/* 1. BRANDING HEADER (White Label & Custom Logo Logic) */}
+      {/* 1. BRANDING HEADER */}
       <div
         className="p-5 text-white flex justify-between items-start transition-colors"
-        style={{ backgroundColor: customColor }} // ✅ Dynamic Brand Color
+        style={{ backgroundColor: customColor }}
       >
         <div>
-          {/* Logo Logic */}
-          {branding === "white_label" ? (
-            <div className="font-black text-lg tracking-widest uppercase opacity-90">
-              SECURE LEDGER
-            </div>
-          ) : branding === "custom_logo" && customLogo ? (
-            // ✅ Render Custom Logo if available and allowed
+          {/* ✅ FIXED LOGIC: If a custom logo is allowed & present, show it. Otherwise, ALWAYS default to PegTag. */}
+          {branding !== "pegtag" && customLogo ? (
             <img
               src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${customLogo}`}
               alt="Store Logo"
               className="h-8 w-auto object-contain mb-2"
             />
           ) : (
-            // ✅ Default Fallback
             <div className="scale-75 origin-top-left opacity-90">
               <PegTagLogo theme="dark" />
             </div>

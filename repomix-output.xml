@@ -49,9 +49,12 @@ public/
 src/
   app/
     actions/
+      analytics.ts
       integrity.ts
       oracle.ts
+      settings.ts
       tags.ts
+      upgrade.ts
       verify.ts
     api/
       cron/
@@ -96,6 +99,14 @@ src/
     opengraph-image.tsx
     page.tsx
   components/
+    landing/
+      CTASection.tsx
+      FeaturesSection.tsx
+      Footer.tsx
+      HeroSection.tsx
+      HowItWorks.tsx
+      Navbar.tsx
+      PricingSection.tsx
     ui/
       accordion.tsx
       alert-dialog.tsx
@@ -146,13 +157,14 @@ src/
       use-toast.ts
     Calculator.tsx
     DownloadReceiptButton.tsx
-    Header.tsx
     ModeToggle.tsx
     NavLink.tsx
     OracleRateDisplay.tsx
     PegTagCard.tsx
     PegTagLogo.tsx
+    PricingClientWrapper.tsx
     PricingTable.tsx
+    SettingsDialog.tsx
     TrustBadge.tsx
     UpgradeModal.tsx
   hooks/
@@ -168,9 +180,6 @@ src/
     supabase.ts
     tiers.ts
     utils.ts
-  screens/
-    Landing.tsx
-    NotFound.tsx
   test/
     example.test.ts
     setup.ts
@@ -197,6 +206,910 @@ tsconfig.json
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="src/components/landing/CTASection.tsx">
+// src/components/landing/CTASection.tsx
+"use client";
+
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Shield } from "lucide-react";
+
+export function CTASection() {
+  return (
+    <section className="py-24 md:py-32 relative overflow-hidden">
+      <div className="absolute inset-0 bg-dot-pattern opacity-40" />
+      <div className="container mx-auto px-4 md:px-6 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="bg-foreground rounded-[2rem] p-12 md:p-20 text-center relative overflow-hidden"
+        >
+          <div className="absolute top-0 right-0 w-[400px] h-[400px] rounded-full bg-primary/10 blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-[300px] h-[300px] rounded-full bg-primary/5 blur-3xl" />
+
+          <div className="relative z-10 max-w-2xl mx-auto space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-background/10 bg-background/5">
+              <Shield className="w-3 h-3 text-primary" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-background/60">
+                Trusted Infrastructure
+              </span>
+            </div>
+            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-background">
+              Price for Replacement,
+              <br />
+              <span className="text-primary">Not Yesterday</span>
+            </h2>
+            <p className="text-background/50 max-w-lg mx-auto">
+              Join merchants who protect their margins with real-time FX-locked
+              pricing. Start with 5 free locks today.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+              {/* Using secondary variant and custom height to maintain UI scale without type errors */}
+              <Button
+                variant="secondary"
+                size="lg"
+                className="h-14 px-8 rounded-xl font-bold"
+              >
+                Create Your First Tag <ArrowRight className="ml-2 !size-5" />
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/FeaturesSection.tsx">
+"use client";
+import { motion } from "framer-motion";
+import {
+  Activity,
+  Shield,
+  TrendingUp,
+  BarChart3,
+  Zap,
+  FileText,
+} from "lucide-react";
+
+const features = [
+  {
+    icon: Activity,
+    title: "Live Oracle Engine",
+    description:
+      "Real-time FX rates with a secret buffer formula. Your prices always reflect the true cost of replacement.",
+  },
+  {
+    icon: Shield,
+    title: "Anti-Griefing System",
+    description:
+      "Risk scoring, CAPTCHA challenges, and duplicate proof detection. Fraudsters don't stand a chance.",
+  },
+  {
+    icon: TrendingUp,
+    title: "Trust Performance Score",
+    description:
+      "A 0–100 score that tracks your dispute history. Better scores unlock premium features automatically.",
+  },
+  {
+    icon: BarChart3,
+    title: "Intelligence Dashboard",
+    description:
+      "Conversion analytics, Paystack vs manual comparison, and revenue protection metrics in real-time.",
+  },
+  {
+    icon: Zap,
+    title: "Instant Paystack Verification",
+    description:
+      "Webhook-driven payment confirmation. No more waiting for screenshots or manual bank checks.",
+  },
+  {
+    icon: FileText,
+    title: "Immutable Audit Trail",
+    description:
+      "Every scan, lock, payment, and dispute is permanently recorded. Full compliance, zero disputes.",
+  },
+];
+
+export function FeaturesSection() {
+  return (
+    <section id="features" className="py-24 md:py-32">
+      <div className="container mx-auto px-4 md:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-16"
+        >
+          <span className="text-xs font-black uppercase tracking-widest text-primary">
+            The 6-Layer Stack
+          </span>
+          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
+            Enterprise-Grade Infrastructure
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
+            Built for trust, revenue, and legal safety. Every layer is designed
+            to protect your business.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map((feature, i) => (
+            <motion.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.08 }}
+              className="bg-card rounded-3xl p-8 border border-border hover:border-primary/20 hover:shadow-lg transition-all duration-300 group"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                <feature.icon className="w-6 h-6 text-primary group-hover:text-primary-foreground transition-colors" />
+              </div>
+              <h3 className="text-base font-black uppercase tracking-tight text-foreground mb-2">
+                {feature.title}
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {feature.description}
+              </p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/Footer.tsx">
+// src/components/landing/Footer.tsx
+import { PegTagLogo } from "@/components/PegTagLogo";
+import { Separator } from "@/components/ui/separator";
+
+export function Footer() {
+  return (
+    <footer className="bg-black text-white py-16">
+      <div className="container mx-auto px-4 md:px-6">
+        {/* Changed grid-cols-1 to grid-cols-2 for mobile to prevent long vertical stacking */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-8 mb-12">
+          {/* Logo & Disclaimer: Spans full width on mobile, 2 cols on desktop */}
+          <div className="col-span-2 space-y-4">
+            <PegTagLogo theme="dark" size="md" />
+            <p className="text-sm text-white/60 max-w-sm leading-relaxed">
+              The intelligence-driven price infrastructure for Nigerian
+              merchants. Lock prices to live FX rates and protect your margins.
+            </p>
+            <p className="text-[10px] text-white/40 font-medium uppercase tracking-widest mt-6">
+              PegTag verifies payment provider events; it does not verify bank
+              settlement or hold funds.
+            </p>
+          </div>
+
+          {/* Product Links: Now stands side-by-side with Company on mobile */}
+          <div className="space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-widest text-white">
+              Product
+            </h4>
+            <div className="flex flex-col space-y-2.5">
+              {["Features", "Pricing", "How It Works", "Dashboard"].map(
+                (link) => (
+                  <a
+                    key={link}
+                    href={`#${link.toLowerCase().replace(/\s+/g, "-")}`}
+                    className="text-sm text-white/70 hover:text-white transition-colors"
+                  >
+                    {link}
+                  </a>
+                ),
+              )}
+            </div>
+          </div>
+
+          {/* Company Links */}
+          <div className="space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-widest text-white">
+              Company
+            </h4>
+            <div className="flex flex-col space-y-2.5">
+              {["About", "Blog", "Support", "Contact Sales"].map((link) => (
+                <a
+                  key={link}
+                  href="#"
+                  className="text-sm text-white/70 hover:text-white transition-colors"
+                >
+                  {link}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <Separator className="bg-white/10" />
+
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8">
+          <p className="text-xs text-white/40">
+            © {new Date().getFullYear()} PegTag. All rights reserved.
+          </p>
+          <div className="flex items-center gap-8">
+            <a
+              href="#"
+              className="text-xs text-white/40 hover:text-white transition-colors"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href="#"
+              className="text-xs text-white/40 hover:text-white transition-colors"
+            >
+              Terms of Service
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+</file>
+
+<file path="src/components/landing/HeroSection.tsx">
+"use client"; // ✅ CTO FIX: Explicitly marks this as a Client Component to enable Framer Motion
+
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Shield, Tag, Zap, ArrowRight, QrCode } from "lucide-react";
+import Link from "next/link";
+
+export function HeroSection() {
+  return (
+    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-16">
+      {/* Background Decorators */}
+      <div className="absolute inset-0 bg-dot-pattern opacity-60" />
+      <div className="absolute top-20 right-[10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
+      <div className="absolute bottom-20 left-[10%] w-[400px] h-[400px] rounded-full bg-primary/3 blur-3xl" />
+
+      <div className="container mx-auto px-4 md:px-6 relative z-10">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          {/* Animated Badge */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 px-4 py-2 mx-auto"
+          >
+            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">
+              Live Infrastructure
+            </span>
+          </motion.div>
+
+          {/* Animated Headline */}
+          <motion.h1
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter leading-[0.9] text-foreground"
+          >
+            The Inflation-Proof
+            <br />
+            <span className="text-gradient-brand">Price Tag</span>
+          </motion.h1>
+
+          {/* Animated Subtitle */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
+          >
+            Lock your prices to live FX rates. Generate QR-verified price tags
+            that protect both you and your buyers from currency volatility.
+          </motion.p>
+
+          {/* Animated CTA Actions */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-4"
+          >
+            <Link href="/auth" className="w-full sm:w-auto">
+              <Button
+                variant="default" // ✅ Mapped to existing type
+                className="w-full h-14 px-10 text-lg rounded-2xl font-bold bg-orange-600 hover:bg-orange-700 text-white animate-pulse-glow"
+              >
+                Start Free <ArrowRight className="ml-2 !size-5" />
+              </Button>
+            </Link>
+
+            <Link href="#how-it-works" className="w-full sm:w-auto">
+              <Button
+                variant="outline" // ✅ Mapped to existing type
+                className="w-full h-14 px-10 text-lg rounded-2xl font-bold border-2"
+              >
+                See How It Works
+              </Button>
+            </Link>
+          </motion.div>
+
+          {/* Trust signals */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.5 }}
+            className="flex items-center justify-center gap-6 pt-4"
+          >
+            {[
+              { icon: Shield, text: "Anti-Griefing Protection" },
+              { icon: Zap, text: "Instant Paystack Verification" },
+              { icon: Tag, text: "Immutable Price Locks" },
+            ].map(({ icon: Icon, text }) => (
+              <div
+                key={text}
+                className="flex items-center gap-1.5 text-muted-foreground"
+              >
+                <Icon className="w-3.5 h-3.5 text-primary" />
+                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">
+                  {text}
+                </span>
+              </div>
+            ))}
+          </motion.div>
+        </div>
+
+        {/* Floating card preview (The Centerpiece Animation) */}
+        <motion.div
+          initial={{ opacity: 0, y: 60 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.6 }}
+          className="mt-16 max-w-sm mx-auto"
+        >
+          {/* Added 'animate-float' custom class for continuous movement */}
+          <div className="bg-card rounded-3xl overflow-hidden border border-border shadow-2xl shadow-primary/10 animate-float">
+            {/* Card header */}
+            <div className="bg-primary p-5 flex justify-between items-start">
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 text-primary-foreground/70">
+                  <Tag className="w-3 h-3" />
+                  <span className="text-[9px] font-black uppercase tracking-widest">
+                    PegTag
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
+                  A7K9X2
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-[9px] font-black uppercase text-primary-foreground/70 tracking-widest">
+                  Locked Rate
+                </p>
+                <p className="text-lg font-bold tabular-nums leading-tight text-white">
+                  ₦1,620
+                </p>
+              </div>
+            </div>
+
+            {/* Card body */}
+            <div className="p-6 space-y-4 text-left">
+              <div>
+                <h3 className="text-xl font-black text-foreground uppercase leading-none">
+                  iPhone 15 Pro Max
+                </h3>
+                <p className="text-xs font-bold text-muted-foreground mt-1.5 uppercase tracking-wide">
+                  Input: $1,199
+                </p>
+              </div>
+              <div className="py-3 border-y border-dashed border-border flex justify-between items-baseline">
+                <span className="text-xs font-black uppercase text-muted-foreground tracking-widest">
+                  Final Price
+                </span>
+                <span className="text-3xl font-black text-primary tracking-tighter">
+                  ₦2,232,100
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/5 text-[10px] font-black uppercase tracking-widest text-emerald-600">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  18:42 left
+                </div>
+                <div className="flex items-center gap-1.5 text-emerald-600">
+                  <Shield className="h-4 w-4" />
+                  <span className="text-[10px] font-black uppercase tracking-widest">
+                    Auto-Pegged
+                  </span>
+                </div>
+              </div>
+              {/* QR Code Section */}
+              <div className="flex flex-col items-center gap-1.5 pt-2 border-t border-dashed border-border">
+                <QrCode
+                  className="w-14 h-14 text-primary/80"
+                  strokeWidth={1.5}
+                />
+                <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+                  Scan to Verify
+                </span>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/HowItWorks.tsx">
+"use client";
+import { motion } from "framer-motion";
+import { QrCode, Lock, CreditCard, ShieldCheck } from "lucide-react";
+
+const steps = [
+  {
+    icon: QrCode,
+    title: "Create a Tag",
+    description:
+      "Enter your product cost in any currency. Our Oracle engine calculates the real-time Naira price with your margin built in.",
+    step: "01",
+  },
+  {
+    icon: Lock,
+    title: "Lock the Price",
+    description:
+      "The FX rate and final price are locked as an immutable snapshot. A QR-verified price tag is generated instantly.",
+    step: "02",
+  },
+  {
+    icon: CreditCard,
+    title: "Buyer Pays",
+    description:
+      "Share the tag via WhatsApp. Buyers scan, see the verified price, and pay via Paystack or manual transfer.",
+    step: "03",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Auto-Verified",
+    description:
+      "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.",
+    step: "04",
+  },
+];
+
+export function HowItWorks() {
+  return (
+    <section id="how-it-works" className="py-24 md:py-32 bg-secondary/50">
+      <div className="container mx-auto px-4 md:px-6">
+        {/* Optimized Header Animation */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="text-center mb-16"
+        >
+          <span className="text-xs font-black uppercase tracking-widest text-primary">
+            How It Works
+          </span>
+          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
+            Four Steps to Price Certainty
+          </h2>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {steps.map((step, i) => (
+            <motion.div
+              key={step.step}
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{
+                duration: 0.7,
+                delay: i * 0.15, // ✅ Optimized: Slightly longer stagger for visual clarity
+                ease: [0.21, 0.47, 0.32, 0.98], // ✅ Elite: Custom cubic-bezier for "snappy" entrance
+              }}
+              whileHover={{ y: -8, transition: { duration: 0.2 } }} // ✅ Enhanced: Interactive hover
+              className="relative bg-card rounded-3xl p-8 border border-border shadow-sm hover:shadow-xl hover:border-primary/20 transition-all duration-300 group cursor-default"
+            >
+              {/* Animated Step Number */}
+              <span className="text-6xl font-black text-primary/10 absolute top-4 right-6 select-none group-hover:text-primary/30 transition-colors duration-500">
+                {step.step}
+              </span>
+
+              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-500">
+                <step.icon className="w-6 h-6 text-primary" />
+              </div>
+
+              <h3 className="text-lg font-black uppercase tracking-tight text-foreground mb-2">
+                {step.title}
+              </h3>
+
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {step.description}
+              </p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/landing/Navbar.tsx">
+"use client";
+
+import { useState } from "react";
+import Link from "next/link"; // ✅ Optimized for Next.js routing
+import { PegTagLogo } from "@/components/PegTagLogo";
+import { Button } from "@/components/ui/button";
+import { Menu, X } from "lucide-react";
+
+export function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navLinks = [
+    { label: "Features", href: "#features" },
+    { label: "How It Works", href: "#how-it-works" },
+    { label: "Pricing", href: "#pricing" },
+  ];
+
+  return (
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="flex items-center justify-between h-16">
+          <Link href="/">
+            <PegTagLogo size="sm" />
+          </Link>
+
+          {/* Desktop */}
+          <div className="hidden md:flex items-center gap-8">
+            {navLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                className="text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+
+          <div className="hidden md:flex items-center gap-3">
+            {/* ✅ Optimized navigation to Auth portal */}
+            <Link href="/auth">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs font-bold uppercase tracking-widest"
+              >
+                Log In
+              </Button>
+            </Link>
+
+            <Link href="/auth">
+              {/* ✅ Fixed variant to match standard button types while keeping UI scale */}
+              <Button
+                variant="default"
+                size="sm"
+                className="bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+              >
+                Start Free
+              </Button>
+            </Link>
+          </div>
+
+          {/* Mobile toggle */}
+          <button
+            className="md:hidden p-2 rounded-lg hover:bg-secondary"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
+          </button>
+        </div>
+
+        {/* Mobile menu */}
+        {mobileOpen && (
+          <div className="md:hidden pb-6 pt-2 space-y-4 border-t border-border/50 animate-in fade-in slide-in-from-top-4 duration-300">
+            {navLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                className="block text-sm font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground py-2"
+              >
+                {link.label}
+              </a>
+            ))}
+            <div className="flex flex-col gap-2 pt-2">
+              <Link href="/auth" onClick={() => setMobileOpen(false)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start text-xs font-bold uppercase tracking-widest"
+                >
+                  Log In
+                </Button>
+              </Link>
+              <Link href="/auth" onClick={() => setMobileOpen(false)}>
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="w-full bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+                >
+                  Start Free
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+}
+</file>
+
+<file path="src/components/landing/PricingSection.tsx">
+"use client";
+
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Check, Zap, Crown, Building2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import Link from "next/link"; // ✅ Optimized for Next.js navigation
+
+const plans = [
+  {
+    name: "Free Trial",
+    price: "₦0",
+    period: "/forever",
+    description: "Testing It Out",
+    cta: "Start Free",
+    // ✅ Realigned variant to match your UI library types
+    ctaVariant: "outline" as const,
+    popular: false,
+    features: [
+      "Unlimited Tags",
+      "5 Lifetime Locks",
+      "10 Minute Lock Duration",
+      "Manual Transfer Only",
+      "PegTag Logo Branding",
+      "No Analytics",
+      "Single User",
+      "Community Support",
+    ],
+    limits: ["Stops working at limit"],
+    icon: Zap,
+  },
+  {
+    name: "Starter",
+    price: "₦5,000",
+    period: "/month",
+    description: "Instagram Vendors",
+    cta: "Get Starter",
+    ctaVariant: "default" as const,
+    popular: true,
+    features: [
+      "Unlimited Tags",
+      "50 Locks / Month",
+      "20 Minute Lock Duration",
+      "Paystack Link Payments",
+      "Custom Store Logo",
+      "View Count Analytics",
+      "Single User",
+      "Email Support",
+    ],
+    limits: ["₦150 per extra lock"],
+    icon: Zap,
+  },
+  {
+    name: "Growth",
+    price: "₦20,000",
+    period: "/month",
+    description: "Importers & Traders",
+    cta: "Go Growth",
+    ctaVariant: "default" as const,
+    popular: false,
+    features: [
+      "Unlimited Tags",
+      "250 Locks / Month",
+      "45 Minute Lock Duration",
+      "Paystack Link Payments",
+      "Logo & Brand Colors",
+      "Volatility Report",
+      "Single User",
+      "Priority Support",
+    ],
+    limits: ["₦100 per extra lock"],
+    icon: Crown,
+  },
+  {
+    name: "Business",
+    price: "Custom",
+    period: "",
+    description: "High Volume Teams",
+    cta: "Join Waitlist",
+    ctaVariant: "outline" as const,
+    popular: false,
+    features: [
+      "Unlimited Tags",
+      "Custom Lock Volume",
+      "60 Minute Lock Duration",
+      "API & Webhook Integration",
+      "White Label (No PegTag)",
+      "Full Data Export",
+      "Multiple Seats",
+      "Dedicated Manager",
+    ],
+    limits: ["Negotiated overage"],
+    icon: Building2,
+  },
+];
+
+export function PricingSection() {
+  return (
+    <section id="pricing" className="py-24 md:py-32 bg-secondary/50">
+      <div className="container mx-auto px-4 md:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="text-center mb-16"
+        >
+          <span className="text-xs font-black uppercase tracking-widest text-primary">
+            Pricing
+          </span>
+          <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
+            Scale With Confidence
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
+            Start free, upgrade when you need more locks and automation.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+          {plans.map((plan, i) => (
+            <motion.div
+              key={plan.name}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className={cn(
+                "relative bg-card rounded-3xl border overflow-hidden flex flex-col transition-all duration-300 hover:shadow-xl",
+                plan.popular
+                  ? "border-primary shadow-lg shadow-primary/10 scale-[1.02]"
+                  : "border-border hover:border-primary/20",
+              )}
+            >
+              {plan.popular && (
+                <div className="bg-primary text-primary-foreground text-center py-1.5 text-[10px] font-black uppercase tracking-widest">
+                  Most Popular
+                </div>
+              )}
+
+              <div className="p-8 flex-1 flex flex-col">
+                {/* Header */}
+                <div className="mb-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center">
+                      <plan.icon className="w-4 h-4 text-primary" />
+                    </div>
+                    <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                      {plan.name}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-black tracking-tighter text-foreground">
+                      {plan.price}
+                    </span>
+                    <span className="text-sm text-muted-foreground font-medium">
+                      {plan.period}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 font-medium">
+                    {plan.description}
+                  </p>
+                </div>
+
+                {/* Features */}
+                <div className="space-y-3 flex-1">
+                  {plan.features.map((feature) => (
+                    <div key={feature} className="flex items-start gap-2.5">
+                      <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                      <span className="text-sm text-foreground/80">
+                        {feature}
+                      </span>
+                    </div>
+                  ))}
+                  {plan.limits.map((limit) => (
+                    <div key={limit} className="flex items-start gap-2.5">
+                      <div className="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
+                      </div>
+                      <span className="text-xs text-muted-foreground italic">
+                        {limit}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* CTA */}
+                <div className="mt-8">
+                  {/* ✅ Link wrapper for pre-fetching and instant auth routing */}
+                  <Link
+                    href={`/auth?tier=${plan.name.toLowerCase().replace(" ", "_")}`}
+                  >
+                    <Button
+                      variant={plan.ctaVariant}
+                      className={cn(
+                        "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all",
+                        plan.popular &&
+                          "bg-orange-600 hover:bg-orange-700 text-white shadow-lg shadow-orange-100",
+                      )}
+                      size="lg"
+                    >
+                      {plan.cta}
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="public/file.svg">
+<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
+</file>
+
+<file path="public/globe.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
+</file>
+
+<file path="public/next.svg">
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
+</file>
+
+<file path="public/window.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
+</file>
+
+<file path="src/app/actions/analytics.ts">
+// src/app/actions/analytics.ts
+"use server";
+
+import { supabaseAdmin } from "@/lib/supabase-admin";
+
+export async function logScanAction(lockId: string, userAgent: string) {
+  try {
+    // 1. Log the Scan Event (Telemetry)
+    await supabaseAdmin.from("lock_events").insert({
+      lock_id: lockId,
+      event_type: "SCAN",
+      metadata: { ua: userAgent },
+    });
+
+    // 2. Increment Merchant Stats (Optional optimization for fast dashboards)
+    // We can do this lazily or via triggers, but a direct insert is safest for now.
+
+    return { success: true };
+  } catch (error) {
+    console.error("Analytics Error:", error);
+    // Fail silently to not break user experience
+    return { success: false };
+  }
+}
+</file>
 
 <file path="src/app/actions/integrity.ts">
 // src/app/actions/integrity.ts
@@ -345,6 +1258,230 @@ export async function approveManualProofAction(
 }
 </file>
 
+<file path="src/app/actions/oracle.ts">
+"use server";
+
+// 🔒 THE BLACK BOX (Server Side Only)
+// This configuration lives on the server and is never sent to the browser.
+// Competitors cannot inspect this to see our buffer logic.
+const ORACLE_CONFIG = {
+  SAFETY_BUFFER: 1.015, // 1.5% Slippage protection
+  // In V2, we can add more secret variables here (e.g. Volatility Index)
+};
+
+/**
+ * The Core Logic.
+ * Shared by the Preview (Calculator) and the Commit (Create Tag).
+ */
+export async function calculateSecurePrice(
+  cost: number,
+  margin: number,
+  rate: number,
+  isProtected: boolean,
+) {
+  let effectiveRate = rate;
+
+  if (isProtected) {
+    // Apply the "Secret Sauce"
+    effectiveRate = rate * ORACLE_CONFIG.SAFETY_BUFFER;
+  }
+
+  // 1. Convert to Naira base
+  const baseCostNaira = cost * effectiveRate;
+
+  // 2. Apply User Margin
+  const withMargin = baseCostNaira * (1 + margin / 100);
+
+  // 3. Rounding Strategy (Nearest 100 for clean pricing)
+  const finalPrice = Math.ceil(withMargin / 100) * 100;
+
+  return {
+    finalPrice,
+    usedRate: effectiveRate,
+  };
+}
+
+/**
+ * 🟢 CLIENT ACTION: Called by Calculator.tsx
+ * allows the frontend to ask "What would the price be?" without knowing the formula.
+ */
+export async function consultOracleAction(
+  cost: number,
+  margin: number,
+  rate: number,
+  uiMode: "protected" | "manual",
+) {
+  try {
+    const { finalPrice } = await calculateSecurePrice(
+      cost,
+      margin,
+      rate,
+      uiMode === "protected",
+    );
+
+    return { success: true, price: finalPrice };
+  } catch (error) {
+    return { success: false, price: 0 };
+  }
+}
+</file>
+
+<file path="src/app/actions/settings.ts">
+// src/app/actions/settings.ts
+"use server";
+
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+
+export async function updateMerchantSettingsAction(formData: FormData) {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, message: "Unauthorized" };
+
+  const brandColor = formData.get("brandColor") as string;
+  const logoFile = formData.get("logo") as File;
+
+  let logoUrl = undefined;
+
+  try {
+    // 1. Handle Logo Upload
+    if (logoFile && logoFile.size > 0) {
+      if (logoFile.size > 2 * 1024 * 1024)
+        throw new Error("Logo must be under 2MB");
+
+      const fileName = `${user.id}-${Date.now()}.png`;
+      const { data, error } = await supabaseAdmin.storage
+        .from("logos")
+        .upload(fileName, logoFile, { contentType: "image/png", upsert: true });
+
+      if (error) throw error;
+      logoUrl = data.path; // Store relative path
+    }
+
+    // 2. Update Merchant Profile
+    const updateData: any = { brand_color: brandColor };
+    if (logoUrl) updateData.logo_url = logoUrl;
+
+    const { error: dbError } = await supabaseAdmin
+      .from("merchants")
+      .update(updateData)
+      .eq("id", user.id);
+
+    if (dbError) throw dbError;
+
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (error: any) {
+    console.error("Settings Error:", error);
+    return { success: false, message: error.message || "Update failed" };
+  }
+}
+</file>
+
+<file path="src/app/actions/upgrade.ts">
+// src/app/actions/upgrade.ts
+"use server";
+
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+
+/**
+ * 💳 UPGRADE SUBSCRIPTION ACTION
+ * Verifies Paystack transaction and upgrades the user's Tier.
+ */
+export async function verifySubscriptionUpgradeAction(
+  reference: string,
+  targetTier: SubscriptionTier,
+) {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, message: "User not logged in" };
+
+  // 1. Validate Tier Config
+  const tierConfig = PRICING_TIERS[targetTier];
+  if (!tierConfig || tierConfig.price <= 0) {
+    return { success: false, message: "Invalid tier selection" };
+  }
+
+  try {
+    // 2. Verify with Paystack Server
+    const verifyRes = await fetch(
+      `https://api.paystack.co/transaction/verify/${reference}`,
+      {
+        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+        cache: "no-store",
+      },
+    );
+
+    const verifyData = await verifyRes.json();
+
+    if (!verifyData.status || verifyData.data.status !== "success") {
+      return { success: false, message: "Payment verification failed" };
+    }
+
+    // 3. Verify Amount Paid Matches Tier Price
+    // Paystack returns amount in Kobo (Naira * 100)
+    const paidAmount = verifyData.data.amount / 100;
+    if (paidAmount < tierConfig.price) {
+      return {
+        success: false,
+        message: `Insufficient payment. Expected ₦${tierConfig.price}, received ₦${paidAmount}`,
+      };
+    }
+
+    // 4. Update Merchant Subscription in Ledger
+    const { error } = await supabaseAdmin
+      .from("merchants")
+      .update({
+        subscription_tier: targetTier,
+        billing_cycle_reset: new Date(
+          Date.now() + 30 * 24 * 60 * 60 * 1000,
+        ).toISOString(), // +30 Days
+        monthly_locks_used: 0, // Reset usage for new tier
+        overage_bill: 0,
+      })
+      .eq("id", user.id);
+
+    if (error) {
+      console.error("Upgrade Ledger Error:", error);
+      return {
+        success: false,
+        message:
+          "Payment successful, but ledger update failed. Contact Support.",
+      };
+    }
+
+    revalidatePath("/dashboard");
+    revalidatePath("/create");
+    return { success: true };
+  } catch (error) {
+    console.error("Upgrade Exception:", error);
+    return { success: false, message: "System error during verification" };
+  }
+}
+</file>
+
 <file path="src/app/actions/verify.ts">
 // src/app/actions/verify.ts
 "use server";
@@ -489,6 +1626,60 @@ export async function GET(req: Request) {
 }
 </file>
 
+<file path="src/app/api/cron/update-rates/route.ts">
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { scrapeBinanceAndOfficial } from "@/lib/pricing";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  const authHeader = req.headers.get("authorization");
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const targetCurrency = searchParams.get("currency");
+  const currencies = targetCurrency
+    ? [targetCurrency]
+    : ["USD", "GBP", "EUR", "CNY"];
+
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  );
+
+  // ✅ FIX: Explicitly typing the array so TypeScript knows what it holds
+  const results: { currency: string; status: string }[] = [];
+
+  await Promise.all(
+    currencies.map(async (currency) => {
+      try {
+        const data = await scrapeBinanceAndOfficial(currency);
+
+        const { error } = await supabase.from("exchange_rates").upsert({
+          currency: currency,
+          rate: data.rate,
+          buffer_bps: data.bufferBps,
+          status: data.status,
+          source: data.source,
+          updated_at: new Date().toISOString(),
+        });
+
+        if (error) throw error;
+        results.push({ currency, status: "updated" });
+      } catch (e) {
+        console.error(`Failed to update ${currency}`, e);
+        results.push({ currency, status: "failed" });
+      }
+    }),
+  );
+
+  return NextResponse.json({ success: true, results });
+}
+</file>
+
 <file path="src/app/api/webhooks/paystack/route.ts">
 // src/app/api/webhooks/paystack/route.ts
 import { NextResponse } from "next/server";
@@ -573,6 +1764,120 @@ export async function POST(req: Request) {
     console.error("Webhook Guard Error:", error);
     return new NextResponse("Internal Server Error", { status: 500 });
   }
+}
+</file>
+
+<file path="src/app/auth/auth-code-error/page.tsx">
+"use client";
+
+import Link from "next/link";
+import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+
+// CTO NOTE: Suspense is required because we read searchParams in a Client Component
+export default function AuthErrorPage() {
+  return (
+    <Suspense fallback={<div className="h-screen bg-slate-50" />}>
+      <ErrorContent />
+    </Suspense>
+  );
+}
+
+function ErrorContent() {
+  const searchParams = useSearchParams();
+  const errorMsg = searchParams.get("error_description");
+  const errorCode = searchParams.get("error_code");
+
+  // User-friendly translation of technical errors
+  const isExpired =
+    errorCode === "otp_expired" || errorMsg?.includes("expired");
+
+  const title = isExpired ? "Link Expired" : "Login Failed";
+  const description = isExpired
+    ? "For security, login links are only valid for a short time."
+    : errorMsg || "We couldn't verify your secure session.";
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white border border-slate-200 shadow-xl shadow-slate-200/50 rounded-3xl p-8 text-center space-y-6 animate-in zoom-in-95 duration-300">
+        {/* Icon */}
+        <div className="mx-auto h-16 w-16 bg-red-50 rounded-full flex items-center justify-center mb-2">
+          {isExpired ? (
+            <RefreshCw className="h-8 w-8 text-red-500" />
+          ) : (
+            <AlertCircle className="h-8 w-8 text-red-500" />
+          )}
+        </div>
+
+        {/* Text */}
+        <div className="space-y-2">
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            {title}
+          </h1>
+          <p className="text-sm text-slate-500 font-medium leading-relaxed">
+            {description}
+          </p>
+        </div>
+
+        {/* Action */}
+        <div className="pt-2">
+          <Link href="/auth">
+            <Button className="w-full h-12 bg-slate-900 hover:bg-black text-white rounded-xl font-bold uppercase tracking-widest text-xs">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Send New Link
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/auth/signout/route.ts">
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+
+export async function POST(request: Request) {
+  const { origin } = new URL(request.url);
+  const cookieStore = await cookies();
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options),
+          );
+        },
+      },
+    },
+  );
+
+  // 1. PERFORMANCE: Don't check session. Just destroy it.
+  // We wrap in try/catch because we NEVER want a failed network call
+  // to prevent the user from being redirected.
+  try {
+    await supabase.auth.signOut();
+  } catch (error) {
+    // Log it for us, but don't show the user.
+    console.error("LOGOUT_ERROR", error);
+  }
+
+  // 2. CLEANUP: Clear cache to force UI update from "Merchant" -> "Guest"
+  revalidatePath("/", "layout");
+
+  // 3. UX: Always redirect home, even if the API failed.
+  // The user wanted to leave; let them leave.
+  return NextResponse.redirect(origin, { status: 302 });
 }
 </file>
 
@@ -778,520 +2083,6 @@ export default async function DisputesPage() {
 }
 </file>
 
-<file path="src/components/PricingTable.tsx">
-// src/components/PricingTable.tsx
-import { Check, X, ShieldCheck, Database, Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PRICING_TIERS } from "@/lib/tiers";
-import { cn } from "@/lib/utils";
-
-export function PricingTable({
-  onSelectTier,
-}: {
-  onSelectTier: (tier: string) => void;
-}) {
-  const features = [
-    {
-      name: "Tag Creation",
-      free: "Unlimited",
-      starter: "Unlimited",
-      growth: "Unlimited",
-      business: "Unlimited",
-    },
-    {
-      name: "Lock Capacity",
-      free: "5 Lifetime Locks",
-      starter: "50 Locks / Month",
-      growth: "250 Locks / Month",
-      business: "Custom Volume",
-    },
-    {
-      name: "Overage Fee",
-      free: "Stops Working",
-      starter: "₦150 per extra",
-      growth: "₦100 per extra",
-      business: "Negotiated",
-    },
-    {
-      name: "Lock Duration",
-      free: "10 Minutes",
-      starter: "20 Minutes",
-      growth: "45 Minutes",
-      business: "60 Minutes",
-    },
-    {
-      name: "Payment Method",
-      free: "Manual Transfer",
-      starter: "Paystack Link",
-      growth: "Paystack Link",
-      business: "API & Webhook",
-    },
-    {
-      name: "Branding",
-      free: "PegTag Logo",
-      starter: "Custom Store Logo",
-      growth: "White Label",
-      business: "White Label",
-    },
-    {
-      name: "Analytics",
-      free: "None",
-      starter: "View Counts",
-      growth: "Volatility Report",
-      business: "Full Data Export",
-    },
-    {
-      name: "Team Access",
-      free: "Single User",
-      starter: "Single User",
-      growth: "Single User",
-      business: "Multiple Seats",
-    },
-    {
-      name: "Support",
-      free: "Community",
-      starter: "Email Support",
-      growth: "Priority Support",
-      business: "Dedicated Manager",
-    },
-  ];
-
-  return (
-    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-      <table className="w-full text-left border-collapse min-w-[800px]">
-        <thead>
-          <tr className="bg-slate-50 border-b border-slate-200">
-            <th className="p-6 font-black text-slate-900 w-1/5">Features</th>
-            {Object.entries(PRICING_TIERS).map(([key, tier]) => (
-              <th
-                key={key}
-                className={cn(
-                  "p-6 w-1/5 border-l border-slate-200",
-                  key === "starter" && "bg-orange-50/50",
-                )}
-              >
-                <h3
-                  className={cn(
-                    "text-xl font-black",
-                    key === "growth" ? "text-orange-600" : "text-slate-900",
-                  )}
-                >
-                  {tier.name}
-                </h3>
-                <p className="text-2xl font-black mt-2 tabular-nums">
-                  {tier.price === 0
-                    ? "₦0"
-                    : tier.price === -1
-                      ? "Custom"
-                      : `₦${tier.price.toLocaleString()}`}
-                  {tier.price > 0 && (
-                    <span className="text-xs text-slate-500 font-medium">
-                      /mo
-                    </span>
-                  )}
-                </p>
-                <Button
-                  onClick={() => onSelectTier(key)}
-                  variant={key === "growth" ? "default" : "outline"}
-                  className={cn(
-                    "w-full mt-4 font-bold rounded-xl",
-                    key === "growth" &&
-                      "bg-orange-600 hover:bg-orange-700 text-white",
-                  )}
-                >
-                  {key === "free"
-                    ? "Current Plan"
-                    : key === "business"
-                      ? "Contact Sales"
-                      : `Get ${tier.name}`}
-                </Button>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {features.map((feature, i) => (
-            <tr
-              key={i}
-              className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors"
-            >
-              <td className="p-4 text-sm font-bold text-slate-700">
-                {feature.name}
-              </td>
-              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
-                {feature.free}
-              </td>
-              <td className="p-4 text-sm font-medium text-slate-600 border-l border-orange-100 bg-orange-50/10">
-                {feature.starter}
-              </td>
-              <td className="p-4 text-sm font-bold text-slate-900 border-l border-slate-100">
-                {feature.growth}
-              </td>
-              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
-                {feature.business}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-</file>
-
-<file path="src/lib/tiers.ts">
-// src/lib/tiers.ts
-
-export type SubscriptionTier = "free" | "starter" | "growth" | "business";
-
-export const PRICING_TIERS = {
-  free: {
-    key: "free",
-    name: "Free Trial",
-    price: 0,
-    locks: 5,
-    lockLabel: "Lifetime Locks",
-    overageFee: 0,
-    durationMax: 10,
-    paymentMethod: "manual", // Forced Manual
-    branding: "pegtag",
-    analytics: false,
-    support: "Community",
-  },
-  starter: {
-    key: "starter",
-    name: "Starter",
-    price: 5000,
-    locks: 50,
-    lockLabel: "Locks / Month",
-    overageFee: 150,
-    durationMax: 20,
-    paymentMethod: "paystack", // Unlock Paystack
-    branding: "custom_logo",
-    analytics: "views",
-    support: "Email Support",
-  },
-  growth: {
-    key: "growth",
-    name: "Growth",
-    price: 20000,
-    locks: 250,
-    lockLabel: "Locks / Month",
-    overageFee: 100,
-    durationMax: 45,
-    paymentMethod: "paystack",
-    branding: "white_label", // Remove PegTag Logo
-    analytics: "volatility",
-    support: "Priority Support",
-  },
-  business: {
-    key: "business",
-    name: "Business",
-    price: -1, // Contact Sales
-    locks: 999999,
-    lockLabel: "Custom Volume",
-    overageFee: 0, // Negotiated
-    durationMax: 60,
-    paymentMethod: "api",
-    branding: "white_label",
-    analytics: "full_export",
-    support: "Dedicated Manager",
-  },
-};
-</file>
-
-<file path="public/file.svg">
-<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
-</file>
-
-<file path="public/globe.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
-</file>
-
-<file path="public/next.svg">
-<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
-</file>
-
-<file path="public/window.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
-</file>
-
-<file path="src/app/actions/oracle.ts">
-"use server";
-
-// 🔒 THE BLACK BOX (Server Side Only)
-// This configuration lives on the server and is never sent to the browser.
-// Competitors cannot inspect this to see our buffer logic.
-const ORACLE_CONFIG = {
-  SAFETY_BUFFER: 1.015, // 1.5% Slippage protection
-  // In V2, we can add more secret variables here (e.g. Volatility Index)
-};
-
-/**
- * The Core Logic.
- * Shared by the Preview (Calculator) and the Commit (Create Tag).
- */
-export async function calculateSecurePrice(
-  cost: number,
-  margin: number,
-  rate: number,
-  isProtected: boolean,
-) {
-  let effectiveRate = rate;
-
-  if (isProtected) {
-    // Apply the "Secret Sauce"
-    effectiveRate = rate * ORACLE_CONFIG.SAFETY_BUFFER;
-  }
-
-  // 1. Convert to Naira base
-  const baseCostNaira = cost * effectiveRate;
-
-  // 2. Apply User Margin
-  const withMargin = baseCostNaira * (1 + margin / 100);
-
-  // 3. Rounding Strategy (Nearest 100 for clean pricing)
-  const finalPrice = Math.ceil(withMargin / 100) * 100;
-
-  return {
-    finalPrice,
-    usedRate: effectiveRate,
-  };
-}
-
-/**
- * 🟢 CLIENT ACTION: Called by Calculator.tsx
- * allows the frontend to ask "What would the price be?" without knowing the formula.
- */
-export async function consultOracleAction(
-  cost: number,
-  margin: number,
-  rate: number,
-  uiMode: "protected" | "manual",
-) {
-  try {
-    const { finalPrice } = await calculateSecurePrice(
-      cost,
-      margin,
-      rate,
-      uiMode === "protected",
-    );
-
-    return { success: true, price: finalPrice };
-  } catch (error) {
-    return { success: false, price: 0 };
-  }
-}
-</file>
-
-<file path="src/app/api/cron/update-rates/route.ts">
-import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { scrapeBinanceAndOfficial } from "@/lib/pricing";
-
-export const dynamic = "force-dynamic";
-
-export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
-
-  const { searchParams } = new URL(req.url);
-  const targetCurrency = searchParams.get("currency");
-  const currencies = targetCurrency
-    ? [targetCurrency]
-    : ["USD", "GBP", "EUR", "CNY"];
-
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
-
-  // ✅ FIX: Explicitly typing the array so TypeScript knows what it holds
-  const results: { currency: string; status: string }[] = [];
-
-  await Promise.all(
-    currencies.map(async (currency) => {
-      try {
-        const data = await scrapeBinanceAndOfficial(currency);
-
-        const { error } = await supabase.from("exchange_rates").upsert({
-          currency: currency,
-          rate: data.rate,
-          buffer_bps: data.bufferBps,
-          status: data.status,
-          source: data.source,
-          updated_at: new Date().toISOString(),
-        });
-
-        if (error) throw error;
-        results.push({ currency, status: "updated" });
-      } catch (e) {
-        console.error(`Failed to update ${currency}`, e);
-        results.push({ currency, status: "failed" });
-      }
-    }),
-  );
-
-  return NextResponse.json({ success: true, results });
-}
-</file>
-
-<file path="src/app/auth/auth-code-error/page.tsx">
-"use client";
-
-import Link from "next/link";
-import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-
-// CTO NOTE: Suspense is required because we read searchParams in a Client Component
-export default function AuthErrorPage() {
-  return (
-    <Suspense fallback={<div className="h-screen bg-slate-50" />}>
-      <ErrorContent />
-    </Suspense>
-  );
-}
-
-function ErrorContent() {
-  const searchParams = useSearchParams();
-  const errorMsg = searchParams.get("error_description");
-  const errorCode = searchParams.get("error_code");
-
-  // User-friendly translation of technical errors
-  const isExpired =
-    errorCode === "otp_expired" || errorMsg?.includes("expired");
-
-  const title = isExpired ? "Link Expired" : "Login Failed";
-  const description = isExpired
-    ? "For security, login links are only valid for a short time."
-    : errorMsg || "We couldn't verify your secure session.";
-
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white border border-slate-200 shadow-xl shadow-slate-200/50 rounded-3xl p-8 text-center space-y-6 animate-in zoom-in-95 duration-300">
-        {/* Icon */}
-        <div className="mx-auto h-16 w-16 bg-red-50 rounded-full flex items-center justify-center mb-2">
-          {isExpired ? (
-            <RefreshCw className="h-8 w-8 text-red-500" />
-          ) : (
-            <AlertCircle className="h-8 w-8 text-red-500" />
-          )}
-        </div>
-
-        {/* Text */}
-        <div className="space-y-2">
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            {title}
-          </h1>
-          <p className="text-sm text-slate-500 font-medium leading-relaxed">
-            {description}
-          </p>
-        </div>
-
-        {/* Action */}
-        <div className="pt-2">
-          <Link href="/auth">
-            <Button className="w-full h-12 bg-slate-900 hover:bg-black text-white rounded-xl font-bold uppercase tracking-widest text-xs">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Send New Link
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-</file>
-
-<file path="src/app/auth/signout/route.ts">
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
-
-export async function POST(request: Request) {
-  const { origin } = new URL(request.url);
-  const cookieStore = await cookies();
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
-          );
-        },
-      },
-    },
-  );
-
-  // 1. PERFORMANCE: Don't check session. Just destroy it.
-  // We wrap in try/catch because we NEVER want a failed network call
-  // to prevent the user from being redirected.
-  try {
-    await supabase.auth.signOut();
-  } catch (error) {
-    // Log it for us, but don't show the user.
-    console.error("LOGOUT_ERROR", error);
-  }
-
-  // 2. CLEANUP: Clear cache to force UI update from "Merchant" -> "Guest"
-  revalidatePath("/", "layout");
-
-  // 3. UX: Always redirect home, even if the API failed.
-  // The user wanted to leave; let them leave.
-  return NextResponse.redirect(origin, { status: 302 });
-}
-</file>
-
-<file path="src/app/verify/[id]/page.tsx">
-// src/app/verify/[id]/page.tsx
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
-import VerifyClient from "./client";
-
-export const dynamic = "force-dynamic";
-
-export default async function VerifyPage({
-  params,
-}: {
-  params: { id: string };
-}) {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll() } },
-  );
-
-  // 1. Fetch Liability (Lock) joined with Asset (Tag) and Merchant
-  const { data: lock, error } = await supabase
-    .from("price_locks")
-    .select(
-      `
-      *,
-      tags ( product_name, peg_currency ),
-      merchants ( business_name, paystack_public_key, integrity_status )
-    `,
-    )
-    .eq("id", params.id)
-    .single();
-
-  if (error || !lock) notFound();
-
-  return <VerifyClient lockData={lock} />;
-}
-</file>
-
 <file path="src/app/icon.tsx">
 import { ImageResponse } from "next/og";
 
@@ -1340,14 +2131,6 @@ export default function Icon() {
       ...size,
     },
   );
-}
-</file>
-
-<file path="src/app/not-found.tsx">
-"use client";
-import NotFound from "@/screens/NotFound";
-export default function NotFoundPage() {
-  return <NotFound />;
 }
 </file>
 
@@ -5150,127 +5933,6 @@ export function DownloadReceiptButton({
 }
 </file>
 
-<file path="src/components/Header.tsx">
-// src/components/Header.tsx
-import Link from "next/link";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { PegTagLogo } from "./PegTagLogo";
-import {
-  LayoutDashboard,
-  LogOut,
-  Plus,
-  ShieldCheck,
-  Crown,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { supabaseAdmin } from "@/lib/supabase-admin";
-
-export default async function Header() {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-      },
-    },
-  );
-
-  const { data } = await supabase.auth.getUser();
-  const user = data?.user;
-
-  let isFree = true;
-  if (user) {
-    const { data: merchant } = await supabaseAdmin
-      .from("merchants")
-      .select("subscription_tier")
-      .eq("id", user.id)
-      .single();
-    if (merchant && merchant.subscription_tier !== "free") isFree = false;
-  }
-
-  return (
-    <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-slate-200">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link
-          href={user ? "/dashboard" : "/"}
-          className="hover:opacity-80 transition-opacity"
-        >
-          <PegTagLogo size="md" />
-        </Link>
-
-        <nav className="flex items-center gap-2 sm:gap-4">
-          {user ? (
-            <>
-              {isFree && (
-                <Link href="/pricing" className="hidden sm:block">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="border-orange-200 text-orange-700 hover:bg-orange-50 font-bold text-xs uppercase tracking-wide"
-                  >
-                    <Crown className="h-3 w-3 mr-1" /> Upgrade
-                  </Button>
-                </Link>
-              )}
-
-              <Link href="/dashboard">
-                <Button
-                  variant="ghost"
-                  className="text-slate-600 hover:text-slate-900 font-bold hidden sm:flex gap-2"
-                >
-                  <LayoutDashboard className="h-4 w-4" /> Dashboard
-                </Button>
-              </Link>
-
-              <Link href="/create">
-                <Button
-                  size="sm"
-                  className="bg-orange-600 hover:bg-orange-700 text-white rounded-full font-bold uppercase text-[10px] tracking-widest shadow-md"
-                >
-                  <Plus className="h-3 w-3 sm:mr-1" />
-                  <span className="hidden sm:inline">New Lock</span>
-                </Button>
-              </Link>
-
-              <div className="flex items-center gap-3 ml-2">
-                <form action="/auth/signout" method="post">
-                  <button
-                    type="submit"
-                    className="p-2 rounded-full bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors border border-slate-100"
-                    title="Sign Out"
-                  >
-                    <LogOut className="h-4 w-4" />
-                  </button>
-                </form>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-100 rounded-full">
-                <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">
-                  Oracle Live
-                </span>
-              </div>
-              <Link href="/auth">
-                <Button className="bg-slate-900 hover:bg-black text-white rounded-xl font-bold uppercase text-xs tracking-wide">
-                  Merchant Login
-                </Button>
-              </Link>
-            </>
-          )}
-        </nav>
-      </div>
-    </header>
-  );
-}
-</file>
-
 <file path="src/components/ModeToggle.tsx">
 import { ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -5569,6 +6231,335 @@ export function PegTagLogo({
 }
 </file>
 
+<file path="src/components/PricingClientWrapper.tsx">
+// src/components/PricingClientWrapper.tsx
+"use client";
+
+import { useRouter } from "next/navigation";
+import { PricingTable } from "@/components/PricingTable";
+
+export function PricingClientWrapper() {
+  const router = useRouter();
+
+  const handleTierSelect = (tier: string) => {
+    // Direct traffic to login/signup to claim the tier
+    router.push(`/auth?intent=tier_select&tier=${tier}`);
+  };
+
+  return <PricingTable onSelectTier={handleTierSelect} />;
+}
+</file>
+
+<file path="src/components/PricingTable.tsx">
+// src/components/PricingTable.tsx
+import { Check, X, ShieldCheck, Database, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PRICING_TIERS } from "@/lib/tiers";
+import { cn } from "@/lib/utils";
+
+export function PricingTable({
+  onSelectTier,
+}: {
+  onSelectTier: (tier: string) => void;
+}) {
+  const features = [
+    {
+      name: "Tag Creation",
+      free: "Unlimited",
+      starter: "Unlimited",
+      growth: "Unlimited",
+      business: "Unlimited",
+    },
+    {
+      name: "Lock Capacity",
+      free: "5 Lifetime Locks",
+      starter: "50 Locks / Month",
+      growth: "250 Locks / Month",
+      business: "Custom Volume",
+    },
+    {
+      name: "Overage Fee",
+      free: "Stops Working",
+      starter: "₦150 per extra",
+      growth: "₦100 per extra",
+      business: "Negotiated",
+    },
+    {
+      name: "Lock Duration",
+      free: "10 Minutes",
+      starter: "20 Minutes",
+      growth: "45 Minutes",
+      business: "60 Minutes",
+    },
+    {
+      name: "Payment Method",
+      free: "Manual Transfer",
+      starter: "Paystack Link",
+      growth: "Paystack Link",
+      business: "API & Webhook",
+    },
+    {
+      name: "Branding",
+      free: "PegTag Logo",
+      starter: "Custom Store Logo",
+      growth: "White Label",
+      business: "White Label",
+    },
+    {
+      name: "Analytics",
+      free: "None",
+      starter: "View Counts",
+      growth: "Volatility Report",
+      business: "Full Data Export",
+    },
+    {
+      name: "Team Access",
+      free: "Single User",
+      starter: "Single User",
+      growth: "Single User",
+      business: "Multiple Seats",
+    },
+    {
+      name: "Support",
+      free: "Community",
+      starter: "Email Support",
+      growth: "Priority Support",
+      business: "Dedicated Manager",
+    },
+  ];
+
+  return (
+    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <table className="w-full text-left border-collapse min-w-[800px]">
+        <thead>
+          <tr className="bg-slate-50 border-b border-slate-200">
+            <th className="p-6 font-black text-slate-900 w-1/5">Features</th>
+            {Object.entries(PRICING_TIERS).map(([key, tier]) => (
+              <th
+                key={key}
+                className={cn(
+                  "p-6 w-1/5 border-l border-slate-200",
+                  key === "starter" && "bg-orange-50/50",
+                )}
+              >
+                <h3
+                  className={cn(
+                    "text-xl font-black",
+                    key === "growth" ? "text-orange-600" : "text-slate-900",
+                  )}
+                >
+                  {tier.name}
+                </h3>
+                <p className="text-2xl font-black mt-2 tabular-nums">
+                  {tier.price === 0
+                    ? "₦0"
+                    : tier.price === -1
+                      ? "Custom"
+                      : `₦${tier.price.toLocaleString()}`}
+                  {tier.price > 0 && (
+                    <span className="text-xs text-slate-500 font-medium">
+                      /mo
+                    </span>
+                  )}
+                </p>
+                <Button
+                  onClick={() => onSelectTier(key)}
+                  variant={key === "growth" ? "default" : "outline"}
+                  className={cn(
+                    "w-full mt-4 font-bold rounded-xl",
+                    key === "growth" &&
+                      "bg-orange-600 hover:bg-orange-700 text-white",
+                  )}
+                >
+                  {key === "free"
+                    ? "Current Plan"
+                    : key === "business"
+                      ? "Contact Sales"
+                      : `Get ${tier.name}`}
+                </Button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {features.map((feature, i) => (
+            <tr
+              key={i}
+              className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors"
+            >
+              <td className="p-4 text-sm font-bold text-slate-700">
+                {feature.name}
+              </td>
+              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
+                {feature.free}
+              </td>
+              <td className="p-4 text-sm font-medium text-slate-600 border-l border-orange-100 bg-orange-50/10">
+                {feature.starter}
+              </td>
+              <td className="p-4 text-sm font-bold text-slate-900 border-l border-slate-100">
+                {feature.growth}
+              </td>
+              <td className="p-4 text-sm font-medium text-slate-600 border-l border-slate-100">
+                {feature.business}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+</file>
+
+<file path="src/components/SettingsDialog.tsx">
+// src/components/SettingsDialog.tsx
+"use client";
+
+import { useState } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Download, Loader2, Save, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { updateMerchantSettingsAction } from "@/app/actions/settings";
+
+interface SettingsDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentSettings: { brand_color: string; logo_url: string | null };
+}
+
+export function SettingsDialog({
+  isOpen,
+  onClose,
+  currentSettings,
+}: SettingsDialogProps) {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSaving(true);
+    const formData = new FormData(e.currentTarget);
+
+    const result = await updateMerchantSettingsAction(formData);
+    if (result.success) {
+      toast.success("Branding Updated");
+      onClose();
+      window.location.reload(); // Refresh to show new logo
+    } else {
+      toast.error(result.message);
+    }
+    setIsSaving(false);
+  };
+
+  const handleExport = () => {
+    // CSV Export Logic (Manifesto Requirement)
+    const headers = ["Date", "Item", "Price", "Status", "Views"];
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      headers.join(",") +
+      "\n" +
+      "2026-02-12,Sample Item,50000,PAID,12"; // Placeholder for demo
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "pegtag_audit_log.csv");
+    document.body.appendChild(link);
+    link.click();
+    toast.success("Audit Log Downloaded");
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md bg-white rounded-3xl border-0 p-8 shadow-2xl">
+        <DialogTitle className="text-2xl font-black text-slate-900 uppercase">
+          Merchant Settings
+        </DialogTitle>
+
+        <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+          {/* Brand Color */}
+          <div className="space-y-2">
+            <Label className="text-xs font-bold uppercase text-slate-500">
+              Brand Color
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                type="color"
+                name="brandColor"
+                defaultValue={currentSettings.brand_color || "#ea580c"}
+                className="w-12 h-12 p-1 rounded-lg cursor-pointer"
+              />
+              <Input
+                type="text"
+                defaultValue={currentSettings.brand_color || "#ea580c"}
+                className="flex-1 font-mono"
+                readOnly
+              />
+            </div>
+          </div>
+
+          {/* Logo Upload */}
+          <div className="space-y-2">
+            <Label className="text-xs font-bold uppercase text-slate-500">
+              Store Logo
+            </Label>
+            <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:bg-slate-50 transition-colors">
+              <Input
+                type="file"
+                name="logo"
+                accept="image/png,image/jpeg"
+                className="hidden"
+                id="logo-upload"
+              />
+              <Label
+                htmlFor="logo-upload"
+                className="cursor-pointer flex flex-col items-center gap-2"
+              >
+                <Upload className="h-6 w-6 text-slate-400" />
+                <span className="text-sm font-bold text-slate-600">
+                  Click to Upload Logo
+                </span>
+                <span className="text-xs text-slate-400">
+                  PNG or JPG, max 2MB
+                </span>
+              </Label>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            disabled={isSaving}
+            className="w-full h-12 bg-slate-900 text-white font-bold rounded-xl"
+          >
+            {isSaving ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <>
+                <Save className="w-4 h-4 mr-2" /> Save Changes
+              </>
+            )}
+          </Button>
+        </form>
+
+        <div className="border-t border-slate-100 pt-6 mt-2">
+          <Label className="text-xs font-bold uppercase text-slate-500 mb-2 block">
+            Data Audit
+          </Label>
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            className="w-full h-12 border-slate-200 font-bold rounded-xl text-slate-600 hover:text-slate-900"
+          >
+            <Download className="w-4 h-4 mr-2" /> Export Audit Logs (CSV)
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+</file>
+
 <file path="src/components/TrustBadge.tsx">
 import { ShieldCheck, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -5604,170 +6595,6 @@ export function TrustBadge({ mode, className }: TrustBadgeProps) {
         </>
       )}
     </div>
-  );
-}
-</file>
-
-<file path="src/components/UpgradeModal.tsx">
-"use client";
-
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Check, Crown, ShieldCheck, Database, PackageOpen } from "lucide-react";
-import { usePaystackPayment } from "react-paystack";
-import { toast } from "sonner";
-import { verifyPaymentAction } from "@/app/actions"; // ✅ Server Verification
-
-interface UpgradeModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  userEmail: string;
-}
-
-export function UpgradeModal({
-  isOpen,
-  onClose,
-  userEmail,
-}: UpgradeModalProps) {
-  const config = {
-    reference: new Date().getTime().toString(),
-    email: userEmail || "customer@pegtag.com.ng",
-    amount: 3000 * 100, // 3000 Naira
-    publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY as string,
-  };
-
-  const initializePayment = usePaystackPayment(config);
-
-  // ✅ SECURE SUCCESS HANDLER
-  const onSuccess = async (reference: any) => {
-    // 1. Show loading state
-    const toastId = toast.loading("Verifying payment...");
-
-    try {
-      // 2. Verify with Server
-      const result = await verifyPaymentAction(reference.reference);
-
-      // 3. Handle Result
-      if (result.success) {
-        toast.dismiss(toastId);
-        toast.success("Payment successful! 50 Tags added. 🚀");
-        // We don't need to close here because we closed it before opening Paystack
-      } else {
-        toast.dismiss(toastId);
-        toast.error("Verification failed: " + result.message);
-      }
-    } catch (err) {
-      toast.dismiss(toastId);
-      toast.error("System error during verification.");
-      console.error(err);
-    }
-  };
-
-  const onClosePayment = () => {
-    toast.info("Payment cancelled.");
-  };
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden border-0 rounded-3xl shadow-2xl">
-        {/* 🎨 HEADER */}
-        <div className="bg-slate-900 p-8 text-center relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-8 opacity-10 transform translate-x-4 -translate-y-4">
-            <PackageOpen className="h-32 w-32 text-orange-500" />
-          </div>
-
-          <div className="relative z-10 flex flex-col items-center">
-            <div className="bg-slate-800 p-3 rounded-full mb-4 ring-4 ring-slate-800/50">
-              <Crown className="h-8 w-8 text-orange-500 fill-orange-500" />
-            </div>
-            <DialogTitle className="text-2xl font-black text-white uppercase tracking-tight">
-              Top Up Inventory
-            </DialogTitle>
-            <p className="text-slate-400 text-sm font-medium mt-2">
-              Increase your capacity instantly.
-            </p>
-          </div>
-        </div>
-
-        {/* 📝 BODY */}
-        <div className="p-8 bg-white space-y-6">
-          <div className="space-y-4">
-            {/* Feature 1 */}
-            <div className="flex items-start gap-4">
-              <div className="bg-orange-100 p-1.5 rounded-full shrink-0 mt-0.5">
-                <Database className="h-4 w-4 text-orange-600" />
-              </div>
-              <div>
-                <h4 className="font-bold text-slate-900 text-sm">
-                  50 Tag Capacity
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Add space for 50 more active price tags to your account.
-                </p>
-              </div>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="flex items-start gap-4">
-              <div className="bg-orange-100 p-1.5 rounded-full shrink-0 mt-0.5">
-                <ShieldCheck className="h-4 w-4 text-orange-600" />
-              </div>
-              <div>
-                <h4 className="font-bold text-slate-900 text-sm">
-                  One-Time Payment
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  No monthly fees. Pay once, use the tags until you delete them.
-                </p>
-              </div>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="flex items-start gap-4">
-              <div className="bg-orange-100 p-1.5 rounded-full shrink-0 mt-0.5">
-                <Check className="h-4 w-4 text-orange-600" />
-              </div>
-              <div>
-                <h4 className="font-bold text-slate-900 text-sm">
-                  Priority Support
-                </h4>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Direct WhatsApp access to our merchant success team.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 💰 BUTTON WITH FIX */}
-          <div className="pt-2">
-            <Button
-              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold h-14 text-lg rounded-xl shadow-lg shadow-orange-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
-              onClick={() => {
-                // 🛑 CRITICAL FIX: Close modal first to prevent Focus Trap
-                onClose();
-
-                // Wait 150ms for modal to vanish, then open Paystack
-                setTimeout(() => {
-                  initializePayment({ onSuccess, onClose: onClosePayment });
-                }, 150);
-              }}
-            >
-              <span className="flex items-center gap-2">
-                Buy 50 Tags for ₦3,000
-              </span>
-            </Button>
-            <p className="text-center text-[10px] text-slate-400 mt-4 font-medium uppercase tracking-wide">
-              Secure Payment via Paystack • No Expiry
-            </p>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 </file>
@@ -6346,6 +7173,67 @@ export const createClient = () => {
 };
 </file>
 
+<file path="src/lib/tiers.ts">
+// src/lib/tiers.ts
+
+export type SubscriptionTier = "free" | "starter" | "growth" | "business";
+
+export const PRICING_TIERS = {
+  free: {
+    key: "free",
+    name: "Free Trial",
+    price: 0,
+    locks: 5,
+    lockLabel: "Lifetime Locks",
+    overageFee: 0,
+    durationMax: 10,
+    paymentMethod: "manual", // Forced Manual
+    branding: "pegtag",
+    analytics: false,
+    support: "Community",
+  },
+  starter: {
+    key: "starter",
+    name: "Starter",
+    price: 5000,
+    locks: 50,
+    lockLabel: "Locks / Month",
+    overageFee: 150,
+    durationMax: 20,
+    paymentMethod: "paystack", // Unlock Paystack
+    branding: "custom_logo",
+    analytics: "views",
+    support: "Email Support",
+  },
+  growth: {
+    key: "growth",
+    name: "Growth",
+    price: 20000,
+    locks: 250,
+    lockLabel: "Locks / Month",
+    overageFee: 100,
+    durationMax: 45,
+    paymentMethod: "paystack",
+    branding: "white_label", // Remove PegTag Logo
+    analytics: "volatility",
+    support: "Priority Support",
+  },
+  business: {
+    key: "business",
+    name: "Business",
+    price: -1, // Contact Sales
+    locks: 999999,
+    lockLabel: "Custom Volume",
+    overageFee: 0, // Negotiated
+    durationMax: 60,
+    paymentMethod: "api",
+    branding: "white_label",
+    analytics: "full_export",
+    support: "Dedicated Manager",
+  },
+};
+</file>
+
 <file path="src/lib/utils.ts">
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -6353,41 +7241,6 @@ import { twMerge } from "tailwind-merge";
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
-</file>
-
-<file path="src/screens/NotFound.tsx">
-"use client";
-
-import { usePathname } from "next/navigation";
-import { useEffect } from "react";
-import Link from "next/link";
-
-const NotFound = () => {
-  const pathname = usePathname();
-
-  useEffect(() => {
-    console.error(
-      "404 Error: User attempted to access non-existent route:",
-      pathname,
-    );
-  }, [pathname]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">
-          Oops! Page not found
-        </p>
-        <Link href="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
-        </Link>
-      </div>
-    </div>
-  );
-};
-
-export default NotFound;
 </file>
 
 <file path="src/test/example.test.ts">
@@ -6613,149 +7466,6 @@ const config = {
 };
 
 export default config;
-</file>
-
-<file path="src/app/actions/tags.ts">
-// src/app/actions/tags.ts
-"use server";
-
-import { supabaseAdmin } from "@/lib/supabase-admin";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { type CurrencyCode, type PegTagData } from "@/lib/pegtag";
-import { revalidatePath } from "next/cache";
-import { calculateSecurePrice } from "./oracle";
-
-type CreateTagResponse =
-  | { success: true; tag: PegTagData }
-  | { success: false; message: string; limitReached?: boolean };
-
-function generateShortId(length = 6) {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let result = "";
-  for (let i = 0; i < length; i++)
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  return result;
-}
-
-/**
- * ⚡ CREATE ACTION (Enforces Manifesto Rule I.2: Atomic Enclosure)
- */
-export async function createPegTagAction(data: {
-  productName: string;
-  costInput: number;
-  margin: number;
-  validityMinutes: number;
-  uiMode: "protected" | "manual";
-  currentRate: number;
-  pegCurrency: CurrencyCode;
-  riskScore: number; // Injected by Layer 3 (UI)
-}): Promise<CreateTagResponse> {
-  try {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { cookies: { getAll: () => cookieStore.getAll() } },
-    );
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) throw new Error("Unauthorized");
-
-    // 1. SECURE CALCULATION (Server-Side verification)
-    const { finalPrice } = await calculateSecurePrice(
-      data.costInput,
-      data.margin,
-      data.currentRate,
-      data.uiMode === "protected",
-    );
-
-    const tagId = `TAG-${generateShortId()}`;
-    const lockId = `LOCK-${generateShortId()}`;
-
-    // 2. CREATE ASSET (Tags are UNLIMITED)
-    const { error: tagError } = await supabaseAdmin.from("tags").insert({
-      id: tagId,
-      merchant_id: user.id,
-      product_name: data.productName,
-      input_cost: data.costInput,
-      margin: data.margin,
-      peg_currency: data.pegCurrency,
-    });
-
-    if (tagError) throw new Error("Asset Creation Failed");
-
-    // 3. CREATE LIABILITY (Atomic Lock & Credit Deduction)
-    const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc(
-      "atomic_create_lock",
-      {
-        p_lock_id: lockId,
-        p_tag_id: tagId,
-        p_merchant_id: user.id,
-        p_final_price: finalPrice,
-        p_fx_rate: data.currentRate,
-        p_risk_score: data.riskScore,
-        p_validity_mins: data.validityMinutes,
-      },
-    );
-
-    if (rpcError) throw new Error("Transaction Enclosure Failed");
-
-    // 4. HANDLE LIMITS
-    if (rpcData.success === false && rpcData.message === "LIMIT_REACHED") {
-      return {
-        success: false,
-        message: "No Lock Credits Remaining.",
-        limitReached: true,
-      };
-    }
-
-    revalidatePath("/dashboard");
-    revalidatePath("/history");
-
-    return {
-      success: true,
-      tag: {
-        id: lockId,
-        tagId: tagId,
-        productName: data.productName,
-        finalPrice,
-        costInput: data.costInput,
-        margin: data.margin,
-        pegCurrency: data.pegCurrency,
-        protectionMode: data.uiMode,
-        validUntil: new Date(
-          Date.now() + data.validityMinutes * 60000,
-        ).toISOString(),
-        createdAt: new Date().toISOString(),
-        riskScoreSnapshot: data.riskScore,
-        fxRateSnapshot: data.currentRate,
-      },
-    };
-  } catch (err) {
-    console.error("Create Tag Action Failed:", err);
-    return { success: false, message: "System Error. Transaction Aborted." };
-  }
-}
-
-export async function deletePegTagAction(lockId: string) {
-  try {
-    // We only delete the Liability (Lock), we never delete the Asset (Tag) to preserve the Data Moat.
-    await supabaseAdmin.from("lock_events").delete().eq("lock_id", lockId);
-    const { error } = await supabaseAdmin
-      .from("price_locks")
-      .delete()
-      .eq("id", lockId);
-    if (error) throw error;
-
-    revalidatePath("/dashboard");
-    return { success: true };
-  } catch (err) {
-    return { success: false, message: "Could not modify ledger." };
-  }
-}
 </file>
 
 <file path="src/app/api/oracle/route.ts">
@@ -7016,64 +7726,20 @@ export default function AuthPage() {
 }
 </file>
 
-<file path="src/app/create/page.tsx">
-// src/app/create/page.tsx
+<file path="src/app/verify/[id]/page.tsx">
+// src/app/verify/[id]/page.tsx
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { Calculator } from "@/components/Calculator";
-import { supabaseAdmin } from "@/lib/supabase-admin";
-import { type SubscriptionTier } from "@/lib/tiers";
-
-export default async function CreateTagPage() {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll() } },
-  );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/auth");
-
-  // Fetch Merchant Tier using Admin (Layer 1)
-  const { data: merchant } = await supabaseAdmin
-    .from("merchants")
-    .select("subscription_tier")
-    .eq("id", user.id)
-    .single();
-
-  const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
-
-  return (
-    <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-500">
-      <div className="mb-6">
-        <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
-          New Price Lock
-        </h1>
-        <p className="text-sm text-slate-500 font-medium">
-          Create a secure ledger entry for your product.
-        </p>
-      </div>
-      <Calculator merchantTier={tier} />
-    </div>
-  );
-}
-</file>
-
-<file path="src/app/dashboard/page.tsx">
-// src/app/dashboard/page.tsx
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import DashboardClient from "./client";
-import { type PegTagData, mapDatabaseToPegTag } from "@/lib/pegtag";
+import { notFound } from "next/navigation";
+import VerifyClient from "./client";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
+export default async function VerifyPage({
+  params,
+}: {
+  params: { id: string };
+}) {
   const cookieStore = await cookies();
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -7081,252 +7747,33 @@ export default async function DashboardPage() {
     { cookies: { getAll: () => cookieStore.getAll() } },
   );
 
-  // 1. Get User
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/auth");
-
-  // 2. FETCH MERCHANT INTELLIGENCE (Layer 1 Ledger)
-  const { data: merchant, error: merchantError } = await supabase
-    .from("merchants")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  if (merchantError && merchantError.code !== "PGRST116") {
-    console.error("Merchant Fetch Error:", merchantError);
-  }
-
-  // 3. FETCH LIABILITIES JOINED WITH ASSETS
-  // Supabase automatically joins based on the foreign key (tag_id)
-  const { data: rawLocks, error: locksError } = await supabase
+  // 1. Fetch Liability (Lock) joined with Asset (Tag) and Merchant
+  const { data: lock, error } = await supabase
     .from("price_locks")
     .select(
       `
       *,
-      tags (
-        product_name,
-        input_cost,
-        margin,
-        peg_currency
-      )
+      tags ( product_name, peg_currency ),
+      merchants ( business_name, paystack_public_key, integrity_status )
     `,
     )
-    .eq("merchant_id", user.id)
-    .order("created_at", { ascending: false });
-
-  if (locksError) console.error("Dashboard Fetch Error:", locksError);
-
-  // 4. Transform Data using our Manifesto-compliant mapper
-  const formattedTags: PegTagData[] = (rawLocks || [])
-    .filter((lock) => lock.tags) // Safety check ensuring asset exists
-    .map((lock) => mapDatabaseToPegTag(lock, lock.tags));
-
-  // 5. Default Merchant Data for new users who haven't generated a lock yet
-  const safeMerchantData = merchant || {
-    id: user.id,
-    integrity_status: "GOOD",
-    trust_score: 100,
-    lock_credits: 5, // Default signup credits
-    manual_proofs_count: 0,
-    manual_disputes_count: 0,
-    paystack_success_count: 0,
-  };
-
-  return (
-    <DashboardClient
-      tags={formattedTags}
-      merchantData={safeMerchantData}
-      userEmail={user.email || ""}
-    />
-  );
-}
-</file>
-
-<file path="src/app/verify/[id]/opengraph-image.tsx">
-// src/app/verify/[id]/opengraph-image.tsx
-import { ImageResponse } from "next/og";
-import { createClient } from "@supabase/supabase-js";
-
-export const runtime = "edge";
-
-export const alt = "Verified Price Tag";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
-
-interface Props {
-  params: { id: string };
-}
-
-export default async function Image(props: Props) {
-  const tagId = props.params.id?.toUpperCase();
-
-  // 1. Use SERVICE_ROLE_KEY to bypass RLS for public bot scraping
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
-
-  // 2. NEW QUERY: Join price_locks with tags to get the product_name
-  const { data: lock } = await supabase
-    .from("price_locks")
-    .select(
-      `
-      final_price,
-      tags ( product_name, peg_currency )
-    `,
-    )
-    .eq("id", tagId)
+    .eq("id", params.id)
     .single();
 
-  if (!lock || !lock.tags) {
-    return new ImageResponse(
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          backgroundColor: "#fff",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 60,
-          fontWeight: "bold",
-          color: "#94a3b8",
-        }}
-      >
-        Ledger Record Not Found
-      </div>,
-      { ...size },
-    );
-  }
+  if (error || !lock) notFound();
 
-  // Format Price
-  const formattedPrice = new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 0,
-  }).format(lock.final_price);
-
-  return new ImageResponse(
-    <div
-      style={{
-        height: "100%",
-        width: "100%",
-        display: "flex",
-        flexDirection: "row",
-        backgroundColor: "#fff",
-      }}
-    >
-      {/* Left Side: Brand Area */}
-      <div
-        style={{
-          width: "35%",
-          height: "100%",
-          backgroundColor: "#ea580c",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "40px",
-        }}
-      >
-        <div
-          style={{
-            fontSize: 40,
-            fontWeight: 900,
-            color: "white",
-            marginBottom: "10px",
-          }}
-        >
-          PEGTAG
-        </div>
-        <div
-          style={{
-            fontSize: 20,
-            color: "rgba(255,255,255,0.8)",
-            textAlign: "center",
-          }}
-        >
-          VERIFIED LEDGER RECORD
-        </div>
-      </div>
-
-      {/* Right Side: Receipt Details */}
-      <div
-        style={{
-          width: "65%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "60px",
-        }}
-      >
-        <div
-          style={{
-            fontSize: 24,
-            color: "#64748b",
-            fontWeight: 700,
-            marginBottom: "20px",
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
-          }}
-        >
-          Item Details
-        </div>
-        <div
-          style={{
-            fontSize: 60,
-            fontWeight: 900,
-            color: "#0f172a",
-            lineHeight: 1.1,
-            marginBottom: "30px",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {lock.tags.product_name}
-        </div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            padding: "30px",
-            backgroundColor: "#f8fafc",
-            borderRadius: "20px",
-            border: "2px solid #e2e8f0",
-          }}
-        >
-          <div style={{ fontSize: 24, color: "#64748b", marginBottom: "10px" }}>
-            Locked Price
-          </div>
-          <div
-            style={{
-              fontSize: 80,
-              fontWeight: 900,
-              color: "#ea580c",
-              letterSpacing: "-0.05em",
-            }}
-          >
-            {formattedPrice}
-          </div>
-        </div>
-      </div>
-    </div>,
-    { ...size },
-  );
+  return <VerifyClient lockData={lock} />;
 }
 </file>
 
 <file path="src/app/globals.css">
+/* ✅ FIX: @import must be at the absolute top */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap");
 @import "tailwindcss";
 
-/* 1. DEFINE THE THEME VARIABLES */
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
@@ -7348,215 +7795,118 @@ export default async function Image(props: Props) {
   --color-popover: hsl(var(--popover));
   --color-popover-foreground: hsl(var(--popover-foreground));
 
-  /* Trust Badge Colors */
-  --color-verified: hsl(var(--verified));
+  /* Custom Infrastructure Tokens */
+  --color-brand: hsl(var(--brand));
+  --color-emerald: hsl(var(--emerald));
   --color-verified-bg: hsl(var(--verified-bg));
   --color-verified-foreground: hsl(var(--verified-foreground));
-
-  --color-manual: hsl(var(--manual));
-  --color-manual-bg: hsl(var(--manual-bg));
-  --color-manual-foreground: hsl(var(--manual-foreground));
-
-  --color-expired: hsl(var(--expired));
-  --color-expired-bg: hsl(var(--expired-bg));
-  --color-expired-foreground: hsl(var(--expired-foreground));
-}
-
-/* 2. SET THE ROOT VALUES */
-:root {
-  --background: 0 0% 100%;
-  --foreground: 222 47% 11%;
-
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-
-  --primary: 21 90% 48%; /* Enterprise Orange */
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 220 14% 96%;
-  --secondary-foreground: 222 47% 11%;
-
-  --muted: 220 14% 96%;
-  --muted-foreground: 215 16% 47%;
-
-  --accent: 220 14% 96%;
-  --accent-foreground: 222 47% 11%;
-
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
-
-  --border: 220 13% 91%;
-  --input: 220 13% 91%;
-  --ring: 21 90% 48%;
-
-  --radius: 0.5rem;
-
-  /* Trust Badge Values */
-  --verified: 152 69% 31%;
-  --verified-bg: 151 81% 96%;
-  --verified-foreground: 152 69% 25%;
-
-  --manual: 38 92% 50%;
-  --manual-bg: 48 96% 95%;
-  --manual-foreground: 32 95% 30%;
-
-  --expired: 0 84% 60%;
-  --expired-bg: 0 86% 97%;
-  --expired-foreground: 0 74% 42%;
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
-  html {
-    font-family: "Inter", system-ui, sans-serif;
-  }
-  body {
-    @apply bg-background text-foreground antialiased;
-  }
-}
-
-@layer components {
-  /* PegTag Card Styles */
-  .pegtag-card {
-    @apply bg-white border-2 border-border rounded-xl shadow-lg overflow-hidden;
-  }
-  .pegtag-card-header {
-    @apply bg-secondary px-6 py-4 border-b border-border;
-  }
-  .pegtag-price {
-    @apply text-4xl md:text-5xl font-extrabold tracking-tight tabular-nums;
-    letter-spacing: -0.02em;
-  }
-  .pegtag-validity {
-    @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold;
-  }
-  .pegtag-validity-urgent {
-    @apply bg-expired-bg text-expired-foreground;
-  }
-
-  /* Trust Badges */
-  .trust-badge {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm;
-  }
-  .trust-badge-verified {
-    @apply bg-verified-bg text-verified-foreground;
-  }
-  .trust-badge-manual {
-    @apply bg-manual-bg text-manual-foreground;
-  }
-  .trust-badge-expired {
-    @apply bg-expired-bg text-expired-foreground;
-  }
-
-  /* Calculator Input Styles */
-  .calc-input {
-    @apply text-2xl font-semibold tabular-nums bg-transparent border-0 focus:ring-0 focus:outline-none w-full;
-    letter-spacing: -0.02em;
-  }
-  .calc-label {
-    @apply text-sm font-medium text-muted-foreground uppercase tracking-wide;
-  }
-
-  /* Mode Toggle */
-  .mode-toggle {
-    @apply inline-flex items-center gap-1 p-1 bg-secondary rounded-lg;
-  }
-  .mode-toggle-item {
-    @apply px-4 py-2 rounded-md text-sm font-medium transition-all;
-  }
-  .mode-toggle-item-active {
-    @apply bg-white text-foreground shadow-sm;
-  }
-  .mode-toggle-item-inactive {
-    @apply text-muted-foreground hover:text-foreground;
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --primary: 21 90% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 20% 95%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 215 20% 95%;
+    --muted-foreground: 215 16% 47%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 21 90% 48%;
+    --radius: 0.75rem;
+    --emerald: 160 84% 39%;
+    --verified-bg: 151 81% 96%;
+    --verified-foreground: 152 69% 25%;
   }
 }
 
 @layer utilities {
-  .container {
-    width: 100% !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-left: 1rem;
-    padding-right: 1rem;
+  /* ✅ FIXED: Added missing continuous animations */
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
   }
 
-  /* Ensure larger screens have appropriate padding */
-  @media (min-width: 640px) {
-    .container {
-      padding-left: 2rem;
-      padding-right: 2rem;
+  @keyframes pulse-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(21, 90, 48, 0.4);
     }
+    50% {
+      box-shadow: 0 0 20px 10px rgba(21, 90, 48, 0.1);
+    }
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 3s infinite;
+  }
+
+  .text-gradient-brand {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(21 90% 48%), hsl(30 95% 55%));
+  }
+
+  .bg-dot-pattern {
+    background-image: radial-gradient(
+      circle,
+      hsl(21 90% 48% / 0.07) 1.5px,
+      transparent 1.5px
+    );
+    background-size: 24px 24px;
   }
 }
 </file>
 
-<file path="src/app/page.tsx">
-import { redirect } from "next/navigation";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import LandingScreen from "@/screens/Landing";
+<file path="src/app/not-found.tsx">
+// src/app/not-found.tsx
+import Link from "next/link";
+import { AlertCircle, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-// Force dynamic because we are checking cookies (Auth)
-export const dynamic = "force-dynamic";
-
-// ✅ NEXT.JS 16 FIX: Define Props correctly
-interface PageProps {
-  searchParams: Promise<{ action?: string }>;
-}
-
-export default async function HomePage(props: PageProps) {
-  // ✅ NEXT.JS 16 FIX: Await the searchParams before using them
-  const searchParams = await props.searchParams;
-
-  // 1. Initialize Supabase (Server-Side)
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-      },
-    },
-  );
-
-  // 2. Check Authentication
-  const { data } = await supabase.auth.getUser();
-
-  // 3. TRAFFIC CONTROL LOGIC
-  if (data?.user) {
-    // A. If they clicked "New Tag" link (from Header/Dashboard), send to Tool
-    if (searchParams?.action === "create") {
-      redirect("/create");
-    }
-
-    // B. Default: Send logged-in users to their Dashboard
-    redirect("/dashboard");
-  }
-
-  // 4. GUEST VIEW (Marketing)
+export default function NotFound() {
   return (
-    <main className="min-h-screen bg-[#F8FAFC]">
-      {/* The Marketing Content */}
-      <LandingScreen />
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="max-w-md w-full text-center space-y-8">
+        {/* Visual 404 Indicator */}
+        <div className="relative mx-auto w-32 h-32 flex items-center justify-center">
+          <div className="absolute inset-0 bg-slate-200 rounded-full opacity-20 animate-pulse" />
+          <div className="bg-slate-100 p-6 rounded-full">
+            <AlertCircle className="w-12 h-12 text-slate-400" />
+          </div>
+        </div>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-12 mt-20">
-        <div className="container mx-auto px-4 text-center space-y-4">
-          <p className="text-slate-400 text-sm font-medium">
-            &copy; 2026 PegTag Inc. Built for Nigerian Merchants 🇳🇬
+        <div className="space-y-2">
+          <h1 className="text-4xl font-black text-slate-900 tracking-tight">
+            Page Not Found
+          </h1>
+          <p className="text-slate-500 font-medium">
+            We couldn't locate the ledger entry or page you are looking for. It
+            may have been expired or deleted.
           </p>
         </div>
-      </footer>
-    </main>
+
+        <div className="pt-4">
+          <Link href="/">
+            <Button className="h-12 px-8 bg-slate-900 text-white hover:bg-black rounded-xl font-bold uppercase tracking-widest shadow-lg transition-all active:scale-[0.98]">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Return Home
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }
 </file>
@@ -7975,6 +8325,708 @@ const ResizableHandle = ({
 export { ResizablePanelGroup, ResizablePanel, ResizableHandle };
 </file>
 
+<file path="src/components/UpgradeModal.tsx">
+// src/components/UpgradeModal.tsx
+"use client";
+
+import { useState } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { PricingTable } from "@/components/PricingTable";
+import { usePaystackPayment } from "react-paystack";
+import { toast } from "sonner";
+import { verifySubscriptionUpgradeAction } from "@/app/actions/upgrade";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import { Button } from "@/components/ui/button";
+import { Mail } from "lucide-react";
+
+interface UpgradeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  userEmail: string;
+}
+
+export function UpgradeModal({
+  isOpen,
+  onClose,
+  userEmail,
+}: UpgradeModalProps) {
+  const [selectedTier, setSelectedTier] = useState<SubscriptionTier | null>(
+    null,
+  );
+
+  // Paystack Config Generator
+  const getPaystackConfig = (tierKey: SubscriptionTier) => {
+    const tier = PRICING_TIERS[tierKey];
+    return {
+      reference: new Date().getTime().toString(),
+      email: userEmail || "merchant@pegtag.com.ng",
+      amount: tier.price * 100, // Amount in Kobo
+      publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY as string,
+      metadata: {
+        custom_fields: [
+          {
+            display_name: "Subscription Tier",
+            variable_name: "tier",
+            value: tier.name,
+          },
+        ],
+      },
+    };
+  };
+
+  // Triggered when user clicks a button in the Pricing Table
+  const handleTierSelect = (tierKey: string) => {
+    const key = tierKey as SubscriptionTier;
+
+    // 1. Handle Business / Contact Sales
+    if (key === "business") {
+      window.open(
+        "mailto:sales@pegtag.com.ng?subject=PegTag%20Business%20Inquiry",
+        "_blank",
+      );
+      return;
+    }
+
+    // 2. Handle Free (Already Active)
+    if (key === "free") {
+      toast.info("You are currently on the Free Plan.");
+      return;
+    }
+
+    // 3. Handle Paid Tiers (Starter / Growth)
+    setSelectedTier(key);
+  };
+
+  // Paystack Hook Wrapper
+  const PaystackTrigger = ({ tierKey }: { tierKey: SubscriptionTier }) => {
+    const config = getPaystackConfig(tierKey);
+    const initializePayment = usePaystackPayment(config);
+
+    const onSuccess = async (reference: any) => {
+      const toastId = toast.loading(
+        `Activating ${PRICING_TIERS[tierKey].name} Plan...`,
+      );
+      try {
+        const result = await verifySubscriptionUpgradeAction(
+          reference.reference,
+          tierKey,
+        );
+        if (result.success) {
+          toast.dismiss(toastId);
+          toast.success(`Success! Upgraded to ${PRICING_TIERS[tierKey].name}.`);
+          onClose();
+          // Reload to refresh limits and UI
+          setTimeout(() => window.location.reload(), 1000);
+        } else {
+          toast.dismiss(toastId);
+          toast.error("Activation failed: " + result.message);
+        }
+      } catch (err) {
+        toast.dismiss(toastId);
+        toast.error("System error during activation.");
+      }
+    };
+
+    const onClosePayment = () => {
+      toast.info("Payment cancelled.");
+      setSelectedTier(null); // Reset selection
+    };
+
+    // Auto-trigger payment when component mounts (since user already clicked "Get Tier")
+    useState(() => {
+      initializePayment({ onSuccess, onClose: onClosePayment });
+    });
+
+    return null;
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-5xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-[#F8FAFC]">
+        {/* Header */}
+        <div className="bg-slate-900 p-8 text-center">
+          <DialogTitle className="text-3xl font-black text-white uppercase tracking-tight">
+            Upgrade Your Infrastructure
+          </DialogTitle>
+          <p className="text-slate-400 text-sm font-medium mt-2">
+            Scale your transaction limits and unlock automated integrity.
+          </p>
+        </div>
+
+        {/* Pricing Table Container */}
+        <div className="p-4 sm:p-8 overflow-x-auto">
+          <PricingTable onSelectTier={handleTierSelect} />
+        </div>
+
+        {/* Footer / Contact */}
+        <div className="bg-white p-6 border-t border-slate-200 text-center">
+          <Button
+            variant="ghost"
+            onClick={() => window.open("mailto:support@pegtag.com.ng")}
+            className="text-slate-500 hover:text-orange-600 text-xs font-bold uppercase tracking-widest gap-2"
+          >
+            <Mail className="w-4 h-4" /> Need a Custom Enterprise Solution?
+          </Button>
+        </div>
+
+        {/* Invisible Payment Trigger */}
+        {selectedTier && <PaystackTrigger tierKey={selectedTier} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+</file>
+
+<file path="tsconfig.json">
+{
+  "compilerOptions": {
+    // 1. CHANGE THIS to "es2020" (or "esnext")
+    "target": "es2020",
+    // 2. ENSURE "es2020" or "esnext" is included here
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    // ... keep your other existing settings below ...
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}
+</file>
+
+<file path="src/app/actions/tags.ts">
+// src/app/actions/tags.ts
+"use server";
+
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { type CurrencyCode, type PegTagData } from "@/lib/pegtag";
+import { revalidatePath } from "next/cache";
+import { calculateSecurePrice } from "./oracle";
+
+type CreateTagResponse =
+  | { success: true; tag: PegTagData }
+  | { success: false; message: string; limitReached?: boolean };
+
+function generateShortId(length = 6) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let result = "";
+  for (let i = 0; i < length; i++)
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  return result;
+}
+
+/**
+ * ⚡ CREATE ACTION (Enforces Manifesto Rule I.2: Atomic Enclosure)
+ */
+export async function createPegTagAction(data: {
+  productName: string;
+  costInput: number;
+  margin: number;
+  validityMinutes: number;
+  uiMode: "protected" | "manual";
+  currentRate: number;
+  pegCurrency: CurrencyCode;
+  riskScore: number; // Injected by Layer 3 (UI)
+}): Promise<CreateTagResponse> {
+  try {
+    const cookieStore = await cookies();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: { getAll: () => cookieStore.getAll() } },
+    );
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) throw new Error("Unauthorized");
+
+    // 1. SECURE CALCULATION (Server-Side verification)
+    const { finalPrice } = await calculateSecurePrice(
+      data.costInput,
+      data.margin,
+      data.currentRate,
+      data.uiMode === "protected",
+    );
+
+    const tagId = `TAG-${generateShortId()}`;
+    const lockId = `LOCK-${generateShortId()}`;
+
+    // 2. CREATE ASSET (Tags are UNLIMITED)
+    const { error: tagError } = await supabaseAdmin.from("tags").insert({
+      id: tagId,
+      merchant_id: user.id,
+      product_name: data.productName,
+      input_cost: data.costInput,
+      margin: data.margin,
+      peg_currency: data.pegCurrency,
+    });
+
+    if (tagError) throw new Error("Asset Creation Failed");
+
+    // 3. CREATE LIABILITY (Atomic Lock & Credit Deduction)
+    const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc(
+      "atomic_create_lock",
+      {
+        p_lock_id: lockId,
+        p_tag_id: tagId,
+        p_merchant_id: user.id,
+        p_final_price: finalPrice,
+        p_fx_rate: data.currentRate,
+        p_risk_score: data.riskScore,
+        p_validity_mins: data.validityMinutes,
+      },
+    );
+
+    if (rpcError) throw new Error("Transaction Enclosure Failed");
+
+    // 4. HANDLE LIMITS
+    if (rpcData.success === false && rpcData.message === "LIMIT_REACHED") {
+      return {
+        success: false,
+        message: "No Lock Credits Remaining.",
+        limitReached: true,
+      };
+    }
+
+    revalidatePath("/dashboard");
+    revalidatePath("/history");
+
+    return {
+      success: true,
+      tag: {
+        id: lockId,
+        tagId: tagId,
+        productName: data.productName,
+        finalPrice,
+        costInput: data.costInput,
+        margin: data.margin,
+        pegCurrency: data.pegCurrency,
+        protectionMode: data.uiMode,
+        validUntil: new Date(
+          Date.now() + data.validityMinutes * 60000,
+        ).toISOString(),
+        createdAt: new Date().toISOString(),
+        riskScoreSnapshot: data.riskScore,
+        fxRateSnapshot: data.currentRate,
+      },
+    };
+  } catch (err) {
+    console.error("Create Tag Action Failed:", err);
+    return { success: false, message: "System Error. Transaction Aborted." };
+  }
+}
+
+export async function deletePegTagAction(lockId: string) {
+  try {
+    // We only delete the Liability (Lock), we never delete the Asset (Tag) to preserve the Data Moat.
+    await supabaseAdmin.from("lock_events").delete().eq("lock_id", lockId);
+    const { error } = await supabaseAdmin
+      .from("price_locks")
+      .delete()
+      .eq("id", lockId);
+    if (error) throw error;
+
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, message: "Could not modify ledger." };
+  }
+}
+</file>
+
+<file path="src/app/create/page.tsx">
+// src/app/create/page.tsx
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { Calculator } from "@/components/Calculator";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { type SubscriptionTier } from "@/lib/tiers";
+
+export default async function CreateTagPage() {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+
+  // Fetch Merchant Tier using Admin (Layer 1)
+  const { data: merchant } = await supabaseAdmin
+    .from("merchants")
+    .select("subscription_tier")
+    .eq("id", user.id)
+    .single();
+
+  const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-500">
+      <div className="mb-6">
+        <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
+          New Price Lock
+        </h1>
+        <p className="text-sm text-slate-500 font-medium">
+          Create a secure ledger entry for your product.
+        </p>
+      </div>
+      <Calculator merchantTier={tier} />
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/dashboard/page.tsx">
+// src/app/dashboard/page.tsx
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import DashboardClient from "./client";
+import { type PegTagData, mapDatabaseToPegTag } from "@/lib/pegtag";
+import { type SubscriptionTier } from "@/lib/tiers";
+
+export const dynamic = "force-dynamic";
+
+export default async function DashboardPage() {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
+
+  // 1. Get User
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth");
+
+  // 2. FETCH MERCHANT INTELLIGENCE (Layer 1 Ledger)
+  const { data: merchant, error: merchantError } = await supabase
+    .from("merchants")
+    .select("*") // Select ALL fields to ensure we get branding, tier, usage, etc.
+    .eq("id", user.id)
+    .single();
+
+  if (merchantError && merchantError.code !== "PGRST116") {
+    console.error("Merchant Fetch Error:", merchantError);
+  }
+
+  // 3. FETCH LIABILITIES JOINED WITH ASSETS
+  const { data: rawLocks, error: locksError } = await supabase
+    .from("price_locks")
+    .select(
+      `
+      *,
+      tags (
+        product_name,
+        input_cost,
+        margin,
+        peg_currency
+      )
+    `,
+    )
+    .eq("merchant_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (locksError) console.error("Dashboard Fetch Error:", locksError);
+
+  // 4. Transform Data
+  const formattedTags: PegTagData[] = (rawLocks || [])
+    .filter((lock) => lock.tags)
+    .map((lock) => mapDatabaseToPegTag(lock, lock.tags));
+
+  // 5. Default Data Fallback
+  const safeMerchantData = merchant || {
+    id: user.id,
+    integrity_status: "GOOD",
+    trust_score: 100,
+    lock_credits: 0,
+    subscription_tier: "free" as SubscriptionTier,
+    monthly_locks_used: 0,
+    overage_bill: 0,
+    manual_proofs_count: 0,
+    manual_disputes_count: 0,
+    paystack_success_count: 0,
+    brand_color: "#ea580c",
+    logo_url: null,
+  };
+
+  return (
+    <DashboardClient
+      tags={formattedTags}
+      merchantData={safeMerchantData}
+      userEmail={user.email || ""}
+    />
+  );
+}
+</file>
+
+<file path="src/app/verify/[id]/opengraph-image.tsx">
+// src/app/verify/[id]/opengraph-image.tsx
+import { ImageResponse } from "next/og";
+import { createClient } from "@supabase/supabase-js";
+
+export const runtime = "edge";
+
+export const alt = "Verified Price Tag";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+
+interface Props {
+  params: { id: string };
+}
+
+export default async function Image(props: Props) {
+  const tagId = props.params.id?.toUpperCase();
+
+  // 1. Use SERVICE_ROLE_KEY to bypass RLS for public bot scraping
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  );
+
+  // 2. NEW QUERY: Join price_locks with tags to get the product_name
+  const { data: lock } = await supabase
+    .from("price_locks")
+    .select(
+      `
+      final_price,
+      tags ( product_name, peg_currency )
+    `,
+    )
+    .eq("id", tagId)
+    .single();
+
+  if (!lock || !lock.tags) {
+    return new ImageResponse(
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          backgroundColor: "#fff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 60,
+          fontWeight: "bold",
+          color: "#94a3b8",
+        }}
+      >
+        Ledger Record Not Found
+      </div>,
+      { ...size },
+    );
+  }
+
+  // ✅ SAFE ACCESS: Handle array or object return type for foreign keys
+  const tagData = Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
+
+  // Format Price
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(lock.final_price);
+
+  return new ImageResponse(
+    <div
+      style={{
+        height: "100%",
+        width: "100%",
+        display: "flex",
+        flexDirection: "row",
+        backgroundColor: "#fff",
+      }}
+    >
+      {/* Left Side: Brand Area */}
+      <div
+        style={{
+          width: "35%",
+          height: "100%",
+          backgroundColor: "#ea580c",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "40px",
+        }}
+      >
+        <div
+          style={{
+            fontSize: 40,
+            fontWeight: 900,
+            color: "white",
+            marginBottom: "10px",
+          }}
+        >
+          PEGTAG
+        </div>
+        <div
+          style={{
+            fontSize: 20,
+            color: "rgba(255,255,255,0.8)",
+            textAlign: "center",
+          }}
+        >
+          VERIFIED LEDGER RECORD
+        </div>
+      </div>
+
+      {/* Right Side: Receipt Details */}
+      <div
+        style={{
+          width: "65%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          padding: "60px",
+        }}
+      >
+        <div
+          style={{
+            fontSize: 24,
+            color: "#64748b",
+            fontWeight: 700,
+            marginBottom: "20px",
+            textTransform: "uppercase",
+            letterSpacing: "0.05em",
+          }}
+        >
+          Item Details
+        </div>
+        <div
+          style={{
+            fontSize: 60,
+            fontWeight: 900,
+            color: "#0f172a",
+            lineHeight: 1.1,
+            marginBottom: "30px",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {tagData?.product_name}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            padding: "30px",
+            backgroundColor: "#f8fafc",
+            borderRadius: "20px",
+            border: "2px solid #e2e8f0",
+          }}
+        >
+          <div style={{ fontSize: 24, color: "#64748b", marginBottom: "10px" }}>
+            Locked Price
+          </div>
+          <div
+            style={{
+              fontSize: 80,
+              fontWeight: 900,
+              color: "#ea580c",
+              letterSpacing: "-0.05em",
+            }}
+          >
+            {formattedPrice}
+          </div>
+        </div>
+      </div>
+    </div>,
+    { ...size },
+  );
+}
+</file>
+
+<file path="src/app/layout.tsx">
+// src/app/layout.tsx
+import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google"; // ✅ Added JetBrains Mono
+import "./globals.css";
+import { Toaster } from "@/components/ui/sonner";
+import { Navbar } from "@/components/landing/Navbar";
+import { cn } from "@/lib/utils";
+
+// ✅ Optimized Font Loading
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
+
+export const metadata: Metadata = {
+  title: "PegTag | Market-Verified Price Tags",
+  description: "Secure pricing for volatile markets.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="scroll-smooth">
+      <body
+        className={cn(
+          "min-h-screen font-sans antialiased",
+          inter.variable,
+          jetbrains.variable,
+        )}
+      >
+        <Navbar />
+        <main className="min-h-screen">{children}</main>
+        <Toaster position="top-center" richColors />
+      </body>
+    </html>
+  );
+}
+</file>
+
 <file path="src/lib/pegtag.ts">
 // src/lib/pegtag.ts
 import { type ClassValue, clsx } from "clsx";
@@ -8067,51 +9119,45 @@ export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
 }
 </file>
 
-<file path="tsconfig.json">
-{
-  "compilerOptions": {
-    // 1. CHANGE THIS to "es2020" (or "esnext")
-    "target": "es2020",
-    // 2. ENSURE "es2020" or "esnext" is included here
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
-    // ... keep your other existing settings below ...
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "jsx": "react-jsx",
-    "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
-    "paths": {
-      "@/*": [
-        "./src/*"
-      ]
-    }
-  },
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
-  ],
-  "exclude": [
-    "node_modules"
-  ]
-}
+<file path="README.md">
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+
+## Getting Started
+
+First, run the development server:
+
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Update: Sun Feb  1 01:07:05 PST 2026
+Force dependency resolution: Sun Feb  1 01:10:40 PST 2026
 </file>
 
 <file path="src/app/verify/[id]/client.tsx">
@@ -8133,6 +9179,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { uploadManualProofAction } from "@/app/actions/verify";
+import { logScanAction } from "@/app/actions/analytics"; // ✅ Added Analytics Import
 
 export default function VerifyClient({ lockData }: { lockData: any }) {
   const [timeLeft, setTimeLeft] = useState<string>("");
@@ -8143,6 +9190,13 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
   const merchant = lockData.merchants;
   const tag = lockData.tags;
   const isRestricted = merchant.integrity_status === "RESTRICTED";
+
+  // ✅ ANALYTICS TRIGGER: Log view on mount
+  useEffect(() => {
+    if (lockData?.id) {
+      logScanAction(lockData.id, navigator.userAgent).catch(console.error);
+    }
+  }, [lockData.id]);
 
   // Countdown Timer Logic
   useEffect(() => {
@@ -8200,8 +9254,6 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
 
   // Paystack Integration (Simplified)
   const initializePaystack = () => {
-    // Standard Paystack Pop integration
-    // Passing lockData.id as reference for the webhook
     toast.info("Initializing Secure Gateway...");
     // window.PaystackPop.setup({ ... })
   };
@@ -8327,36 +9379,40 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
 }
 </file>
 
-<file path="src/app/layout.tsx">
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
-import Header from "@/components/Header"; // ✅ 1. Import the Smart Header
+<file path="src/app/page.tsx">
+// src/app/page.tsx
+import { Metadata } from "next";
+import { Navbar } from "@/components/landing/Navbar";
+import { HeroSection } from "@/components/landing/HeroSection";
+import { HowItWorks } from "@/components/landing/HowItWorks";
+import { FeaturesSection } from "@/components/landing/FeaturesSection";
+import { PricingSection } from "@/components/landing/PricingSection";
+import { CTASection } from "@/components/landing/CTASection";
+import { Footer } from "@/components/landing/Footer";
 
-const inter = Inter({ subsets: ["latin"] });
-
+// 1. Metadata API for SEO Optimization
 export const metadata: Metadata = {
-  title: "PegTag | Market-Verified Price Tags",
-  description: "Secure pricing for volatile markets.",
+  title: "PegTag | Financial Infrastructure for Social Commerce",
+  description:
+    "Secure, immutable price locks and behavioral vetting for high-volatility markets.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function LandingPage() {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        {/* ✅ 2. The Header lives here now. It will show on History, Create, and Home. */}
-        <Header />
+    <div className="flex flex-col min-h-screen bg-background">
+      <Navbar />
 
-        <main className="min-h-screen">{children}</main>
+      {/* 2. Semantic Main tag for accessibility and SEO */}
+      <main className="flex-grow">
+        <HeroSection />
+        <HowItWorks />
+        <FeaturesSection />
+        <PricingSection />
+        <CTASection />
+      </main>
 
-        <Toaster position="top-center" richColors />
-      </body>
-    </html>
+      <Footer />
+    </div>
   );
 }
 </file>
@@ -8378,12 +9434,17 @@ interface PegTagCardProps {
   tag: PegTagData;
   className?: string;
   merchantTier?: SubscriptionTier;
+  // ✅ Added Branding Props
+  customLogo?: string | null;
+  customColor?: string;
 }
 
 export function PegTagCard({
   tag,
   className,
   merchantTier = "free",
+  customLogo,
+  customColor = "#ea580c", // Default to PegTag Orange
 }: PegTagCardProps) {
   const { isValid, label, variant, color } = getValidityStatus(tag.validUntil);
   const branding = PRICING_TIERS[merchantTier].branding;
@@ -8398,24 +9459,37 @@ export function PegTagCard({
         className,
       )}
     >
-      {/* 1. BRANDING HEADER (White Label Logic) */}
-      <div className="bg-slate-900 p-5 text-white flex justify-between items-start">
+      {/* 1. BRANDING HEADER (White Label & Custom Logo Logic) */}
+      <div
+        className="p-5 text-white flex justify-between items-start transition-colors"
+        style={{ backgroundColor: customColor }} // ✅ Dynamic Brand Color
+      >
         <div>
-          {!isWhiteLabel ? (
-            <div className="scale-75 origin-top-left opacity-90">
-              <PegTagLogo theme="dark" />
-            </div>
-          ) : (
+          {/* Logo Logic */}
+          {branding === "white_label" ? (
             <div className="font-black text-lg tracking-widest uppercase opacity-90">
               SECURE LEDGER
             </div>
+          ) : branding === "custom_logo" && customLogo ? (
+            // ✅ Render Custom Logo if available and allowed
+            <img
+              src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${customLogo}`}
+              alt="Store Logo"
+              className="h-8 w-auto object-contain mb-2"
+            />
+          ) : (
+            // ✅ Default Fallback
+            <div className="scale-75 origin-top-left opacity-90">
+              <PegTagLogo theme="dark" />
+            </div>
           )}
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-slate-300">
+
+          <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
             <Tag className="h-3 w-3" /> {tag.id.split("-").pop()}
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest">
+          <p className="text-[9px] font-black uppercase text-white/70 tracking-widest">
             Locked Rate
           </p>
           <p className="text-lg font-bold tabular-nums leading-tight">
@@ -8489,330 +9563,6 @@ export function PegTagCard({
 }
 </file>
 
-<file path="src/screens/Landing.tsx">
-"use client";
-
-import { useEffect, useState } from "react";
-import {
-  ShieldCheck,
-  Clock,
-  Share2,
-  Zap,
-  Wallet,
-  TrendingUp,
-  Send,
-} from "lucide-react";
-import { Calculator } from "@/components/Calculator";
-import { cn } from "@/lib/utils";
-
-interface FeatureItem {
-  icon: typeof ShieldCheck;
-  title: string;
-  description: string;
-  className: string;
-}
-
-const FEATURES: FeatureItem[] = [
-  {
-    icon: ShieldCheck,
-    title: "Auto-Peg (FX)",
-    description: "Prices update with live market rates.",
-    className: "text-green-700 bg-green-50 border-green-100",
-  },
-  {
-    icon: Clock,
-    title: "Time-Limited",
-    description: "Set strict validity windows (e.g. 1 Hour).",
-    className: "text-orange-700 bg-orange-50 border-orange-100",
-  },
-  {
-    icon: Share2,
-    title: "Viral Receipts",
-    description: "Generate professional digital price tags.",
-    className: "text-blue-700 bg-blue-50 border-blue-100",
-  },
-];
-
-const STEPS = [
-  {
-    id: "01",
-    title: "1. How much did you spend?",
-    desc: "Did you buy goods in Dollars, Pounds,Euro, Yuan or Naira? Enter the amount you spent.",
-    tip: "Tracks your cost price instantly.",
-    icon: Wallet,
-  },
-  {
-    id: "02",
-    title: "2. We calculate the Safe Price",
-    desc: "Don't guess. We check the live market rate and add your profit. If the Dollar rises, your price rises too.",
-    tip: "No more 'Shortage' when restocking.",
-    icon: TrendingUp,
-  },
-  {
-    id: "03",
-    title: "3. Send to Customer",
-    desc: "Share the tag on WhatsApp and on social media. The customer sees the correct price. You get paid, and you can afford to restock.",
-    tip: "Stop arguing about prices.",
-    icon: Send,
-  },
-];
-
-export default function LandingScreen() {
-  const [guestCount, setGuestCount] = useState<number | null>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    const stored = localStorage.getItem("pegtag_guest_count");
-    setGuestCount(stored ? parseInt(stored) : 0);
-  }, []);
-
-  // ✅ UPDATE: Changed limit from 3 to 5
-  const remainingCredits =
-    guestCount !== null ? Math.max(0, 5 - guestCount) : 5;
-
-  return (
-    <div className="container mx-auto px-4 md:px-6 pt-2 md:pt-8 overflow-x-hidden">
-      {/* --- HERO SECTION --- */}
-      <section
-        className="relative isolate mb-12 lg:mb-24"
-        aria-label="Hero Section"
-      >
-        <div className="flex flex-col lg:grid lg:grid-cols-2 gap-4 lg:gap-16 items-center">
-          {/* 1. TEXT / PITCH */}
-          <div className="space-y-4 md:space-y-6 w-full text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-900 text-white rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl shadow-slate-200/50 animate-in fade-in slide-in-from-top-2 duration-700">
-              <Zap className="h-3 w-3 text-orange-400 fill-orange-400" />
-              <span>v1.0 Live</span>
-            </div>
-
-            <h1 className="text-[2.2rem] leading-[1.05] lg:text-5xl xl:text-6xl font-black text-slate-900 tracking-tight mx-auto max-w-[15ch] lg:mx-0">
-              Stop losing money to <br className="hidden sm:block" />
-              <span className="text-orange-600 bg-clip-text">
-                Naira volatility.
-              </span>
-            </h1>
-
-            <p className="text-sm lg:text-lg text-slate-600 font-medium leading-relaxed max-w-xs md:max-w-sm mx-auto lg:mx-0 lg:max-w-lg">
-              The replacement cost calculator for Nigerian merchants. Generate
-              verifiable price tags that lock your profit.
-            </p>
-
-            {/* MOBILE: Scroll Hint + Gradient Mask */}
-            <div className="relative lg:hidden w-full">
-              <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
-
-              <div className="flex gap-2.5 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory scrollbar-hide justify-start -mx-4 px-4">
-                {FEATURES.map((feature) => (
-                  <div
-                    key={feature.title}
-                    className="flex-shrink-0 flex items-center gap-2 p-2 bg-white rounded-xl border border-slate-100 shadow-sm w-[160px] snap-center first:ml-0"
-                  >
-                    <div
-                      className={cn(
-                        "p-1.5 rounded-lg shrink-0",
-                        feature.className.split(" ")[1],
-                      )}
-                    >
-                      <feature.icon
-                        className={cn(
-                          "h-3.5 w-3.5",
-                          feature.className.split(" ")[0],
-                        )}
-                      />
-                    </div>
-                    <div className="text-left">
-                      <p className="text-[10px] font-black text-slate-900 leading-none mb-0.5">
-                        {feature.title}
-                      </p>
-                      <p className="text-[8px] text-slate-400 font-bold uppercase tracking-wide">
-                        Verified
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                <div className="w-2 flex-shrink-0" />
-              </div>
-            </div>
-
-            {/* DESKTOP: Feature Grid */}
-            <div className="hidden lg:grid gap-3 pt-6 text-left">
-              {FEATURES.map((feature) => (
-                <div
-                  key={feature.title}
-                  className={cn(
-                    "flex items-center gap-3 p-3 bg-white rounded-xl border shadow-sm transition-all hover:scale-[1.01] hover:shadow-md",
-                    feature.className,
-                  )}
-                >
-                  <div className="p-1.5 bg-white/60 rounded-lg shrink-0 backdrop-blur-sm">
-                    <feature.icon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">
-                      {feature.title}
-                    </h3>
-                    <p className="text-xs opacity-90 leading-snug">
-                      {feature.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 2. CALCULATOR SURFACE */}
-          <div className="w-full relative z-10 -mx-4 md:mx-0 w-[calc(100%+2rem)] md:w-full">
-            <div
-              id="calculator-section"
-              className="bg-white md:rounded-[32px] shadow-2xl shadow-slate-200/60 border-y md:border border-slate-100 p-3 md:p-6 relative overflow-hidden"
-            >
-              {/* Header */}
-              <div className="mb-3 md:mb-5 flex items-center justify-between relative z-10 px-2 md:px-0">
-                <div>
-                  <h2 className="text-lg md:text-xl font-black text-slate-900 tracking-tight">
-                    Price Lock
-                  </h2>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                    </span>
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                      Auto-Peg Active
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-colors duration-300",
-                      !mounted
-                        ? "bg-slate-50 border-slate-100 text-transparent"
-                        : "bg-slate-50 border-slate-200 text-slate-600",
-                      mounted && remainingCredits === 0
-                        ? "border-red-100 bg-red-50 text-red-600"
-                        : "",
-                    )}
-                  >
-                    {/* ✅ UPDATE: Display 5 Free */}
-                    {mounted && <Zap className="h-3 w-3 fill-current" />}
-                    {!mounted ? "..." : `${remainingCredits}/5 Free`}
-                  </span>
-                </div>
-              </div>
-
-              <div className="relative z-10">
-                <Calculator />
-              </div>
-
-              <div className="mt-3 md:mt-4 pt-3 md:pt-4 border-t border-slate-50 text-center relative z-10">
-                <p className="text-[9px] md:text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center justify-center gap-2">
-                  <ShieldCheck className="h-3 w-3" />
-                  Tamper-Proof Verification
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* --- HOW IT WORKS (EDUCATIVE) --- */}
-      <section
-        id="how-it-works"
-        className="py-12 md:py-24 border-t border-slate-200 bg-[#F8FAFC] -mx-4 md:mx-0 px-4 md:px-8 md:rounded-[40px]"
-        aria-label="How it works"
-      >
-        <div className="container mx-auto max-w-5xl">
-          <div className="text-center mb-12 md:mb-20 space-y-4">
-            <h2 className="text-2xl md:text-4xl font-black text-slate-900 tracking-tight max-w-3xl mx-auto">
-              Stop losing money, We ensure you can restock after you sell.
-            </h2>
-            <p className="text-slate-500 text-sm md:text-lg font-medium max-w-2xl mx-auto leading-relaxed">
-              PegTag watches the Dollar rate 24/7 so you never sell at a loss.
-              It&apos;s a smart calculator for your business.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6 md:gap-8 relative">
-            {/* Connector Line (Desktop Only) */}
-            <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-slate-200 -z-10" />
-
-            {STEPS.map((step, i) => (
-              <div key={i} className="relative group h-full">
-                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 h-full hover:shadow-xl hover:shadow-orange-100/50 transition-all duration-300 hover:-translate-y-1 flex flex-col items-center text-center">
-                  <div className="w-14 h-14 md:w-16 md:h-16 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                    <step.icon
-                      className="h-7 w-7 md:h-8 md:w-8"
-                      strokeWidth={2}
-                    />
-                  </div>
-
-                  <h3 className="text-lg md:text-xl font-black text-slate-900 mb-4 uppercase tracking-wide">
-                    {step.title}
-                  </h3>
-
-                  <p className="text-slate-500 text-sm md:text-base font-medium leading-relaxed mb-8">
-                    {step.desc}
-                  </p>
-
-                  <div className="mt-auto flex items-center justify-center gap-2 text-[10px] md:text-xs font-bold text-slate-400 bg-slate-50 py-2 px-3 rounded-full border border-slate-100">
-                    <ShieldCheck className="h-3 w-3" />
-                    {step.tip}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
-</file>
-
-<file path="README.md">
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-Update: Sun Feb  1 01:07:05 PST 2026
-Force dependency resolution: Sun Feb  1 01:10:40 PST 2026
-</file>
-
 <file path="src/app/dashboard/client.tsx">
 // src/app/dashboard/client.tsx
 "use client";
@@ -8823,19 +9573,22 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   ShieldCheck,
-  Calculator,
-  ArrowRight,
+  AlertTriangle,
   TrendingUp,
   Zap,
   Search,
   Trash2,
   Loader2,
-  AlertTriangle,
   Plus,
   Lock,
   Activity,
   OctagonX,
   CheckCircle2,
+  Settings,
+  BarChart3,
+  Receipt,
+  Calculator, // ✅ Added
+  ArrowRight, // ✅ Added
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8843,12 +9596,13 @@ import {
   type PegTagData,
   formatNaira,
   getValidityStatus,
-  formatTagDate,
   type IntegrityStatus,
 } from "@/lib/pegtag";
 import { cn } from "@/lib/utils";
 import { deletePegTagAction } from "@/app/actions/tags";
 import { toast } from "sonner";
+import { SettingsDialog } from "@/components/SettingsDialog";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 
 const UpgradeModal = dynamic(
   () => import("@/components/UpgradeModal").then((mod) => mod.UpgradeModal),
@@ -8860,10 +9614,17 @@ interface DashboardClientProps {
   merchantData: {
     integrity_status: IntegrityStatus;
     trust_score: number;
+    // SaaS Fields
+    subscription_tier: SubscriptionTier;
+    monthly_locks_used: number;
+    overage_bill: number;
+    // Legacy / Other
     lock_credits: number;
     manual_proofs_count: number;
     manual_disputes_count: number;
     paystack_success_count: number;
+    brand_color?: string;
+    logo_url?: string;
   };
   userEmail: string;
 }
@@ -8881,9 +9642,19 @@ export default function DashboardClient({
   );
 
   const [liveRate, setLiveRate] = useState<number>(0);
-  const [isLoadingRate, setIsLoadingRate] = useState(true);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [showUpgrade, setShowUpgrade] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Resolve SaaS Limits
+  const currentTier = PRICING_TIERS[merchantData.subscription_tier || "free"];
+  const usageCount = merchantData.monthly_locks_used || 0;
+  const usageLimit = currentTier.locks;
+  const hasOverage = merchantData.overage_bill > 0;
+
+  // Is user blocked? (Only Free tier gets blocked at limit)
+  const isBlocked =
+    merchantData.subscription_tier === "free" && usageCount >= usageLimit;
 
   useEffect(() => {
     const fetchLiveRate = async () => {
@@ -8895,8 +9666,6 @@ export default function DashboardClient({
         }
       } catch (e) {
         console.error("Oracle failed", e);
-      } finally {
-        setIsLoadingRate(false);
       }
     };
     fetchLiveRate();
@@ -8915,25 +9684,6 @@ export default function DashboardClient({
       return matchesSearch && matchesFilter;
     });
   }, [tags, searchQuery, statusFilter]);
-
-  const stats = useMemo(() => {
-    const activeTags = tags.filter(
-      (t) => getValidityStatus(t.validUntil).isValid,
-    );
-    const totalReplacementValue = activeTags.reduce((sum, t) => {
-      return (
-        sum +
-        (t.pegCurrency === "USD" && liveRate > 0
-          ? t.costInput * liveRate
-          : t.finalPrice)
-      );
-    }, 0);
-
-    return {
-      activeCount: activeTags.length,
-      replacementValue: totalReplacementValue,
-    };
-  }, [tags, liveRate]);
 
   const promptDelete = async (e: React.MouseEvent, tagId: string) => {
     e.preventDefault();
@@ -8954,11 +9704,8 @@ export default function DashboardClient({
   };
 
   const handleCardClick = (tagId: string) => router.push(`/verify/${tagId}`);
-
   const isEmpty = tags.length === 0;
-  const isOutOfCredits = merchantData.lock_credits <= 0;
 
-  // Layer 4: Intelligence UI Configuration
   const getIntegrityUI = () => {
     if (merchantData.integrity_status === "GOOD")
       return {
@@ -8988,32 +9735,75 @@ export default function DashboardClient({
         userEmail={userEmail}
       />
 
+      <SettingsDialog
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+        currentSettings={{
+          brand_color: merchantData.brand_color || "#ea580c",
+          logo_url: merchantData.logo_url || null,
+        }}
+      />
+
       <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
         {/* Header & Primary Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
-              Intelligence Hub
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+                Intelligence Hub
+              </h1>
+              <span className="bg-slate-100 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-slate-200">
+                {currentTier.name} Plan
+              </span>
+            </div>
             <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
               <Activity className="w-3 h-3 text-orange-500" /> Infrastructure
               Live
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-2 bg-slate-100 border border-slate-200 px-4 py-2 rounded-full">
+            {/* Overage Warning */}
+            {hasOverage && (
+              <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-red-50 border border-red-100 rounded-full animate-pulse">
+                <Receipt className="h-3 w-3 text-red-600" />
+                <span className="text-[10px] font-bold text-red-700 uppercase tracking-wide">
+                  Overage Bill: {formatNaira(merchantData.overage_bill)}
+                </span>
+              </div>
+            )}
+
+            {/* Usage Status Bar */}
+            <div className="flex items-center gap-2 bg-slate-100 border border-slate-200 px-4 py-2 rounded-full">
               <Lock className="h-4 w-4 text-slate-400" />
-              <span className="text-xs font-black uppercase tracking-widest text-slate-600">
-                {merchantData.lock_credits} Credits Left
+              <span
+                className={cn(
+                  "text-xs font-black uppercase tracking-widest",
+                  usageCount >= usageLimit
+                    ? "text-orange-600"
+                    : "text-slate-600",
+                )}
+              >
+                {usageCount} / {currentTier.locks >= 999999 ? "∞" : usageLimit}{" "}
+                {currentTier.lockLabel}
               </span>
             </div>
-            {isOutOfCredits ? (
+
+            <Button
+              variant="ghost"
+              onClick={() => setShowSettings(true)}
+              className="rounded-full w-10 h-10 p-0 border border-slate-200 hover:bg-slate-100"
+              title="Settings"
+            >
+              <Settings className="w-5 h-5 text-slate-600" />
+            </Button>
+
+            {isBlocked ? (
               <Button
                 size="sm"
                 onClick={() => setShowUpgrade(true)}
                 className="bg-slate-900 text-white hover:bg-slate-800 rounded-full text-xs font-bold uppercase tracking-widest shadow-md animate-pulse"
               >
-                <Zap className="h-3 w-3 mr-1 text-orange-400" /> Refill Credits
+                <Zap className="h-3 w-3 mr-1 text-orange-400" /> Upgrade Now
               </Button>
             ) : (
               <Link href="/create">
@@ -9028,9 +9818,8 @@ export default function DashboardClient({
           </div>
         </div>
 
-        {/* The Intelligence Engines (Layer 4) */}
+        {/* The Intelligence Engines */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Engine 1: Trust Performance */}
           <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-8 opacity-5">
               <ShieldCheck className="h-32 w-32" />
@@ -9056,7 +9845,6 @@ export default function DashboardClient({
             </div>
           </div>
 
-          {/* Engine 2: Conversion Delta (Upsell Mechanic) */}
           <div className="bg-white border border-slate-200 rounded-3xl p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
             <div className="space-y-1 relative z-10">
               <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
@@ -9157,7 +9945,6 @@ export default function DashboardClient({
                   className="group cursor-pointer block bg-white border border-slate-200 rounded-3xl p-5 hover:border-orange-300 hover:shadow-lg transition-all relative overflow-hidden"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    {/* Item Details */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         {isProtected ? (
@@ -9185,8 +9972,6 @@ export default function DashboardClient({
                         </span>
                       </div>
                     </div>
-
-                    {/* Immutable Snapshots */}
                     <div className="hidden md:block text-right border-r border-slate-100 pr-6 mr-2">
                       <p className="text-[9px] uppercase font-black text-slate-400 tracking-widest">
                         Locked Rate
@@ -9195,8 +9980,6 @@ export default function DashboardClient({
                         ₦{tag.fxRateSnapshot.toLocaleString()}
                       </p>
                     </div>
-
-                    {/* Final Price & Actions */}
                     <div className="flex items-center gap-4 text-right shrink-0">
                       <div>
                         <p
@@ -9245,7 +10028,7 @@ export default function DashboardClient({
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Zap, Lock, Crown } from "lucide-react";
+import { Loader2, Lock, Crown, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9265,7 +10048,6 @@ import { type CurrencyCode, type PegTagData, formatNaira } from "@/lib/pegtag";
 import { createPegTagAction } from "../app/actions/tags";
 import { consultOracleAction } from "../app/actions/oracle";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
-import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -9301,7 +10083,6 @@ export function Calculator({
   const [productName, setProductName] = useState("");
   const [costInput, setCostInput] = useState("");
   const [margin, setMargin] = useState("15");
-  // Default to the max allowed for the tier, or 10 if lower
   const [validityDuration, setValidityDuration] = useState(
     tierConfig.durationMax.toString(),
   );
@@ -9310,6 +10091,11 @@ export function Calculator({
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [basePrice, setBasePrice] = useState(0);
+
+  // 🔒 SECURITY: Anti-Bot State
+  const [showCaptcha, setShowCaptcha] = useState(false);
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaProblem, setCaptchaProblem] = useState({ q: "", a: 0 });
 
   useEffect(() => {
     setMounted(true);
@@ -9322,7 +10108,6 @@ export function Calculator({
     }
   }, [uiMode, tierConfig]);
 
-  // Oracle Fetch Logic
   const fetchOracle = useCallback(
     (force = false) => {
       fetch(`/api/oracle?currency=${pegCurrency}`)
@@ -9358,9 +10143,44 @@ export function Calculator({
     return () => clearTimeout(timer);
   }, [costInput, margin, manualRate, uiMode, oracle.rate]);
 
+  // --- BLUEPRINT COMPLIANCE: RISK & CAPTCHA ---
+  const generateRiskScore = () => {
+    let score = 10;
+    if (navigator.webdriver) score += 50; // Bot detection
+    if (parseFloat(costInput) > 5000000) score += 30; // High value
+    return score;
+  };
+
+  const initCaptcha = () => {
+    const num1 = Math.floor(Math.random() * 10) + 1;
+    const num2 = Math.floor(Math.random() * 10) + 1;
+    setCaptchaProblem({ q: `${num1} + ${num2}`, a: num1 + num2 });
+    setShowCaptcha(true);
+    setCaptchaAnswer("");
+  };
+
   const handleGenerate = async () => {
     if (!productName || parseFloat(costInput) <= 0)
       return toast.error("Complete product details");
+
+    // 1. Calculate Risk
+    const riskScore = generateRiskScore();
+
+    // 2. Blueprint Rule: "Silently add Challenge if Risk is High"
+    if (riskScore > 30 && !showCaptcha) {
+      toast.info("Security Check Required");
+      initCaptcha();
+      return; // Stop here, wait for Captcha
+    }
+
+    // 3. Verify Captcha if active
+    if (showCaptcha) {
+      if (parseInt(captchaAnswer) !== captchaProblem.a) {
+        toast.error("Incorrect Security Answer");
+        initCaptcha(); // Reset problem
+        return;
+      }
+    }
 
     setIsGenerating(true);
     try {
@@ -9376,7 +10196,7 @@ export function Calculator({
         uiMode,
         currentRate: effectiveRate,
         pegCurrency,
-        riskScore: 10, // Basic score, enhanced by backend
+        riskScore,
       });
 
       if (!result.success) {
@@ -9389,6 +10209,7 @@ export function Calculator({
       } else if (result.tag) {
         setGeneratedTag(result.tag);
         toast.success("Tag Generated & Ledger Updated");
+        setShowCaptcha(false); // Reset state
       }
     } catch (err) {
       toast.error("System Error");
@@ -9435,7 +10256,49 @@ export function Calculator({
     return <div className="h-[400px] bg-slate-50 animate-pulse rounded-3xl" />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 relative">
+      {/* CAPTCHA OVERLAY (Blueprint Requirement) */}
+      {showCaptcha && (
+        <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center rounded-2xl animate-in fade-in p-6 text-center border-2 border-orange-100">
+          <ShieldAlert className="w-10 h-10 text-orange-600 mb-3" />
+          <h3 className="text-lg font-black text-slate-900 uppercase">
+            Security Check
+          </h3>
+          <p className="text-xs font-medium text-slate-500 mb-4">
+            High value transaction detected. Please verify you are human.
+          </p>
+
+          <div className="bg-slate-100 p-3 rounded-xl mb-4">
+            <p className="text-xl font-mono font-black text-slate-900 tracking-widest">
+              {captchaProblem.q} = ?
+            </p>
+          </div>
+
+          <Input
+            type="number"
+            autoFocus
+            value={captchaAnswer}
+            onChange={(e) => setCaptchaAnswer(e.target.value)}
+            className="text-center font-bold text-lg mb-4 h-12"
+            placeholder="Answer"
+          />
+
+          <Button
+            onClick={handleGenerate}
+            className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold"
+          >
+            Verify & Lock Price
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => setShowCaptcha(false)}
+            className="mt-2 text-xs text-slate-400"
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
+
       {/* 1. PAYMENT METHOD RESTRICTION */}
       <div className="relative">
         <ModeToggle
@@ -9458,7 +10321,7 @@ export function Calculator({
       </div>
 
       <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-        {/* Currency & FX */}
+        {/* Inputs */}
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="text-[9px] font-black uppercase text-slate-400">
@@ -9494,7 +10357,6 @@ export function Calculator({
           </div>
         </div>
 
-        {/* Product Details */}
         <div className="space-y-1.5">
           <Label className="text-[9px] font-black uppercase text-slate-400">
             Item Name
@@ -10000,6 +10862,7 @@ function Logo({ dark }: { dark: boolean }) {
     "date-fns": "^3.6.0",
     "downloadjs": "^1.4.7",
     "embla-carousel-react": "^8.6.0",
+    "framer-motion": "^12.34.0",
     "html-to-image": "^1.11.13",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.563.0",
