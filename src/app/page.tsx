@@ -13,8 +13,8 @@ import {
   Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PricingTable } from "@/components/PricingTable";
 import { PegTagLogo } from "@/components/PegTagLogo";
+import { PricingClientWrapper } from "@/components/PricingClientWrapper"; // ✅ Imported
 
 // Force dynamic because we are checking cookies (Auth)
 export const dynamic = "force-dynamic";
@@ -194,7 +194,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          {/* CLIENT COMPONENT WRAPPER FOR PRICING TABLE */}
+          {/* CLIENT COMPONENT WRAPPER */}
           <div className="bg-white rounded-3xl p-1 overflow-hidden shadow-2xl">
             <PricingClientWrapper />
           </div>
@@ -238,19 +238,4 @@ export default async function HomePage() {
       </footer>
     </div>
   );
-}
-
-// ---------------------------------------------------------
-// HELPER COMPONENT: Client-Side Wrapper for Pricing Table
-// ---------------------------------------------------------
-("use client");
-import { useRouter } from "next/navigation";
-
-function PricingClientWrapper() {
-  const router = useRouter();
-  const handleTierSelect = (tier: string) => {
-    // Direct traffic to login/signup to claim the tier
-    router.push(`/auth?intent=tier_select&tier=${tier}`);
-  };
-  return <PricingTable onSelectTier={handleTierSelect} />;
 }
