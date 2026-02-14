@@ -124,7 +124,7 @@ export function SettingsDialog({
                 </div>
               ) : (
                 // UNLOCKED STATE
-                <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:bg-slate-50 transition-colors">
+                <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer">
                   <Input
                     type="file"
                     name="logo"
@@ -187,7 +187,7 @@ export function SettingsDialog({
               <Button
                 type="submit"
                 disabled={isSaving}
-                className="w-full h-12 bg-slate-900 text-white font-bold rounded-xl"
+                className="w-full h-12 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-colors"
               >
                 {isSaving ? (
                   <Loader2 className="animate-spin" />

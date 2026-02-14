@@ -25,7 +25,7 @@ export function DashboardHeader({ user, merchant }: DashboardHeaderProps) {
   const isFree = tier === "free";
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         {/* Left: Brand */}
         <Link

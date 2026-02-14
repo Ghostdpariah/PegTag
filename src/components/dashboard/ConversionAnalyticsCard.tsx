@@ -118,7 +118,7 @@ export function ConversionAnalyticsCard({
           {onUpgradeClick && (
             <button
               onClick={onUpgradeClick}
-              className="text-[10px] font-bold text-orange-600 hover:text-orange-700 hover:underline uppercase tracking-wider"
+              className="text-[10px] font-bold text-orange-600 hover:text-orange-700 hover:underline uppercase tracking-wider transition-colors"
             >
               Upgrade →
             </button>

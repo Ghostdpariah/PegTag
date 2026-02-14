@@ -64,7 +64,7 @@ export function BankDetailsDialog({
               id="bankName"
               name="bankName"
               defaultValue={currentBank.bank_name || ""}
-              className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300"
+              className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 transition-colors"
             >
               <option value="">Select bank</option>
               {NIGERIAN_BANKS.map((bank) => (
@@ -105,7 +105,7 @@ export function BankDetailsDialog({
           <Button
             type="submit"
             disabled={isSaving}
-            className="w-full h-11 bg-slate-900 text-white font-bold rounded-xl text-sm"
+            className="w-full h-11 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition-colors"
           >
             {isSaving ? (
               <Loader2 className="h-4 w-4 animate-spin" />

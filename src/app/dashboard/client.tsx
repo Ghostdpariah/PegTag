@@ -231,7 +231,7 @@ export default function DashboardClient({
             </div>
 
             {/* Toolbar: icon actions */}
-            <div className="flex items-center gap-1 border border-slate-200 rounded-lg p-1 bg-white">
+            <div className="flex items-center gap-1 border border-slate-200 rounded-lg p-1 bg-white hover:border-slate-300 transition-colors">
               <AlertsIconPopover
                 disputesAway={metrics.disputesAwayFromRestricted}
                 manualDisputeRate={metrics.manualDisputeRate}
@@ -287,7 +287,7 @@ export default function DashboardClient({
                 <Button
                   variant="outline"
                   onClick={() => setShowSettings(true)}
-                  className="h-10 px-4 rounded-lg border-slate-200 gap-2"
+                  className="h-10 px-4 rounded-lg border-slate-200 gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors"
                 >
                   <ImagePlus className="h-4 w-4 text-slate-600" />
                   Add Brand Logo
@@ -295,7 +295,7 @@ export default function DashboardClient({
                 <Button
                   variant="outline"
                   onClick={() => setShowBankDetails(true)}
-                  className="h-10 px-4 rounded-lg border-slate-200 gap-2"
+                  className="h-10 px-4 rounded-lg border-slate-200 gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors"
                 >
                   <Building2 className="h-4 w-4 text-slate-600" />
                   Add Bank Details
@@ -308,7 +308,7 @@ export default function DashboardClient({
               <Button
                 variant="outline"
                 onClick={() => setShowSettings(true)}
-                className="h-10 px-4 rounded-lg border-slate-200 gap-2"
+                className="h-10 px-4 rounded-lg border-slate-200 gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors"
               >
                 <ImagePlus className="h-4 w-4 text-slate-600" />
                 Brand Settings
