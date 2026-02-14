@@ -30,14 +30,19 @@ export async function GET(req: Request) {
       try {
         const data = await scrapeBinanceAndOfficial(currency);
 
-        const { error } = await supabase.from("exchange_rates").upsert({
-          currency: currency,
-          rate: data.rate,
-          buffer_bps: data.bufferBps,
-          status: data.status,
-          source: data.source,
-          updated_at: new Date().toISOString(),
-        });
+        const { error } = await supabase
+          .from("exchange_rates")
+          .upsert(
+            {
+              currency: currency,
+              rate: data.rate,
+              buffer_bps: data.bufferBps,
+              status: data.status,
+              source: data.source,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "currency" },
+          );
 
         if (error) throw error;
         results.push({ currency, status: "updated" });

@@ -94,16 +94,39 @@ export function Calculator({
     (force = false) => {
       fetch(`/api/oracle?currency=${pegCurrency}`)
         .then((res) => res.json())
-        .then((data) =>
+        .then((data) => {
+          if (data.error) {
+            setOracle((prev) => ({
+              ...prev,
+              rate: prev.rate || 1680,
+              status: "FALLBACK",
+              bufferBps: 150,
+            }));
+            toast.error("FX rate unavailable. Using fallback.");
+            return;
+          }
           setOracle({
-            rate: data.rate,
+            rate: data.rate ?? 1680,
             status: data.status || "LIVE",
-            bufferBps: data.bufferBps || 150,
-          }),
-        );
+            bufferBps: data.bufferBps ?? 150,
+          });
+        })
+        .catch(() => {
+          setOracle((prev) => ({
+            ...prev,
+            rate: prev.rate || 1680,
+            status: "FALLBACK",
+            bufferBps: 150,
+          }));
+          toast.error("Failed to load FX rate. Using fallback.");
+        });
     },
     [pegCurrency],
   );
+
+  useEffect(() => {
+    if (mounted) fetchOracle();
+  }, [mounted, fetchOracle]);
 
   useEffect(() => {
     const costValue = parseFloat(costInput) || 0;

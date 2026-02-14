@@ -147,8 +147,10 @@ CREATE INDEX IF NOT EXISTS idx_daily_snapshots_merchant_date ON daily_snapshots(
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS exchange_rates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  currency text NOT NULL,
+  currency text NOT NULL UNIQUE,
   rate numeric NOT NULL,
+  buffer_bps int DEFAULT 150,
+  status text,
   source text,
   updated_at timestamptz DEFAULT now()
 );

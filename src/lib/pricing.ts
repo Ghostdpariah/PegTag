@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { supabaseAdmin } from "./supabase-admin";
 import { fetchWithRetry } from "./fetch-with-retry";
 
 export const PRICING_CONFIG = {
@@ -32,13 +32,8 @@ export async function fetchLiveRate(
   if (currency === "NGN")
     return { rate: 1, status: "FIXED", bufferBps: 0, source: "Fixed" };
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
-
   // 1. CHECK CACHE
-  const { data: cached } = await supabase
+  const { data: cached } = await supabaseAdmin
     .from("exchange_rates")
     .select("*")
     .eq("currency", currency)
@@ -52,9 +47,9 @@ export async function fetchLiveRate(
     if (age < PRICING_CONFIG.STALE_THRESHOLD_MS) {
       return {
         rate: cached.rate,
-        status: cached.status as any,
-        bufferBps: cached.buffer_bps,
-        source: `Cached (${cached.source})`,
+        status: (cached as any).status ?? "LIVE_SINGLE",
+        bufferBps: (cached as any).buffer_bps ?? 150,
+        source: `Cached (${cached.source ?? "DB"})`,
       };
     }
 
@@ -64,8 +59,8 @@ export async function fetchLiveRate(
     return {
       rate: cached.rate,
       status: "STALE",
-      bufferBps: cached.buffer_bps,
-      source: `Stale Cache (${cached.source})`,
+      bufferBps: (cached as any).buffer_bps ?? 150,
+      source: `Stale Cache (${cached.source ?? "DB"})`,
     };
   }
 

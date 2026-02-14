@@ -140,8 +140,10 @@ CREATE POLICY "Service role only security_events" ON security_events FOR ALL USI
 
 CREATE TABLE IF NOT EXISTS exchange_rates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  currency text NOT NULL,
+  currency text NOT NULL UNIQUE,
   rate numeric NOT NULL,
+  buffer_bps int DEFAULT 150,
+  status text,
   source text,
   updated_at timestamptz DEFAULT now()
 );
