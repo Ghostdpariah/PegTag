@@ -1,6 +1,7 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/SiteHeader"; // ✅ Use the smart header
@@ -37,6 +38,7 @@ export default function RootLayout({
         <main className="min-h-screen pt-16">{children}</main>
 
         <Toaster position="top-center" richColors />
+        <Analytics />
       </body>
     </html>
   );
