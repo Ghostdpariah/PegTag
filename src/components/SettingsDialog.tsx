@@ -34,10 +34,12 @@ export function SettingsDialog({
   const [isSaving, setIsSaving] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const isFree = tier === "free";
+  const canUploadLogo = tier !== "free"; // Starter+
+  const canEditBrandColor = tier === "growth" || tier === "business"; // Logo & Brand Colors
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isFree) return; // Double check
+    if (!canUploadLogo && !canEditBrandColor) return;
 
     setIsSaving(true);
     const formData = new FormData(e.currentTarget);
@@ -54,7 +56,7 @@ export function SettingsDialog({
   };
 
   const handleExport = () => {
-    if (isFree) {
+    if (tier !== "business") {
       setShowUpgrade(true);
       return;
     }
@@ -96,8 +98,7 @@ export function SettingsDialog({
                 Store Logo
               </Label>
 
-              {isFree ? (
-                // LOCKED STATE
+              {!canUploadLogo ? (
                 <div
                   onClick={() => setShowUpgrade(true)}
                   className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center bg-slate-50 cursor-pointer hover:bg-orange-50 hover:border-orange-200 group transition-all"
@@ -107,10 +108,10 @@ export function SettingsDialog({
                       <Lock className="h-5 w-5 text-slate-400 group-hover:text-orange-500" />
                     </div>
                     <span className="text-sm font-bold text-slate-600 group-hover:text-orange-700">
-                      Upload Custom Logo
+                      Custom Store Logo
                     </span>
                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 bg-white px-2 py-1 rounded border border-slate-200 group-hover:border-orange-200 group-hover:text-orange-600">
-                      Starter Feature
+                      Starter Plan
                     </span>
                   </div>
                 </div>
@@ -140,34 +141,42 @@ export function SettingsDialog({
               )}
             </div>
 
-            {/* Brand Color */}
-            <div className="space-y-2 opacity-100">
+            {/* Brand Color - Growth+ only (Logo & Brand Colors) */}
+            <div className="space-y-2">
               <Label className="text-xs font-bold uppercase text-slate-500">
-                Brand Color {isFree && "(Default)"}
+                Brand Color {!canEditBrandColor && "(Growth+)"}
               </Label>
-              <div className="flex gap-2">
-                <Input
-                  type="color"
-                  name="brandColor"
-                  disabled={isFree}
-                  defaultValue={currentSettings.brand_color || "#ea580c"}
-                  className="w-12 h-12 p-1 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                />
-                <Input
-                  type="text"
-                  disabled={isFree}
-                  defaultValue={
-                    isFree
-                      ? "#ea580c"
-                      : currentSettings.brand_color || "#ea580c"
-                  }
-                  className="flex-1 font-mono disabled:bg-slate-50 disabled:text-slate-400"
-                  readOnly={isFree}
-                />
-              </div>
+              {!canEditBrandColor ? (
+                <div
+                  onClick={() => setShowUpgrade(true)}
+                  className="flex gap-2 items-center p-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 cursor-pointer hover:bg-orange-50 hover:border-orange-200 group"
+                >
+                  <div className="w-12 h-12 rounded-lg bg-slate-200 flex items-center justify-center">
+                    <Lock className="h-5 w-5 text-slate-400" />
+                  </div>
+                  <span className="text-sm font-medium text-slate-500 group-hover:text-orange-600">
+                    Logo & Brand Colors — Upgrade to Growth
+                  </span>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    type="color"
+                    name="brandColor"
+                    defaultValue={currentSettings.brand_color || "#ea580c"}
+                    className="w-12 h-12 p-1 rounded-lg cursor-pointer"
+                  />
+                  <Input
+                    type="text"
+                    defaultValue={currentSettings.brand_color || "#ea580c"}
+                    className="flex-1 font-mono"
+                    readOnly
+                  />
+                </div>
+              )}
             </div>
 
-            {!isFree && (
+            {(canUploadLogo || canEditBrandColor) && (
               <Button
                 type="submit"
                 disabled={isSaving}
@@ -197,7 +206,7 @@ export function SettingsDialog({
               <span className="flex items-center gap-2">
                 <Download className="w-4 h-4" /> Export Audit Logs
               </span>
-              {isFree && (
+              {tier !== "business" && (
                 <Lock className="w-3 h-3 text-slate-400 group-hover:text-orange-500" />
               )}
             </Button>

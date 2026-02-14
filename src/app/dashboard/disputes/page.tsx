@@ -19,7 +19,7 @@ export default async function DisputesPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth");
 
-  // Fetch only locks requiring verification or currently disputed
+  // Fetch locks requiring verification or disputed
   const { data: locks, error } = await supabase
     .from("price_locks")
     .select(
@@ -34,5 +34,23 @@ export default async function DisputesPage() {
 
   if (error) console.error("Disputes Fetch Error:", error);
 
-  return <DisputesClient locks={locks || []} merchantId={user.id} />;
+  const { data: merchant } = await supabase
+    .from("merchants")
+    .select("manual_proofs_count, manual_disputes_count")
+    .eq("id", user.id)
+    .single();
+
+  const proofs = Math.max(10, merchant?.manual_proofs_count ?? 0);
+  const disputes = merchant?.manual_disputes_count ?? 0;
+  const disputesAwayFromRestricted = Math.ceil(
+    Math.max(0, 0.4 * proofs - disputes),
+  );
+
+  return (
+    <DisputesClient
+      locks={locks || []}
+      merchantId={user.id}
+      disputesAwayFromRestricted={disputesAwayFromRestricted}
+    />
+  );
 }

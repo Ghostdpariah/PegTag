@@ -8,12 +8,65 @@ import {
   Crown,
   Building2,
   ShieldCheck,
-  Plus,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
+
+const FEATURES_BY_TIER: Record<
+  SubscriptionTier,
+  { text: string; included: boolean }[]
+> = {
+  free: [
+    { text: "Unlimited Tag Creation", included: true },
+    { text: "Anti-Griefing Logic", included: true },
+    { text: "5 Active Locks", included: true },
+    { text: "10 Minute Duration", included: true },
+    { text: "No Auto-Verification", included: true },
+    { text: "No Custom Branding", included: true },
+    { text: "No Analytics", included: true },
+    { text: "No API Access", included: true },
+    { text: "Community", included: true },
+  ],
+  starter: [
+    { text: "Everything in Free Trial, plus:", included: true },
+    { text: "Unlimited Tag Creation", included: true },
+    { text: "Anti-Griefing Logic", included: true },
+    { text: "50 Active Locks", included: true },
+    { text: "20 Minute Duration", included: true },
+    { text: "Auto-Verify (Paystack)", included: true },
+    { text: "Custom Branding", included: true },
+    { text: "View Count Analytics", included: true },
+    { text: "No API Access", included: true },
+    { text: "Email Support", included: true },
+  ],
+  growth: [
+    { text: "Everything in Starter, plus:", included: true },
+    { text: "Unlimited Tag Creation", included: true },
+    { text: "Anti-Griefing Logic", included: true },
+    { text: "250 Active Locks", included: true },
+    { text: "45 Minute Duration", included: true },
+    { text: "Auto-Verify (Paystack)", included: true },
+    { text: "Custom Branding", included: true },
+    { text: "Volatility Reports", included: true },
+    { text: "No API Access", included: true },
+    { text: "Priority Support", included: true },
+  ],
+  business: [
+    { text: "Everything in Growth, plus:", included: true },
+    { text: "Unlimited Tag Creation", included: true },
+    { text: "Anti-Griefing Logic", included: true },
+    { text: "Unlimited Active Locks", included: true },
+    { text: "60 Minute Duration", included: true },
+    { text: "Auto-Verify (Paystack)", included: true },
+    { text: "Custom Branding", included: true },
+    { text: "Full Data Export", included: true },
+    { text: "API & Webhooks", included: true },
+    { text: "Dedicated Manager", included: true },
+  ],
+};
 
 export default function PricingPage() {
   const tiers = Object.values(PRICING_TIERS) as Array<
@@ -36,12 +89,12 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background pt-24 pb-20">
+    <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-20">
       <div className="container mx-auto px-4 md:px-6">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-slate-900 mb-4">
             Simple, Transparent{" "}
-            <span className="text-orange-600">Protection</span>.
+            <span className="text-orange-600">Protection</span>
           </h1>
           <p className="text-lg text-slate-500">
             Start for free. Upgrade when your volume demands automation.
@@ -51,44 +104,41 @@ export default function PricingPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
           {tiers.map((tier, i) => {
             const Icon = getIcon(tier.key);
-            const isGrowth = tier.key === "growth";
-            const previousTier = i > 0 ? tiers[i - 1] : null;
+            const isStarter = tier.key === "starter";
+            const features = FEATURES_BY_TIER[tier.key] || [];
 
             const FeatureItem = ({
               included,
               text,
-              highlight = false,
+              isHeader = false,
             }: {
               included: boolean;
               text: string;
-              highlight?: boolean;
+              isHeader?: boolean;
             }) => (
-              <li className="flex items-start gap-3 text-xs font-medium">
-                {included ? (
-                  <Check
-                    className={cn(
-                      "w-4 h-4 shrink-0",
-                      isGrowth ? "text-orange-400" : "text-orange-600",
-                    )}
-                  />
-                ) : (
-                  <X
-                    className={cn(
-                      "w-4 h-4 shrink-0",
-                      isGrowth ? "text-white/30" : "text-slate-300",
-                    )}
-                  />
+              <li
+                className={cn(
+                  "flex items-start gap-3 text-sm font-medium",
+                  isHeader && "font-bold text-slate-500 pt-1",
                 )}
+              >
+                {!isHeader && (
+                  included ? (
+                    <Check
+                      className={cn(
+                        "w-4 h-4 shrink-0 mt-0.5",
+                        isStarter ? "text-orange-400" : "text-emerald-500",
+                      )}
+                    />
+                  ) : (
+                    <X className="w-4 h-4 shrink-0 mt-0.5 text-slate-300" />
+                  )
+                )}
+                {isHeader && <span className="w-4 shrink-0" />}
                 <span
                   className={cn(
-                    included
-                      ? isGrowth
-                        ? "text-white/90"
-                        : "text-slate-700"
-                      : isGrowth
-                        ? "text-white/30"
-                        : "text-slate-400",
-                    highlight && included && "font-bold",
+                    included ? "text-slate-700" : "text-slate-400",
+                    isHeader && "text-orange-600",
                   )}
                 >
                   {text}
@@ -101,18 +151,18 @@ export default function PricingPage() {
                 key={tier.key}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1 }}
+                transition={{ delay: i * 0.08 }}
                 className={cn(
-                  "flex flex-col p-6 rounded-[2rem] border transition-all duration-300 relative",
-                  isGrowth
-                    ? "bg-slate-900 text-white border-slate-900 shadow-2xl scale-105 z-10"
-                    : "bg-white border-slate-200 text-slate-900 hover:border-orange-200 hover:shadow-xl",
+                  "flex flex-col p-6 rounded-3xl border-2 transition-all duration-300 relative bg-white",
+                  tier.popular
+                    ? "border-orange-400 shadow-xl shadow-orange-100/50 scale-[1.02] z-10"
+                    : "border-slate-200 hover:border-slate-300 hover:shadow-lg",
                 )}
               >
-                {isGrowth && (
-                  <div className="absolute top-0 inset-x-0 -mt-3 flex justify-center">
-                    <span className="bg-orange-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
-                      Best Value
+                {tier.popular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <span className="inline-flex items-center gap-1 bg-orange-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
+                      <Sparkles className="w-3 h-3" /> Best Value
                     </span>
                   </div>
                 )}
@@ -121,145 +171,60 @@ export default function PricingPage() {
                   <div
                     className={cn(
                       "w-10 h-10 rounded-xl flex items-center justify-center mb-4",
-                      isGrowth ? "bg-white/10" : "bg-orange-50",
+                      tier.popular ? "bg-orange-50" : "bg-slate-100",
                     )}
                   >
                     <Icon
                       className={cn(
                         "w-5 h-5",
-                        isGrowth ? "text-orange-400" : "text-orange-600",
+                        tier.popular ? "text-orange-600" : "text-slate-600",
                       )}
                     />
                   </div>
-                  <h3
-                    className={cn(
-                      "text-lg font-black uppercase tracking-wide",
-                      isGrowth ? "text-white" : "text-slate-900",
-                    )}
-                  >
+                  <h3 className="text-lg font-black text-slate-900 tracking-tight">
                     {tier.name}
                   </h3>
-                  <div className="flex items-baseline gap-1 mt-2">
-                    <span
-                      className={cn(
-                        "text-3xl font-black",
-                        isGrowth ? "text-white" : "text-slate-900",
-                      )}
-                    >
+                  <p className="text-xs text-slate-500 mt-1 font-medium">
+                    {tier.tagline}
+                  </p>
+                  <div className="flex items-baseline gap-1 mt-3">
+                    <span className="text-3xl font-black text-slate-900">
                       {tier.price === 0
                         ? "₦0"
                         : tier.price === -1
                           ? "Custom"
                           : `₦${tier.price.toLocaleString()}`}
                     </span>
-                    {tier.price > 0 && (
-                      <span
-                        className={cn(
-                          "text-xs font-medium",
-                          isGrowth ? "text-white/50" : "text-slate-400",
-                        )}
-                      >
-                        /mo
+                    {tier.price >= 0 && tier.price > 0 && (
+                      <span className="text-sm font-medium text-slate-400">
+                        /{tier.priceLabel}
                       </span>
                     )}
                   </div>
-                  <p
-                    className={cn(
-                      "text-xs mt-2 font-medium",
-                      isGrowth ? "text-white/60" : "text-slate-500",
-                    )}
-                  >
-                    {tier.key === "free" && "For testing the waters."}
-                    {tier.key === "starter" && "For instagram vendors."}
-                    {tier.key === "growth" && "For volume importers."}
-                    {tier.key === "business" && "For enterprise teams."}
-                  </p>
                 </div>
 
-                <ul className="space-y-3 mb-8 flex-1">
-                  {previousTier && (
-                    <li
-                      className={cn(
-                        "flex items-center gap-2 text-xs font-bold pb-2 mb-2 border-b",
-                        isGrowth
-                          ? "text-orange-400 border-white/10"
-                          : "text-orange-600 border-orange-50",
-                      )}
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Everything in {previousTier.name}, plus:</span>
-                    </li>
-                  )}
-
-                  <FeatureItem included={true} text="Unlimited Tag Creation" />
-                  <FeatureItem included={true} text="Anti-Griefing Logic" />
-                  <FeatureItem
-                    included={true}
-                    highlight={true}
-                    text={`${tier.locks >= 999999 ? "Unlimited" : tier.locks} Active Locks`}
-                  />
-                  <FeatureItem
-                    included={true}
-                    highlight={true}
-                    text={`${tier.durationMax} Minute Duration`}
-                  />
-                  <FeatureItem
-                    included={tier.paymentMethod !== "manual"}
-                    text={
-                      tier.paymentMethod !== "manual"
-                        ? "Auto-Verify (Paystack)"
-                        : "No Auto-Verification"
-                    }
-                  />
-                  <FeatureItem
-                    included={tier.branding !== "pegtag"}
-                    text={
-                      tier.branding !== "pegtag"
-                        ? "Custom Branding"
-                        : "No Custom Branding"
-                    }
-                  />
-
-                  {/* ✅ FIXED ANALYTICS LOGIC: Show Check for all tiers except 'free' */}
-                  <FeatureItem
-                    included={tier.key !== "free"}
-                    text={
-                      tier.key === "free"
-                        ? "No Analytics"
-                        : tier.key === "starter"
-                          ? "View Count Analytics"
-                          : tier.key === "growth"
-                            ? "Volatility Reports"
-                            : "Full Data Export"
-                    }
-                  />
-
-                  <FeatureItem
-                    included={tier.key === "business"}
-                    text={
-                      tier.key === "business"
-                        ? "API & Webhooks"
-                        : "No API Access"
-                    }
-                  />
-                  <FeatureItem included={true} text={tier.support} />
+                <ul className="space-y-2 mb-8 flex-1">
+                  {features.map((f, idx) => (
+                    <FeatureItem
+                      key={idx}
+                      included={f.included}
+                      text={f.text}
+                      isHeader={f.text.startsWith("Everything in")}
+                    />
+                  ))}
                 </ul>
 
-                <Link href={`/auth?tier=${tier.key}`}>
+                <Link href={`/auth?tier=${tier.key}`} className="mt-auto">
                   <Button
-                    variant={isGrowth ? "default" : "outline"}
+                    variant={tier.popular ? "default" : "outline"}
                     className={cn(
                       "w-full h-12 rounded-xl font-bold transition-all",
-                      isGrowth
-                        ? "bg-orange-600 hover:bg-orange-700 text-white border-0"
+                      tier.popular
+                        ? "bg-orange-600 hover:bg-orange-700 text-white border-0 shadow-md"
                         : "border-slate-200 hover:border-slate-900 hover:bg-slate-50",
                     )}
                   >
-                    {tier.price === 0
-                      ? "Start Free"
-                      : tier.price === -1
-                        ? "Contact Sales"
-                        : `Get ${tier.name}`}
+                    {tier.ctaText}
                   </Button>
                 </Link>
               </motion.div>

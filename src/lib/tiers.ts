@@ -1,58 +1,100 @@
 // src/lib/tiers.ts
+// Pricing model - exact match to product spec
 
 export type SubscriptionTier = "free" | "starter" | "growth" | "business";
 
-export const PRICING_TIERS = {
+export interface TierConfig {
+  key: SubscriptionTier;
+  name: string;
+  tagline: string;
+  price: number; // -1 = Custom
+  priceLabel: string; // "forever" | "month"
+  locks: number;
+  lockLabel: string;
+  overageFee: number;
+  overageLabel: string;
+  durationMax: number;
+  paymentMethod: "manual" | "paystack" | "api";
+  branding: "pegtag" | "custom_logo" | "logo_colors" | "white_label";
+  analytics: false | "views" | "volatility" | "full_export";
+  seats: "single" | "multiple";
+  support: string;
+  ctaText: string;
+  popular?: boolean;
+}
+
+export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
   free: {
     key: "free",
     name: "Free Trial",
+    tagline: "For testing the waters.",
     price: 0,
+    priceLabel: "forever",
     locks: 5,
-    lockLabel: "Lifetime Locks",
+    lockLabel: "Active Locks",
     overageFee: 0,
+    overageLabel: "Stops working at limit",
     durationMax: 10,
-    paymentMethod: "manual", // Forced Manual
+    paymentMethod: "manual",
     branding: "pegtag",
     analytics: false,
-    support: "Community",
+    seats: "single",
+    support: "Community Support",
+    ctaText: "Start Free",
   },
   starter: {
     key: "starter",
     name: "Starter",
+    tagline: "For instagram vendors.",
     price: 5000,
+    priceLabel: "mo",
     locks: 50,
-    lockLabel: "Locks / Month",
+    lockLabel: "Active Locks",
     overageFee: 150,
+    overageLabel: "₦150 per extra lock",
     durationMax: 20,
-    paymentMethod: "paystack", // Unlock Paystack
+    paymentMethod: "paystack",
     branding: "custom_logo",
     analytics: "views",
+    seats: "single",
     support: "Email Support",
+    ctaText: "Get Starter",
+    popular: true,
   },
   growth: {
     key: "growth",
     name: "Growth",
+    tagline: "For volume importers.",
     price: 20000,
+    priceLabel: "mo",
     locks: 250,
-    lockLabel: "Locks / Month",
+    lockLabel: "Active Locks",
     overageFee: 100,
+    overageLabel: "₦100 per extra lock",
     durationMax: 45,
     paymentMethod: "paystack",
-    branding: "white_label", // Remove PegTag Logo
+    branding: "logo_colors",
     analytics: "volatility",
+    seats: "single",
     support: "Priority Support",
+    ctaText: "Go Growth",
   },
   business: {
     key: "business",
     name: "Business",
-    price: -1, // Contact Sales
+    tagline: "For enterprise teams.",
+    price: -1,
+    priceLabel: "custom",
     locks: 999999,
-    lockLabel: "Custom Volume",
-    overageFee: 0, // Negotiated
+    lockLabel: "Unlimited Active Locks",
+    overageFee: 0,
+    overageLabel: "Negotiated overage",
     durationMax: 60,
     paymentMethod: "api",
     branding: "white_label",
     analytics: "full_export",
+    seats: "multiple",
     support: "Dedicated Manager",
+    ctaText: "Contact Sales",
   },
 };

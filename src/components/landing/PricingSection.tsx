@@ -8,88 +8,84 @@ import Link from "next/link"; // ✅ Optimized for Next.js navigation
 
 const plans = [
   {
+    tierKey: "free" as const,
     name: "Free Trial",
     price: "₦0",
-    period: "/forever",
-    description: "Testing It Out",
+    period: "",
+    description: "For testing the waters.",
     cta: "Start Free",
-    // ✅ Realigned variant to match your UI library types
     ctaVariant: "outline" as const,
     popular: false,
     features: [
-      "Unlimited Tags",
-      "5 Lifetime Locks",
-      "10 Minute Lock Duration",
-      "Manual Transfer Only",
-      "PegTag Logo Branding",
+      "Unlimited Tag Creation",
+      "Anti-Griefing Logic",
+      "5 Active Locks",
+      "10 Minute Duration",
+      "No Auto-Verification",
+      "No Custom Branding",
       "No Analytics",
-      "Single User",
-      "Community Support",
+      "No API Access",
+      "Community",
     ],
-    limits: ["Stops working at limit"],
     icon: Zap,
   },
   {
+    tierKey: "starter" as const,
     name: "Starter",
     price: "₦5,000",
-    period: "/month",
-    description: "Instagram Vendors",
+    period: "/mo",
+    description: "For instagram vendors.",
     cta: "Get Starter",
     ctaVariant: "default" as const,
     popular: true,
     features: [
-      "Unlimited Tags",
-      "50 Locks / Month",
-      "20 Minute Lock Duration",
-      "Paystack Link Payments",
-      "Custom Store Logo",
+      "Everything in Free Trial, plus:",
+      "50 Active Locks",
+      "20 Minute Duration",
+      "Auto-Verify (Paystack)",
+      "Custom Branding",
       "View Count Analytics",
-      "Single User",
+      "No API Access",
       "Email Support",
     ],
-    limits: ["₦150 per extra lock"],
     icon: Zap,
   },
   {
+    tierKey: "growth" as const,
     name: "Growth",
     price: "₦20,000",
-    period: "/month",
-    description: "Importers & Traders",
-    cta: "Go Growth",
+    period: "/mo",
+    description: "For volume importers.",
+    cta: "Get Growth",
     ctaVariant: "default" as const,
     popular: false,
     features: [
-      "Unlimited Tags",
-      "250 Locks / Month",
-      "45 Minute Lock Duration",
-      "Paystack Link Payments",
-      "Logo & Brand Colors",
-      "Volatility Report",
-      "Single User",
+      "Everything in Starter, plus:",
+      "250 Active Locks",
+      "45 Minute Duration",
+      "Volatility Reports",
+      "No API Access",
       "Priority Support",
     ],
-    limits: ["₦100 per extra lock"],
     icon: Crown,
   },
   {
+    tierKey: "business" as const,
     name: "Business",
     price: "Custom",
     period: "",
-    description: "High Volume Teams",
-    cta: "Join Waitlist",
+    description: "For enterprise teams.",
+    cta: "Contact Sales",
     ctaVariant: "outline" as const,
     popular: false,
     features: [
-      "Unlimited Tags",
-      "Custom Lock Volume",
-      "60 Minute Lock Duration",
-      "API & Webhook Integration",
-      "White Label (No PegTag)",
+      "Everything in Growth, plus:",
+      "Unlimited Active Locks",
+      "60 Minute Duration",
       "Full Data Export",
-      "Multiple Seats",
+      "API & Webhooks",
       "Dedicated Manager",
     ],
-    limits: ["Negotiated overage"],
     icon: Building2,
   },
 ];
@@ -132,7 +128,7 @@ export function PricingSection() {
             >
               {plan.popular && (
                 <div className="bg-primary text-primary-foreground text-center py-1.5 text-[10px] font-black uppercase tracking-widest">
-                  Most Popular
+                  Best Value
                 </div>
               )}
 
@@ -164,19 +160,21 @@ export function PricingSection() {
                 <div className="space-y-3 flex-1">
                   {plan.features.map((feature) => (
                     <div key={feature} className="flex items-start gap-2.5">
-                      <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                      <span className="text-sm text-foreground/80">
+                      {feature.startsWith("Everything in") ? (
+                        <span className="text-xs font-bold text-primary shrink-0">
+                          +
+                        </span>
+                      ) : (
+                        <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                      )}
+                      <span
+                        className={cn(
+                          "text-sm text-foreground/80",
+                          feature.startsWith("Everything in") &&
+                            "font-semibold text-primary/90",
+                        )}
+                      >
                         {feature}
-                      </span>
-                    </div>
-                  ))}
-                  {plan.limits.map((limit) => (
-                    <div key={limit} className="flex items-start gap-2.5">
-                      <div className="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center">
-                        <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
-                      </div>
-                      <span className="text-xs text-muted-foreground italic">
-                        {limit}
                       </span>
                     </div>
                   ))}
@@ -185,9 +183,7 @@ export function PricingSection() {
                 {/* CTA */}
                 <div className="mt-8">
                   {/* ✅ Link wrapper for pre-fetching and instant auth routing */}
-                  <Link
-                    href={`/auth?tier=${plan.name.toLowerCase().replace(" ", "_")}`}
-                  >
+                  <Link href={`/auth?tier=${plan.tierKey}`}>
                     <Button
                       variant={plan.ctaVariant}
                       className={cn(

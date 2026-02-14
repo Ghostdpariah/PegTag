@@ -19,6 +19,7 @@ import {
   Receipt,
   Calculator,
   ArrowRight,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/pegtag";
 import { cn } from "@/lib/utils";
 import { deletePegTagAction } from "@/app/actions/tags";
+import { exportLockEventsAction } from "@/app/actions/audit";
 import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
@@ -46,10 +48,21 @@ interface DashboardClientProps {
     trust_score: number;
     subscription_tier: SubscriptionTier;
     monthly_locks_used: number;
+    lock_credits?: number;
     overage_bill: number;
     paystack_success_count: number;
     brand_color?: string;
     logo_url?: string;
+  };
+  metrics: {
+    manualDisputeRate: number;
+    disputesAwayFromRestricted: number;
+    estimatedMonthlySavings: number;
+    affiliateRevenuePotential: number;
+    revenueProtected: number;
+    conversionPremium: number;
+    manualPaidCount: number;
+    paystackPaidCount: number;
   };
   userEmail: string;
 }
@@ -57,6 +70,7 @@ interface DashboardClientProps {
 export default function DashboardClient({
   tags: initialTags,
   merchantData,
+  metrics,
   userEmail,
 }: DashboardClientProps) {
   const router = useRouter();
@@ -69,14 +83,42 @@ export default function DashboardClient({
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportAudit = async () => {
+    setIsExporting(true);
+    try {
+      const result = await exportLockEventsAction();
+      if (result.success && result.csv) {
+        const blob = new Blob([result.csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pegtag-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success("Audit log exported");
+      } else {
+        toast.error(result.success ? "No data" : (result as { message: string }).message);
+      }
+    } catch {
+      toast.error("Export failed");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // SaaS Limits Logic
   const currentTier = PRICING_TIERS[merchantData.subscription_tier || "free"];
-  const usageCount = merchantData.monthly_locks_used || 0;
+  const isFreeTier = merchantData.subscription_tier === "free";
+  const usageCount = isFreeTier
+    ? 5 - Math.min(5, merchantData.lock_credits ?? 5) // Free: 5 - lock_credits = locks used
+    : (merchantData.monthly_locks_used || 0);
   const usageLimit = currentTier.locks;
   const hasOverage = merchantData.overage_bill > 0;
-  const isBlocked =
-    merchantData.subscription_tier === "free" && usageCount >= usageLimit;
+  const isBlocked = isFreeTier
+    ? (merchantData.lock_credits ?? 5) <= 0
+    : usageCount >= usageLimit;
 
   // Filter Logic
   const filteredTags = useMemo(() => {
@@ -176,6 +218,21 @@ export default function DashboardClient({
               </span>
             </div>
 
+            {/* Export Audit - Business only (Full Data Export) */}
+            {merchantData.subscription_tier === "business" && (
+              <Button
+                variant="outline"
+                onClick={handleExportAudit}
+                disabled={isExporting}
+                className="h-10 px-3 rounded-lg border-slate-200"
+              >
+                {isExporting ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-slate-600" />
+                ) : (
+                  <Download className="h-4 w-4 text-slate-600" />
+                )}
+              </Button>
+            )}
             {/* Settings */}
             <Button
               variant="outline"
@@ -203,8 +260,15 @@ export default function DashboardClient({
           </div>
         </div>
 
-        {/* Intelligence Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Intelligence Cards - Dynamic by tier (No Analytics for Free) */}
+        <div
+          className={cn(
+            "grid gap-6",
+            merchantData.subscription_tier === "free"
+              ? "grid-cols-1 md:grid-cols-1"
+              : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4",
+          )}
+        >
           <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-8 opacity-5">
               <ShieldCheck className="h-32 w-32" />
@@ -225,38 +289,106 @@ export default function DashboardClient({
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
-            <div className="space-y-1 relative z-10">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
-                <TrendingUp className="w-3 h-3 text-orange-500" /> Automation
-                Impact
-              </p>
-              <p className="text-sm font-medium text-slate-600 mt-2 leading-relaxed">
-                Paystack payments are converting{" "}
-                <strong className="text-slate-900">22% higher</strong> than
-                manual transfers this week.
-              </p>
-            </div>
-            <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between relative z-10">
-              <div>
-                <p className="text-[10px] uppercase font-bold text-slate-400">
-                  Verified Sales
-                </p>
-                <p className="text-lg font-black text-emerald-600">
-                  {merchantData.paystack_success_count}
-                </p>
+          {merchantData.subscription_tier !== "free" && (
+            <>
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                <div className="space-y-1 relative z-10">
+                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
+                    <TrendingUp className="w-3 h-3 text-orange-500" /> Automation
+                    Impact
+                  </p>
+                  <p className="text-sm font-medium text-slate-600 mt-2 leading-relaxed">
+                    Paystack converting{" "}
+                    <strong className="text-slate-900">
+                      {metrics.conversionPremium > 0
+                        ? `+${Math.round(metrics.conversionPremium)}%`
+                        : "0%"}
+                    </strong>{" "}
+                    vs manual transfers.
+                  </p>
+                </div>
+                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between relative z-10">
+                  <div>
+                    <p className="text-[10px] uppercase font-bold text-slate-400">
+                      Manual / Paystack
+                    </p>
+                    <p className="text-lg font-black text-emerald-600">
+                      {metrics.manualPaidCount} / {metrics.paystackPaidCount}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowUpgrade(true)}
+                    className="text-xs font-bold text-orange-600 hover:bg-orange-50"
+                  >
+                    Increase Limits <ArrowRight className="ml-1 w-3 h-3" />
+                  </Button>
+                </div>
               </div>
+
+              {(merchantData.subscription_tier === "starter" ||
+                merchantData.subscription_tier === "growth" ||
+                merchantData.subscription_tier === "business") && (
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                  <div className="space-y-1 relative z-10">
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                      Affiliate Revenue Potential
+                    </p>
+                    <p className="text-2xl font-black text-slate-900 mt-1">
+                      {formatNaira(metrics.affiliateRevenuePotential)}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      From Paystack volume
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {(merchantData.subscription_tier === "growth" ||
+                merchantData.subscription_tier === "business") && (
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                  <div className="space-y-1 relative z-10">
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                      Revenue Protected
+                    </p>
+                    <p className="text-2xl font-black text-emerald-600 mt-1">
+                      {formatNaira(metrics.revenueProtected)}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      High-risk locks verified
+                    </p>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Nudge - Only for Free/Manual users (Starter+ has Paystack) */}
+        {merchantData.subscription_tier === "free" &&
+          metrics.manualDisputeRate > 0 &&
+          metrics.estimatedMonthlySavings > 0 && (
+          <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-amber-900">
+                Your manual dispute rate is {Math.round(metrics.manualDisputeRate)}%.
+              </p>
+              <p className="text-sm text-amber-800 mt-0.5">
+                Switching to Paystack could save you {formatNaira(metrics.estimatedMonthlySavings)}/month in lost time.
+              </p>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
+                className="mt-2 border-amber-300 text-amber-800 hover:bg-amber-100"
                 onClick={() => setShowUpgrade(true)}
-                className="text-xs font-bold text-orange-600 hover:bg-orange-50"
               >
-                Increase Limits <ArrowRight className="ml-1 w-3 h-3" />
+                Upgrade to Paystack
               </Button>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Ledger Controls */}
         <div

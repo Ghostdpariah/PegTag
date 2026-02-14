@@ -386,18 +386,18 @@ export function Calculator({
             <SelectTrigger className="h-10 rounded-lg font-bold bg-white border-slate-200 text-sm">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="10">10 Minutes (Free)</SelectItem>
-              {tierConfig.durationMax >= 20 && (
-                <SelectItem value="20">20 Minutes (Starter)</SelectItem>
-              )}
-              {tierConfig.durationMax >= 45 && (
-                <SelectItem value="45">45 Minutes (Growth)</SelectItem>
-              )}
-              {tierConfig.durationMax >= 60 && (
-                <SelectItem value="60">60 Minutes (Business)</SelectItem>
-              )}
-            </SelectContent>
+          <SelectContent>
+            <SelectItem value="10">10 min (Free)</SelectItem>
+            {tierConfig.durationMax >= 20 && (
+              <SelectItem value="20">20 min (Starter)</SelectItem>
+            )}
+            {tierConfig.durationMax >= 45 && (
+              <SelectItem value="45">45 min (Growth)</SelectItem>
+            )}
+            {tierConfig.durationMax >= 60 && (
+              <SelectItem value="60">60 min (Business)</SelectItem>
+            )}
+          </SelectContent>
           </Select>
         </div>
 

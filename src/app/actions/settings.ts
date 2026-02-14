@@ -26,7 +26,7 @@ export async function updateMerchantSettingsAction(formData: FormData) {
     .eq("id", user.id)
     .single();
 
-  // 🔒 ENFORCEMENT: Block Free Tier
+  // 🔒 ENFORCEMENT: Block Free Tier (Starter+ can customize)
   if (!merchant || merchant.subscription_tier === "free") {
     return {
       success: false,
@@ -34,13 +34,15 @@ export async function updateMerchantSettingsAction(formData: FormData) {
     };
   }
 
-  const brandColor = formData.get("brandColor") as string;
+  const tier = merchant.subscription_tier;
+  const canEditColor = tier === "growth" || tier === "business";
+  const brandColor = formData.get("brandColor") as string | null;
   const logoFile = formData.get("logo") as File;
 
   let logoUrl = undefined;
 
   try {
-    // 2. Handle Logo Upload
+    // 2. Handle Logo Upload (Starter+)
     if (logoFile && logoFile.size > 0) {
       if (logoFile.size > 2 * 1024 * 1024)
         throw new Error("Logo must be under 2MB");
@@ -54,9 +56,14 @@ export async function updateMerchantSettingsAction(formData: FormData) {
       logoUrl = data.path;
     }
 
-    // 3. Update Merchant Profile
-    const updateData: any = { brand_color: brandColor };
+    // 3. Update Merchant Profile (brand_color only for Growth+)
+    const updateData: Record<string, unknown> = {};
     if (logoUrl) updateData.logo_url = logoUrl;
+    if (canEditColor && brandColor) updateData.brand_color = brandColor;
+
+    if (Object.keys(updateData).length === 0) {
+      return { success: true };
+    }
 
     const { error: dbError } = await supabaseAdmin
       .from("merchants")

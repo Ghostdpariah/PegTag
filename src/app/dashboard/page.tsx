@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import DashboardClient from "./client";
 import { type PegTagData, mapDatabaseToPegTag } from "@/lib/pegtag";
 import { type SubscriptionTier } from "@/lib/tiers";
+import { getDashboardMetrics } from "@/lib/dashboard-metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -57,12 +58,29 @@ export default async function DashboardPage() {
     .filter((lock) => lock.tags)
     .map((lock) => mapDatabaseToPegTag(lock, lock.tags));
 
-  // 5. Default Data Fallback
+  // 5. Fetch Dashboard Metrics (Nudge, Affiliate, Revenue Protected, Conversion)
+  let metrics;
+  try {
+    metrics = await getDashboardMetrics(user.id);
+  } catch {
+    metrics = {
+      manualDisputeRate: 0,
+      disputesAwayFromRestricted: 0,
+      estimatedMonthlySavings: 0,
+      affiliateRevenuePotential: 0,
+      revenueProtected: 0,
+      conversionPremium: 0,
+      manualPaidCount: 0,
+      paystackPaidCount: 0,
+    };
+  }
+
+  // 6. Default Data Fallback
   const safeMerchantData = merchant || {
     id: user.id,
     integrity_status: "GOOD",
     trust_score: 100,
-    lock_credits: 0,
+    lock_credits: 5,
     subscription_tier: "free" as SubscriptionTier,
     monthly_locks_used: 0,
     overage_bill: 0,
@@ -77,6 +95,7 @@ export default async function DashboardPage() {
     <DashboardClient
       tags={formattedTags}
       merchantData={safeMerchantData}
+      metrics={metrics}
       userEmail={user.email || ""}
     />
   );

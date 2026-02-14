@@ -77,3 +77,82 @@ export async function sendWelcomeEmail(userEmail: string, userName: string) {
     return { success: false, error };
   }
 }
+
+/**
+ * 📧 The Coach: Daily digest - "Yesterday you captured X% of lock intent."
+ */
+export async function sendCoachDigestEmail(
+  userEmail: string,
+  data: {
+    locksCreated: number;
+    locksPaid: number;
+    blockedPercent: number;
+  },
+) {
+  const captureRate = data.locksCreated > 0
+    ? Math.round((data.locksPaid / data.locksCreated) * 100)
+    : 100;
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [userEmail],
+      subject: `PegTag Daily: You captured ${captureRate}% of lock intent yesterday`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px;">Yesterday's Performance</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              You captured <strong>${captureRate}%</strong> of lock intent. ${data.blockedPercent}% were blocked for your protection.
+            </p>
+            <ul style="color: #475569; line-height: 1.8;">
+              <li>Locks created: ${data.locksCreated}</li>
+              <li>Locks paid: ${data.locksPaid}</li>
+            </ul>
+            <a href="https://pegtag.com.ng/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Coach digest error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
+ * 📧 The Warning: "You are X disputes away from RESTRICTED status."
+ */
+export async function sendDisputeWarningEmail(
+  userEmail: string,
+  disputesAway: number,
+) {
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [userEmail],
+      subject: `⚠️ PegTag: ${disputesAway} dispute${disputesAway === 1 ? "" : "s"} from RESTRICTED status`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #b91c1c; font-size: 22px;">Trust Score Warning</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              You are <strong>${disputesAway} dispute${disputesAway === 1 ? "" : "s"}</strong> away from RESTRICTED status. At 40% manual dispute rate, manual verification will be disabled and Paystack will be required.
+            </p>
+            <a href="https://pegtag.com.ng/dashboard/disputes" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">Review Disputes</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Warning email error:", error);
+    return { success: false, error };
+  }
+}

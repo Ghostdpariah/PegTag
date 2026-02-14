@@ -21,9 +21,11 @@ import {
 export default function DisputesClient({
   locks,
   merchantId,
+  disputesAwayFromRestricted = 0,
 }: {
   locks: any[];
   merchantId: string;
+  disputesAwayFromRestricted?: number;
 }) {
   const [processingId, setProcessingId] = useState<string | null>(null);
 
@@ -71,6 +73,14 @@ export default function DisputesClient({
         <p className="text-xs text-slate-500 font-bold mt-1">
           Verify manual uploads to maintain your Trust Score.
         </p>
+        {disputesAwayFromRestricted > 0 && disputesAwayFromRestricted <= 2 && (
+          <div className="mt-3 flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+            <p className="text-sm font-bold text-amber-800">
+              You are {disputesAwayFromRestricted} dispute{disputesAwayFromRestricted === 1 ? "" : "s"} away from RESTRICTED status. A single rejection will reduce your Trust Score by 3.
+            </p>
+          </div>
+        )}
       </div>
 
       {pendingLocks.length === 0 ? (

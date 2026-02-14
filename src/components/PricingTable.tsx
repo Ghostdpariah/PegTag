@@ -1,5 +1,5 @@
 // src/components/PricingTable.tsx
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PRICING_TIERS } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -18,53 +18,53 @@ export function PricingTable({
       business: "Unlimited",
     },
     {
-      name: "Lock Capacity",
-      free: "5 Lifetime Locks",
-      starter: "50 Locks / Month",
-      growth: "250 Locks / Month",
-      business: "Custom Volume",
+      name: "Anti-Griefing",
+      free: "✓",
+      starter: "✓",
+      growth: "✓",
+      business: "✓",
     },
     {
-      name: "Overage Fee",
-      free: "Stops Working",
-      starter: "₦150 per extra",
-      growth: "₦100 per extra",
-      business: "Negotiated",
+      name: "Active Locks",
+      free: "5",
+      starter: "50",
+      growth: "250",
+      business: "Unlimited",
     },
     {
-      name: "Lock Duration",
-      free: "10 Minutes",
-      starter: "20 Minutes",
-      growth: "45 Minutes",
-      business: "60 Minutes",
+      name: "Duration",
+      free: "10 min",
+      starter: "20 min",
+      growth: "45 min",
+      business: "60 min",
     },
     {
-      name: "Payment Method",
-      free: "Manual Transfer",
-      starter: "Paystack Link",
-      growth: "Paystack Link",
-      business: "API & Webhook",
+      name: "Payment",
+      free: "No Auto-Verification",
+      starter: "Auto-Verify (Paystack)",
+      growth: "Auto-Verify (Paystack)",
+      business: "Auto-Verify (Paystack)",
     },
     {
       name: "Branding",
-      free: "PegTag Branding",
-      starter: "Custom Store Logo",
-      growth: "Full White Label", // ✅ Updated Text
-      business: "Full White Label", // ✅ Updated Text
+      free: "No Custom Branding",
+      starter: "Custom Branding",
+      growth: "Custom Branding",
+      business: "Custom Branding",
     },
     {
       name: "Analytics",
-      free: "None",
-      starter: "View Counts",
-      growth: "Volatility Report",
+      free: "No Analytics",
+      starter: "View Count Analytics",
+      growth: "Volatility Reports",
       business: "Full Data Export",
     },
     {
-      name: "Team Access",
-      free: "Single User",
-      starter: "Single User",
-      growth: "Single User",
-      business: "Multiple Seats",
+      name: "API",
+      free: "No API Access",
+      starter: "No API Access",
+      growth: "No API Access",
+      business: "API & Webhooks",
     },
     {
       name: "Support",
@@ -92,7 +92,7 @@ export function PricingTable({
                 <h3
                   className={cn(
                     "text-xl font-black",
-                    key === "growth" ? "text-orange-600" : "text-slate-900",
+                    key === "starter" ? "text-orange-600" : "text-slate-900",
                   )}
                 >
                   {tier.name}
@@ -105,24 +105,20 @@ export function PricingTable({
                       : `₦${tier.price.toLocaleString()}`}
                   {tier.price > 0 && (
                     <span className="text-xs text-slate-500 font-medium">
-                      /mo
+                      /{tier.priceLabel}
                     </span>
                   )}
                 </p>
                 <Button
                   onClick={() => onSelectTier(key)}
-                  variant={key === "growth" ? "default" : "outline"}
+                  variant={key === "starter" ? "default" : "outline"}
                   className={cn(
                     "w-full mt-4 font-bold rounded-xl",
-                    key === "growth" &&
+                    key === "starter" &&
                       "bg-orange-600 hover:bg-orange-700 text-white",
                   )}
                 >
-                  {key === "free"
-                    ? "Current Plan"
-                    : key === "business"
-                      ? "Contact Sales"
-                      : `Get ${tier.name}`}
+                  {tier.ctaText}
                 </Button>
               </th>
             ))}

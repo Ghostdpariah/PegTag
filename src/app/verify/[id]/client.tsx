@@ -11,29 +11,64 @@ import {
   Clock,
   Loader2,
   CheckCircle2,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { uploadManualProofAction } from "@/app/actions/verify";
-import { logScanAction } from "@/app/actions/analytics"; // ✅ Added Analytics Import
+import { logPaymentStartAction } from "@/app/actions/analytics";
+
+function generateBuyerRiskScore(): number {
+  if (typeof navigator === "undefined") return 10;
+  let score = 10;
+  const ua = navigator.userAgent.toLowerCase();
+  if ((navigator as { webdriver?: boolean }).webdriver) score += 50;
+  if (ua.includes("headless") || ua.includes("phantom") || ua.includes("bot")) score += 40;
+  if (ua.includes("curl") || ua.includes("python")) score += 30;
+  return score;
+}
 
 export default function VerifyClient({ lockData }: { lockData: any }) {
   const [timeLeft, setTimeLeft] = useState<string>("");
   const [isExpired, setIsExpired] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(lockData.status);
+  const [buyerCaptchaPassed, setBuyerCaptchaPassed] = useState(false);
+  const [showBuyerCaptcha, setShowBuyerCaptcha] = useState(false);
+  const [captchaProblem, setCaptchaProblem] = useState({ q: "", a: 0 });
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
 
   const merchant = lockData.merchants;
   const tag = lockData.tags;
   const isRestricted = merchant.integrity_status === "RESTRICTED";
 
-  // ✅ ANALYTICS TRIGGER: Log view on mount
+  const buyerRiskScore = typeof window !== "undefined" ? generateBuyerRiskScore() : 10;
+  const needsBuyerCaptcha = buyerRiskScore > 30 && !buyerCaptchaPassed;
+
+  const initBuyerCaptcha = () => {
+    const n1 = Math.floor(Math.random() * 10) + 1;
+    const n2 = Math.floor(Math.random() * 10) + 1;
+    setCaptchaProblem({ q: `${n1} + ${n2}`, a: n1 + n2 });
+    setCaptchaAnswer("");
+    setShowBuyerCaptcha(true);
+  };
+
   useEffect(() => {
-    if (lockData?.id) {
-      logScanAction(lockData.id, navigator.userAgent).catch(console.error);
+    if (typeof window !== "undefined" && generateBuyerRiskScore() > 30) initBuyerCaptcha();
+  }, []);
+
+  const verifyBuyerCaptcha = () => {
+    if (parseInt(captchaAnswer) === captchaProblem.a) {
+      setBuyerCaptchaPassed(true);
+      setShowBuyerCaptcha(false);
+    } else {
+      toast.error("Incorrect answer");
+      initBuyerCaptcha();
     }
-  }, [lockData.id]);
+  };
+
+  // Manifesto II.1: Scan is read-only. No database writes on QR scan.
 
   // Countdown Timer Logic
   useEffect(() => {
@@ -69,6 +104,9 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
       return;
     }
 
+    // Telemetry: PAYMENT_START (buyer initiated manual path)
+    logPaymentStartAction(lockData.id, "MANUAL").catch(console.error);
+
     setIsUploading(true);
     const formData = new FormData();
     formData.append("receipt", file);
@@ -89,8 +127,10 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
     }
   };
 
-  // Paystack Integration (Simplified)
+  // Paystack Integration
   const initializePaystack = () => {
+    // Telemetry: PAYMENT_START (buyer initiated Paystack path)
+    logPaymentStartAction(lockData.id, "PAYSTACK").catch(console.error);
     toast.info("Initializing Secure Gateway...");
     // window.PaystackPop.setup({ ... })
   };
@@ -142,15 +182,35 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
           </div>
         </div>
 
-        {/* Payment Fork (Manifesto III.2) */}
-        <div className="p-8 space-y-6 bg-white">
+        {/* Payment Fork (Manifesto III.2) + Smart Friction (risk-based captcha) */}
+        <div className="p-8 space-y-6 bg-white relative">
+          {showBuyerCaptcha && (
+            <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center rounded-b-3xl p-6 border-t border-slate-100">
+              <ShieldAlert className="w-10 h-10 text-orange-600 mb-3" />
+              <h3 className="text-lg font-black text-slate-900 uppercase">Security Check</h3>
+              <p className="text-xs text-slate-500 mb-4">Verify you are human to continue.</p>
+              <div className="bg-slate-100 p-3 rounded-xl mb-4">
+                <p className="text-xl font-mono font-black text-slate-900">{captchaProblem.q} = ?</p>
+              </div>
+              <input
+                type="number"
+                value={captchaAnswer}
+                onChange={(e) => setCaptchaAnswer(e.target.value)}
+                className="w-full max-w-[120px] text-center font-bold text-lg h-12 rounded-lg border border-slate-200 mb-4"
+                placeholder="Answer"
+              />
+              <Button onClick={verifyBuyerCaptcha} className="w-full bg-orange-600 hover:bg-orange-700">
+                Verify & Continue
+              </Button>
+            </div>
+          )}
           <h3 className="text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">
             Select Payment Method
           </h3>
 
           <div className="space-y-4">
             <Button
-              disabled={isExpired}
+              disabled={isExpired || needsBuyerCaptcha}
               onClick={initializePaystack}
               className="w-full h-14 bg-slate-900 hover:bg-black text-white font-bold rounded-xl flex items-center justify-between px-6 shadow-md transition-all active:scale-[0.98]"
             >
@@ -167,12 +227,12 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
                   id="proof-upload"
                   accept="image/*,.pdf"
                   onChange={handleFileUpload}
-                  disabled={isExpired || isUploading}
+                  disabled={isExpired || isUploading || needsBuyerCaptcha}
                   className="hidden"
                 />
                 <Label htmlFor="proof-upload">
                   <div
-                    className={`w-full h-14 font-bold rounded-xl flex items-center justify-between px-6 border-2 border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors ${isExpired ? "opacity-50 pointer-events-none" : ""}`}
+                    className={`w-full h-14 font-bold rounded-xl flex items-center justify-between px-6 border-2 border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors ${isExpired || needsBuyerCaptcha ? "opacity-50 pointer-events-none" : ""}`}
                   >
                     <span className="flex items-center gap-2 text-slate-700">
                       {isUploading ? (

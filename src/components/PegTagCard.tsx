@@ -42,13 +42,14 @@ export function PegTagCard({
         style={{ backgroundColor: customColor }}
       >
         <div>
-          {/* ✅ FIXED LOGIC: If a custom logo is allowed & present, show it. Otherwise, ALWAYS default to PegTag. */}
           {branding !== "pegtag" && customLogo ? (
             <img
               src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${customLogo}`}
               alt="Store Logo"
               className="h-8 w-auto object-contain mb-2"
             />
+          ) : branding === "white_label" ? (
+            <span className="text-sm font-bold text-white/90">Your Brand</span>
           ) : (
             <div className="scale-75 origin-top-left opacity-90">
               <PegTagLogo theme="dark" />

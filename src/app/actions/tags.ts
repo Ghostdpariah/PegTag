@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { type CurrencyCode, type PegTagData } from "@/lib/pegtag";
 import { revalidatePath } from "next/cache";
 import { calculateSecurePrice } from "./oracle";
+import { logLockAction } from "./analytics";
 
 type CreateTagResponse =
   | { success: true; tag: PegTagData }
@@ -93,6 +94,9 @@ export async function createPegTagAction(data: {
         limitReached: true,
       };
     }
+
+    // 5. Telemetry: LOCK event (Scan → Lock → Payment Start)
+    await logLockAction(lockId);
 
     revalidatePath("/dashboard");
     revalidatePath("/history");
