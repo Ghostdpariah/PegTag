@@ -5,18 +5,21 @@
 // Competitors cannot inspect this to see our buffer logic.
 const ORACLE_CONFIG = {
   SAFETY_BUFFER: 1.015, // 1.5% Slippage protection
-  // In V2, we can add more secret variables here (e.g. Volatility Index)
+  // Nigeria VAT: 7.5% per Finance Act 2020. Only applicable if merchant is VAT-registered.
+  VAT_RATE: 0.075,
 };
 
 /**
  * The Core Logic.
  * Shared by the Preview (Calculator) and the Commit (Create Tag).
+ * @param includeVat - If true, applies 7.5% VAT on top of margin-inclusive price. Only for VAT-registered businesses.
  */
 export async function calculateSecurePrice(
   cost: number,
   margin: number,
   rate: number,
   isProtected: boolean,
+  includeVat = false,
 ) {
   let effectiveRate = rate;
 
@@ -29,10 +32,15 @@ export async function calculateSecurePrice(
   const baseCostNaira = cost * effectiveRate;
 
   // 2. Apply User Margin
-  const withMargin = baseCostNaira * (1 + margin / 100);
+  let priceBeforeVat = baseCostNaira * (1 + margin / 100);
 
-  // 3. Rounding Strategy (Nearest 100 for clean pricing)
-  const finalPrice = Math.ceil(withMargin / 100) * 100;
+  // 3. Apply VAT (Nigeria: 7.5%) — only if merchant is VAT-registered
+  if (includeVat) {
+    priceBeforeVat = priceBeforeVat * (1 + ORACLE_CONFIG.VAT_RATE);
+  }
+
+  // 4. Rounding Strategy (Nearest 100 for clean pricing)
+  const finalPrice = Math.ceil(priceBeforeVat / 100) * 100;
 
   return {
     finalPrice,
@@ -49,6 +57,7 @@ export async function consultOracleAction(
   margin: number,
   rate: number,
   uiMode: "protected" | "manual",
+  includeVat = false,
 ) {
   try {
     const { finalPrice } = await calculateSecurePrice(
@@ -56,6 +65,7 @@ export async function consultOracleAction(
       margin,
       rate,
       uiMode === "protected",
+      includeVat,
     );
 
     return { success: true, price: finalPrice };

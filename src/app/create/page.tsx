@@ -18,17 +18,19 @@ export default async function CreateTagPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth");
 
-  // Fetch Merchant Tier using Admin (Layer 1)
+  // Fetch Merchant Tier + Branding (Layer 1)
   const { data: merchant } = await supabaseAdmin
     .from("merchants")
-    .select("subscription_tier")
+    .select("subscription_tier, brand_color, logo_url")
     .eq("id", user.id)
     .single();
 
   const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+  const brandColor = merchant?.brand_color || "#ea580c";
+  const logoUrl = merchant?.logo_url || null;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-500">
+    <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-300">
       <div className="mb-6">
         <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
           New Price Lock
@@ -38,8 +40,12 @@ export default async function CreateTagPage() {
         </p>
       </div>
 
-      {/* ✅ FIX: Now interactive because it's wrapped in a Client Component */}
-      <CreateClient tier={tier} userEmail={user.email || ""} />
+      <CreateClient
+        tier={tier}
+        userEmail={user.email || ""}
+        brandColor={brandColor}
+        customLogo={logoUrl}
+      />
     </div>
   );
 }

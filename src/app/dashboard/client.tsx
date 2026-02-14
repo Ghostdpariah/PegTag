@@ -179,7 +179,7 @@ export default function DashboardClient({
         userEmail={userEmail}
       />
 
-      <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-500">
+      <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-300">
         {/* Header Summary */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -283,8 +283,22 @@ export default function DashboardClient({
                 </h2>
                 <span className="text-sm font-bold text-slate-500">/100</span>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-white/10 bg-white/5 text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                <ShieldCheck className="w-3 h-3" /> Good Standing
+              <div
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[10px] font-black uppercase tracking-widest",
+                  merchantData.integrity_status === "RESTRICTED"
+                    ? "border-red-500/30 bg-red-500/10 text-red-400"
+                    : merchantData.integrity_status === "WARNING"
+                      ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                      : "border-white/10 bg-white/5 text-emerald-400",
+                )}
+              >
+                <ShieldCheck className="w-3 h-3" />
+                {merchantData.integrity_status === "RESTRICTED"
+                  ? "Restricted"
+                  : merchantData.integrity_status === "WARNING"
+                    ? "Warning"
+                    : "Good Standing"}
               </div>
             </div>
           </div>
@@ -365,6 +379,32 @@ export default function DashboardClient({
           )}
         </div>
 
+        {/* Disputes Nudge - Link to Dispute Center when close to restricted */}
+        {metrics.disputesAwayFromRestricted > 0 &&
+          metrics.disputesAwayFromRestricted <= 5 && (
+            <Link
+              href="/dashboard/disputes"
+              className="block bg-amber-50 border border-amber-200 rounded-2xl p-4 hover:bg-amber-100/80 transition-colors"
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-amber-900">
+                    {metrics.disputesAwayFromRestricted} dispute
+                    {metrics.disputesAwayFromRestricted === 1 ? "" : "s"} away
+                    from restricted status
+                  </p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    Verify pending manual proofs to maintain your Trust Score.
+                  </p>
+                  <span className="inline-flex items-center gap-1 mt-2 text-xs font-bold text-amber-700">
+                    Go to Dispute Center <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </div>
+            </Link>
+          )}
+
         {/* Nudge - Only for Free/Manual users (Starter+ has Paystack) */}
         {merchantData.subscription_tier === "free" &&
           metrics.manualDisputeRate > 0 &&
@@ -400,10 +440,10 @@ export default function DashboardClient({
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
-              placeholder="Search active locks..."
+              placeholder="Search product or lock ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-orange-500 font-medium"
+              className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 font-medium"
             />
           </div>
           <div className="flex gap-2">
@@ -426,19 +466,21 @@ export default function DashboardClient({
 
         {/* Empty State / List */}
         {isEmpty ? (
-          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-12 flex flex-col items-center text-center space-y-4">
-            <div className="bg-white p-4 rounded-full shadow-sm">
-              <Calculator className="h-8 w-8 text-slate-400" />
+          <div className="bg-slate-50/80 border-2 border-dashed border-slate-200 rounded-3xl p-16 flex flex-col items-center text-center space-y-6">
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+              <Calculator className="h-10 w-10 text-slate-400" />
             </div>
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">Ledger Empty</h3>
-              <p className="text-sm text-slate-500">
-                Create your first price lock to start tracking.
+            <div className="space-y-1">
+              <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+                Ledger Empty
+              </h3>
+              <p className="text-sm text-slate-500 font-medium max-w-xs">
+                Create your first price lock to start tracking FX-protected prices.
               </p>
             </div>
             <Link href="/create">
-              <Button className="bg-slate-900 text-white font-bold">
-                Create Lock
+              <Button className="bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl h-12 px-6 shadow-md">
+                <Plus className="h-4 w-4 mr-2" /> Create Lock
               </Button>
             </Link>
           </div>
@@ -448,7 +490,7 @@ export default function DashboardClient({
               <div
                 key={tag.id}
                 onClick={() => handleCardClick(tag.id)}
-                className="group cursor-pointer bg-white border border-slate-200 rounded-2xl p-5 hover:border-orange-300 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="group cursor-pointer bg-white border border-slate-200/80 rounded-2xl p-5 hover:border-orange-300 hover:shadow-lg hover:shadow-orange-100/30 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 active:scale-[0.995]"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">

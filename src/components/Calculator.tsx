@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Lock, Crown, ShieldAlert, CheckCircle2 } from "lucide-react";
+import { Loader2, Lock, Crown, ShieldAlert, CheckCircle2, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,7 @@ import { createPegTagAction } from "../app/actions/tags";
 import { consultOracleAction } from "../app/actions/oracle";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { MessageCircle } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",
@@ -35,11 +36,15 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 interface CalculatorProps {
   merchantTier?: SubscriptionTier;
   onUpgradeTrigger?: () => void;
+  customLogo?: string | null;
+  customColor?: string;
 }
 
 export function Calculator({
   merchantTier = "free",
   onUpgradeTrigger,
+  customLogo = null,
+  customColor = "#ea580c",
 }: CalculatorProps) {
   const tierConfig = PRICING_TIERS[merchantTier];
 
@@ -62,6 +67,7 @@ export function Calculator({
   );
 
   const [manualRate, setManualRate] = useState<string>("");
+  const [includeVat, setIncludeVat] = useState(false);
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [basePrice, setBasePrice] = useState(0);
@@ -111,11 +117,12 @@ export function Calculator({
         parseFloat(margin) || 0,
         effectiveRate,
         uiMode,
+        includeVat,
       );
       if (response.success) setBasePrice(response.price);
     }, 500);
     return () => clearTimeout(timer);
-  }, [costInput, margin, manualRate, uiMode, oracle.rate]);
+  }, [costInput, margin, manualRate, uiMode, oracle.rate, includeVat]);
 
   // --- BLUEPRINT COMPLIANCE: RISK & CAPTCHA ---
   const generateRiskScore = () => {
@@ -171,6 +178,7 @@ export function Calculator({
         currentRate: effectiveRate,
         pegCurrency,
         riskScore,
+        includeVat,
       });
 
       if (!result.success) {
@@ -195,7 +203,12 @@ export function Calculator({
   if (generatedTag) {
     return (
       <div id="pegtag-result" className="space-y-4 animate-in zoom-in-95">
-        <PegTagCard tag={generatedTag} merchantTier={merchantTier} />
+        <PegTagCard
+          tag={generatedTag}
+          merchantTier={merchantTier}
+          customLogo={customLogo}
+          customColor={customColor}
+        />
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
             <Button
@@ -294,7 +307,7 @@ export function Calculator({
         )}
       </div>
 
-      <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
         {/* Inputs */}
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
@@ -367,6 +380,33 @@ export function Calculator({
           </div>
         </div>
 
+        {/* VAT (Nigeria: 7.5%) — with legal disclaimer */}
+        <div className="space-y-2 rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Label
+                htmlFor="vat-toggle"
+                className="text-xs font-bold uppercase text-slate-700 cursor-pointer"
+              >
+                Include VAT (7.5%)
+              </Label>
+              <Switch
+                id="vat-toggle"
+                checked={includeVat}
+                onCheckedChange={setIncludeVat}
+              />
+            </div>
+          </div>
+          <div className="flex gap-2 text-[10px] text-amber-800">
+            <Info className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+            <p className="font-medium leading-relaxed">
+              Only VAT-registered businesses in Nigeria may charge VAT. If you are not
+              registered with the Federal Inland Revenue Service (FIRS), you must not
+              include VAT. Verify your tax obligations before using this option.
+            </p>
+          </div>
+        </div>
+
         {/* 2. DURATION RESTRICTION (Manifesto) */}
         <div className="space-y-1.5">
           <div className="flex justify-between items-center">
@@ -403,7 +443,7 @@ export function Calculator({
 
         <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
           <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-            Est. Final Price
+            Est. Final Price{includeVat ? " (incl. VAT)" : ""}
           </span>
           <p className="text-xl font-black text-slate-900">
             {formatNaira(basePrice)}
@@ -414,7 +454,7 @@ export function Calculator({
       <Button
         onClick={handleGenerate}
         disabled={isGenerating}
-        className="w-full h-14 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-black uppercase shadow-lg"
+        className="w-full h-14 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-black uppercase shadow-lg shadow-orange-500/20"
       >
         {isGenerating ? (
           <Loader2 className="animate-spin" />

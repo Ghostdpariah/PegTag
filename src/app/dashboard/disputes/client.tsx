@@ -65,7 +65,7 @@ export default function DisputesClient({
   const pendingLocks = locks.filter((l) => l.status === "PENDING_VERIFICATION");
 
   return (
-    <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 animate-in fade-in duration-500">
+    <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 animate-in fade-in duration-300">
       <div>
         <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
           Dispute Center
@@ -84,10 +84,14 @@ export default function DisputesClient({
       </div>
 
       {pendingLocks.length === 0 ? (
-        <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center flex flex-col items-center">
-          <ShieldCheck className="h-12 w-12 text-emerald-300 mb-4" />
-          <h3 className="text-lg font-bold text-slate-900">All Clear</h3>
-          <p className="text-sm text-slate-500">
+        <div className="bg-slate-50/80 border-2 border-dashed border-slate-200 rounded-3xl p-16 text-center flex flex-col items-center">
+          <div className="bg-emerald-50 p-4 rounded-2xl mb-4">
+            <ShieldCheck className="h-12 w-12 text-emerald-500" />
+          </div>
+          <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">
+            All Clear
+          </h3>
+          <p className="text-sm text-slate-500 font-medium mt-1">
             No pending manual verifications.
           </p>
         </div>
@@ -96,7 +100,7 @@ export default function DisputesClient({
           {pendingLocks.map((lock) => (
             <div
               key={lock.id}
-              className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+              className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-6"
             >
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">

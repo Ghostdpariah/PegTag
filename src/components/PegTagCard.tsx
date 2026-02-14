@@ -5,7 +5,7 @@ import {
   type PegTagData,
 } from "@/lib/pegtag";
 import { PegTagLogo } from "./PegTagLogo";
-import { CheckCircle2, Clock, ShieldCheck, Tag, XCircle } from "lucide-react";
+import { Clock, ShieldCheck, Tag, Receipt, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type SubscriptionTier, PRICING_TIERS } from "@/lib/tiers";
 
@@ -28,11 +28,13 @@ export function PegTagCard({
   const branding = PRICING_TIERS[merchantTier].branding;
   const isProtected = tag.protectionMode === "protected";
 
+  const vatLabel = tag.includesVat ? "VAT inclusive" : "VAT exclusive";
+
   return (
     <div
       id="tag-receipt"
       className={cn(
-        "bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xl w-full max-w-sm mx-auto",
+        "bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xl shadow-slate-200/50 w-full max-w-sm mx-auto transition-shadow hover:shadow-2xl hover:shadow-slate-200/60",
         className,
       )}
     >
@@ -56,7 +58,7 @@ export function PegTagCard({
             </div>
           )}
 
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
+          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-sm border border-white/20 text-[10px] font-mono font-bold tracking-widest text-white/95">
             <Tag className="h-3 w-3" /> {tag.id.split("-").pop()}
           </div>
         </div>
@@ -70,12 +72,12 @@ export function PegTagCard({
         </div>
       </div>
 
-      <div className="p-6 space-y-6">
+      <div className="p-6 space-y-5">
         <div>
-          <h3 className="text-2xl font-black text-slate-900 uppercase leading-none break-words">
+          <h3 className="text-xl font-black text-slate-900 uppercase leading-tight break-words tracking-tight">
             {tag.productName}
           </h3>
-          <p className="text-xs font-bold text-slate-400 mt-2 uppercase tracking-wide">
+          <p className="text-xs font-semibold text-slate-400 mt-2 uppercase tracking-wide">
             Input:{" "}
             {tag.pegCurrency === "USD"
               ? "$"
@@ -86,21 +88,29 @@ export function PegTagCard({
           </p>
         </div>
 
-        <div className="py-4 border-y border-dashed border-slate-200">
-          <div className="flex justify-between items-baseline">
-            <span className="text-xs font-black uppercase text-slate-400 tracking-widest">
-              Final Price
-            </span>
-            <span className="text-4xl font-black text-orange-600 tracking-tighter">
-              {formatNaira(tag.finalPrice)}
-            </span>
+        <div className="py-4 px-4 -mx-1 rounded-2xl bg-slate-50/80 border border-slate-100">
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between items-baseline">
+              <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                Final Price
+              </span>
+              <span className="text-3xl font-black text-orange-600 tracking-tight">
+                {formatNaira(tag.finalPrice)}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-500">
+              <Receipt className="h-3 w-3" />
+              <span className="text-[10px] font-semibold uppercase tracking-wide">
+                {vatLabel}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest",
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest",
               color,
             )}
           >
@@ -113,8 +123,8 @@ export function PegTagCard({
           </div>
 
           {isProtected && (
-            <div className="flex items-center gap-1.5 text-emerald-600">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+              <ShieldCheck className="h-3 w-3" />
               <span className="text-[10px] font-black uppercase tracking-widest">
                 Auto-Pegged
               </span>
@@ -122,8 +132,8 @@ export function PegTagCard({
           )}
         </div>
 
-        <div className="text-center">
-          <p className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">
+        <div className="pt-2 text-center border-t border-slate-100">
+          <p className="text-[9px] text-slate-400 font-semibold uppercase tracking-widest">
             {isValid
               ? `Valid until ${formatTagDate(tag.validUntil)}`
               : "Price expired"}

@@ -56,7 +56,7 @@ export default function AuthPage() {
         <PegTagLogo size="lg" />
       </div>
 
-      <div className="w-full max-w-md bg-white rounded-[32px] shadow-xl shadow-slate-200/60 border border-slate-100 p-6 md:p-8">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100/80 p-6 md:p-8">
         {!isSent ? (
           /* STATE A: LOGIN FORM */
           <div className="space-y-6">

@@ -68,6 +68,7 @@ export interface PegTagData {
   createdAt: string;
   riskScoreSnapshot: number; // IMMUTABLE
   fxRateSnapshot: number; // IMMUTABLE
+  includesVat?: boolean; // true = VAT inclusive, false = VAT exclusive
 }
 
 export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
@@ -85,5 +86,6 @@ export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
     createdAt: lockRow.created_at,
     riskScoreSnapshot: lockRow.risk_score_snapshot,
     fxRateSnapshot: lockRow.fx_rate_snapshot,
+    includesVat: lockRow.includes_vat ?? false,
   };
 }

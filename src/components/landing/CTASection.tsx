@@ -39,9 +39,8 @@ export function CTASection() {
               {/* ✅ FIX: Button is now clickable */}
               <Link href="/auth">
                 <Button
-                  variant="secondary"
                   size="lg"
-                  className="h-14 px-8 rounded-xl font-bold"
+                  className="h-14 px-8 rounded-xl font-bold bg-orange-600 hover:bg-orange-700 text-white border-0 shadow-lg shadow-orange-500/20"
                 >
                   Create Your First Tag <ArrowRight className="ml-2 !size-5" />
                 </Button>

@@ -14,9 +14,16 @@ const UpgradeModal = dynamic(
 interface CreateClientProps {
   tier: SubscriptionTier;
   userEmail: string;
+  brandColor?: string;
+  customLogo?: string | null;
 }
 
-export default function CreateClient({ tier, userEmail }: CreateClientProps) {
+export default function CreateClient({
+  tier,
+  userEmail,
+  brandColor = "#ea580c",
+  customLogo = null,
+}: CreateClientProps) {
   const [showUpgrade, setShowUpgrade] = useState(false);
 
   return (
@@ -30,6 +37,8 @@ export default function CreateClient({ tier, userEmail }: CreateClientProps) {
       <Calculator
         merchantTier={tier}
         onUpgradeTrigger={() => setShowUpgrade(true)}
+        customLogo={customLogo}
+        customColor={brandColor}
       />
     </>
   );

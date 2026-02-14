@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Download, Loader2, Save, Upload, Lock, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { updateMerchantSettingsAction } from "@/app/actions/settings";
+import { exportLockEventsAction } from "@/app/actions/audit";
 import dynamic from "next/dynamic"; // For Upgrade Modal
 
 const UpgradeModal = dynamic(
@@ -55,21 +56,32 @@ export function SettingsDialog({
     setIsSaving(false);
   };
 
-  const handleExport = () => {
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExport = async () => {
     if (tier !== "business") {
       setShowUpgrade(true);
       return;
     }
-    // CSV Export Logic
-    const csvContent =
-      "data:text/csv;charset=utf-8,Date,Item,Price,Status\n2026-02-13,Sample Lock,5000,PAID";
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "pegtag_audit_log.csv");
-    document.body.appendChild(link);
-    link.click();
-    toast.success("Audit Log Downloaded");
+    setIsExporting(true);
+    try {
+      const result = await exportLockEventsAction();
+      if (result.success && result.csv) {
+        const blob = new Blob([result.csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pegtag-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success("Audit log exported");
+      } else {
+        toast.error(result.success ? "No data" : (result as { message: string }).message);
+      }
+    } catch {
+      toast.error("Export failed");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -81,7 +93,7 @@ export function SettingsDialog({
       />
 
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-md bg-white rounded-3xl border-0 p-8 shadow-2xl">
+        <DialogContent className="sm:max-w-md bg-white rounded-3xl border border-slate-100 p-8 shadow-2xl shadow-slate-200/50">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-2xl font-black text-slate-900 uppercase">
               Merchant Settings
@@ -201,10 +213,16 @@ export function SettingsDialog({
             <Button
               variant="outline"
               onClick={handleExport}
+              disabled={isExporting}
               className="w-full h-12 border-slate-200 font-bold rounded-xl text-slate-600 hover:text-slate-900 justify-between group"
             >
               <span className="flex items-center gap-2">
-                <Download className="w-4 h-4" /> Export Audit Logs
+                {isExporting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}{" "}
+                Export Audit Logs
               </span>
               {tier !== "business" && (
                 <Lock className="w-3 h-3 text-slate-400 group-hover:text-orange-500" />

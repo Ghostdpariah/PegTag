@@ -114,7 +114,7 @@ export function UpgradeModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-5xl p-0 overflow-hidden border-0 rounded-3xl shadow-2xl bg-[#F8FAFC]">
+      <DialogContent className="max-w-5xl p-0 overflow-hidden border border-slate-100 rounded-3xl shadow-2xl shadow-slate-200/50 bg-[#F8FAFC]">
         {/* Header */}
         <div className="bg-slate-900 p-8 text-center">
           <DialogTitle className="text-3xl font-black text-white uppercase tracking-tight">

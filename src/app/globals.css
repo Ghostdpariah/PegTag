@@ -27,8 +27,9 @@
   --color-popover-foreground: hsl(var(--popover-foreground));
 
   /* Custom Infrastructure Tokens */
-  --color-brand: hsl(var(--brand));
+  --color-brand: hsl(var(--primary));
   --color-emerald: hsl(var(--emerald));
+  --color-brand-muted: hsl(var(--brand-muted));
   --color-verified-bg: hsl(var(--verified-bg));
   --color-verified-foreground: hsl(var(--verified-foreground));
 }
@@ -51,6 +52,7 @@
     --radius: 0.75rem;
     --emerald: 160 84% 39%;
     --verified-bg: 151 81% 96%;
+    --brand-muted: 24 100% 96%;
     --verified-foreground: 152 69% 25%;
   }
 }

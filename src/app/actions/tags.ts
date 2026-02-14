@@ -33,6 +33,7 @@ export async function createPegTagAction(data: {
   currentRate: number;
   pegCurrency: CurrencyCode;
   riskScore: number; // Injected by Layer 3 (UI)
+  includeVat?: boolean; // Nigeria VAT 7.5% — only for VAT-registered businesses
 }): Promise<CreateTagResponse> {
   try {
     const cookieStore = await cookies();
@@ -53,6 +54,7 @@ export async function createPegTagAction(data: {
       data.margin,
       data.currentRate,
       data.uiMode === "protected",
+      data.includeVat ?? false,
     );
 
     const tagId = `TAG-${generateShortId()}`;
@@ -86,6 +88,12 @@ export async function createPegTagAction(data: {
 
     if (rpcError) throw new Error("Transaction Enclosure Failed");
 
+    // 3b. Persist VAT status for customer-facing tag
+    await supabaseAdmin
+      .from("price_locks")
+      .update({ includes_vat: data.includeVat ?? false })
+      .eq("id", lockId);
+
     // 4. HANDLE LIMITS
     if (rpcData.success === false && rpcData.message === "LIMIT_REACHED") {
       return {
@@ -118,6 +126,7 @@ export async function createPegTagAction(data: {
         createdAt: new Date().toISOString(),
         riskScoreSnapshot: data.riskScore,
         fxRateSnapshot: data.currentRate,
+        includesVat: data.includeVat ?? false,
       },
     };
   } catch (err) {

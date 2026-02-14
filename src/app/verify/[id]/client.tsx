@@ -12,6 +12,7 @@ import {
   Loader2,
   CheckCircle2,
   ShieldAlert,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -138,7 +139,7 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
   if (currentStatus === "PENDING_VERIFICATION" || currentStatus === "PAID") {
     return (
       <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 text-center border border-slate-100 animate-in zoom-in-95">
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/50 p-8 text-center border border-slate-100/80 animate-in zoom-in-95">
           <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="w-10 h-10" />
           </div>
@@ -157,7 +158,7 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] flex flex-col items-center py-12 px-4">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden border border-slate-100/80">
         {/* Header & Immutables */}
         <div className="p-8 text-center border-b bg-slate-50 relative">
           <div className="absolute top-4 right-4 bg-white border px-3 py-1 rounded-full flex items-center gap-1.5 text-xs font-bold text-slate-600 shadow-sm">
@@ -172,6 +173,12 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
           <h1 className="text-4xl font-black text-slate-900 tracking-tight">
             {formatNaira(lockData.final_price)}
           </h1>
+          <div className="mt-2 flex items-center justify-center gap-1.5 text-slate-500">
+            <Receipt className="h-3.5 w-3.5" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide">
+              {lockData.includes_vat ? "VAT inclusive" : "VAT exclusive"}
+            </span>
+          </div>
 
           <div className="mt-4 inline-flex items-center gap-2 text-[10px] font-mono text-slate-400 bg-white px-3 py-1.5 rounded-lg border">
             <span>FX SNAPSHOT: {lockData.fx_rate_snapshot}</span>
