@@ -29,7 +29,7 @@ export function DashboardHeader({ user, merchant }: DashboardHeaderProps) {
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         {/* Left: Brand */}
         <Link
-          href="/dashboard"
+          href="/"
           className="flex items-center gap-2 hover:opacity-80 transition-opacity duration-200"
         >
           <PegTagLogo size="sm" />

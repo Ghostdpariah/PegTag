@@ -1,6 +1,5 @@
 // src/app/page.tsx
 import { Metadata } from "next";
-import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { FeaturesSection } from "@/components/landing/FeaturesSection";
@@ -17,9 +16,7 @@ export const metadata: Metadata = {
 export default function LandingPage() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <Navbar />
-
-      {/* 2. Semantic Main tag for accessibility and SEO */}
+      {/* Header comes from SiteHeader in root layout */}
       <main className="flex-grow">
         <HeroSection />
         <HowItWorks />

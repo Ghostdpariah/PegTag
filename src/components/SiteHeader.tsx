@@ -1,8 +1,7 @@
 // src/components/SiteHeader.tsx
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { Navbar } from "@/components/landing/Navbar";
-import { DashboardHeader } from "@/components/DashboardHeader";
+import { HeaderSwitcher } from "@/components/HeaderSwitcher";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function SiteHeader() {
@@ -13,23 +12,17 @@ export async function SiteHeader() {
     { cookies: { getAll: () => cookieStore.getAll() } },
   );
 
-  // 1. Check Auth
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // 2. GUEST: Show Marketing Navbar
-  if (!user) {
-    return <Navbar />;
-  }
+  const { data: merchant } = user
+    ? await supabaseAdmin
+        .from("merchants")
+        .select("subscription_tier")
+        .eq("id", user.id)
+        .single()
+    : { data: null };
 
-  // 3. USER: Fetch Merchant Data for Tier badge
-  const { data: merchant } = await supabaseAdmin
-    .from("merchants")
-    .select("subscription_tier")
-    .eq("id", user.id)
-    .single();
-
-  // 4. USER: Show Dashboard Header
-  return <DashboardHeader user={user} merchant={merchant} />;
+  return <HeaderSwitcher user={user} merchant={merchant} />;
 }

@@ -5,12 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PegTagLogo } from "@/components/PegTagLogo";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LayoutDashboard, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { User } from "@supabase/supabase-js";
 
-export function Navbar() {
+interface NavbarProps {
+  user?: User | null;
+}
+
+export function Navbar({ user = null }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+  const isSignedIn = !!user;
 
   const navLinks = [
     // { label: "How we protect you", href: "/protection" },
@@ -50,25 +56,51 @@ export function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <Link href="/auth">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs font-bold uppercase tracking-widest"
-              >
-                Log In
-              </Button>
-            </Link>
-
-            <Link href="/auth">
-              <Button
-                variant="default"
-                size="sm"
-                className="bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
-              >
-                Start Free
-              </Button>
-            </Link>
+            {isSignedIn ? (
+              <>
+                <Link href="/dashboard">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs font-bold uppercase tracking-widest"
+                  >
+                    <LayoutDashboard className="h-3.5 w-3.5 mr-1.5" />
+                    Dashboard
+                  </Button>
+                </Link>
+                <Link href="/create">
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1.5" />
+                    New Lock
+                  </Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/auth">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs font-bold uppercase tracking-widest"
+                  >
+                    Log In
+                  </Button>
+                </Link>
+                <Link href="/auth">
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+                  >
+                    Start Free
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Toggle */}
@@ -104,24 +136,49 @@ export function Navbar() {
               </Link>
             ))}
             <div className="flex flex-col gap-2 pt-2">
-              <Link href="/auth" onClick={() => setMobileOpen(false)}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full justify-start text-xs font-bold uppercase tracking-widest"
-                >
-                  Log In
-                </Button>
-              </Link>
-              <Link href="/auth" onClick={() => setMobileOpen(false)}>
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="w-full bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
-                >
-                  Start Free
-                </Button>
-              </Link>
+              {isSignedIn ? (
+                <>
+                  <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start text-xs font-bold uppercase tracking-widest"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5 mr-2" /> Dashboard
+                    </Button>
+                  </Link>
+                  <Link href="/create" onClick={() => setMobileOpen(false)}>
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="w-full bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+                    >
+                      <Plus className="h-3.5 w-3.5 mr-2" /> New Lock
+                    </Button>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/auth" onClick={() => setMobileOpen(false)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start text-xs font-bold uppercase tracking-widest"
+                    >
+                      Log In
+                    </Button>
+                  </Link>
+                  <Link href="/auth" onClick={() => setMobileOpen(false)}>
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="w-full bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
+                    >
+                      Start Free
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}
