@@ -3,13 +3,11 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendCoachDigestEmail, sendDisputeWarningEmail } from "@/lib/mail";
 
-// Protect this route from public access (ensure CRON_SECRET is set in Vercel)
+// Protect this route from public access (CRON_SECRET must be set; cronjob.org sends Bearer token)
 export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET;
   const authHeader = req.headers.get("authorization");
-  if (
-    process.env.CRON_SECRET &&
-    authHeader !== `Bearer ${process.env.CRON_SECRET}`
-  ) {
+  if (!secret || authHeader !== `Bearer ${secret}`) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

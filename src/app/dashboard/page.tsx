@@ -72,6 +72,8 @@ export default async function DashboardPage() {
       conversionPremium: 0,
       manualPaidCount: 0,
       paystackPaidCount: 0,
+      successRate: 100,
+      disputeRate: 0,
     };
   }
 
@@ -89,6 +91,10 @@ export default async function DashboardPage() {
     paystack_success_count: 0,
     brand_color: "#ea580c",
     logo_url: null,
+    bank_name: null,
+    bank_account_number: null,
+    bank_account_name: null,
+    business_name: null,
   };
 
   return (

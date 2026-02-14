@@ -36,7 +36,9 @@ export async function updateMerchantSettingsAction(formData: FormData) {
 
   const tier = merchant.subscription_tier;
   const canEditColor = tier === "growth" || tier === "business";
+  const canEditBusinessName = tier === "starter" || tier === "growth" || tier === "business";
   const brandColor = formData.get("brandColor") as string | null;
+  const businessName = formData.get("businessName") as string | null;
   const logoFile = formData.get("logo") as File;
 
   let logoUrl = undefined;
@@ -56,10 +58,11 @@ export async function updateMerchantSettingsAction(formData: FormData) {
       logoUrl = data.path;
     }
 
-    // 3. Update Merchant Profile (brand_color only for Growth+)
+    // 3. Update Merchant Profile
     const updateData: Record<string, unknown> = {};
     if (logoUrl) updateData.logo_url = logoUrl;
     if (canEditColor && brandColor) updateData.brand_color = brandColor;
+    if (canEditBusinessName) updateData.business_name = businessName?.trim() || null;
 
     if (Object.keys(updateData).length === 0) {
       return { success: true };

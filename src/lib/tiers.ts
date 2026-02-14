@@ -17,6 +17,7 @@ export interface TierConfig {
   paymentMethod: "manual" | "paystack" | "api";
   branding: "pegtag" | "custom_logo" | "logo_colors" | "white_label";
   analytics: false | "views" | "volatility" | "full_export";
+  canExportAudit?: boolean; // Growth+ can export audit logs
   seats: "single" | "multiple";
   support: string;
   ctaText: string;
@@ -75,6 +76,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     paymentMethod: "paystack",
     branding: "logo_colors",
     analytics: "volatility",
+    canExportAudit: true,
     seats: "single",
     support: "Priority Support",
     ctaText: "Go Growth",
@@ -93,6 +95,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     paymentMethod: "api",
     branding: "white_label",
     analytics: "full_export",
+    canExportAudit: true,
     seats: "multiple",
     support: "Dedicated Manager",
     ctaText: "Contact Sales",

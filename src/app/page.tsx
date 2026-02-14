@@ -5,7 +5,6 @@ import { HeroSection } from "@/components/landing/HeroSection";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { FeaturesSection } from "@/components/landing/FeaturesSection";
 import { PricingSection } from "@/components/landing/PricingSection";
-import { CTASection } from "@/components/landing/CTASection";
 import { Footer } from "@/components/landing/Footer";
 
 // 1. Metadata API for SEO Optimization
@@ -26,7 +25,6 @@ export default function LandingPage() {
         <HowItWorks />
         <FeaturesSection />
         <PricingSection />
-        <CTASection />
       </main>
 
       <Footer />

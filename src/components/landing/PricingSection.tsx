@@ -183,13 +183,14 @@ export function PricingSection() {
                 {/* CTA */}
                 <div className="mt-8">
                   {/* ✅ Link wrapper for pre-fetching and instant auth routing */}
-                  <Link href={`/auth?tier=${plan.tierKey}`}>
+                  <Link href={`/auth?tier=${plan.tierKey}`} className="block">
                     <Button
                       variant={plan.ctaVariant}
                       className={cn(
-                        "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all",
+                        "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all duration-200",
                         plan.popular &&
-                          "bg-orange-600 hover:bg-orange-700 text-white shadow-lg shadow-orange-100",
+                          "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white shadow-lg shadow-orange-100",
+                        !plan.popular && "hover:scale-[1.02]",
                       )}
                       size="lg"
                     >

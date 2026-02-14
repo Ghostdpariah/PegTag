@@ -15,6 +15,15 @@ interface PegTagCardProps {
   merchantTier?: SubscriptionTier;
   customLogo?: string | null;
   customColor?: string;
+  businessName?: string | null;
+}
+
+function buildLogoUrl(path: string): string {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) return "";
+  return path.startsWith("http")
+    ? path
+    : `${base}/storage/v1/object/public/logos/${path}`;
 }
 
 export function PegTagCard({
@@ -23,50 +32,59 @@ export function PegTagCard({
   merchantTier = "free",
   customLogo,
   customColor = "#ea580c",
+  businessName,
 }: PegTagCardProps) {
-  const { isValid, label, variant, color } = getValidityStatus(tag.validUntil);
+  const { isValid, label, color } = getValidityStatus(tag.validUntil);
   const branding = PRICING_TIERS[merchantTier].branding;
   const isProtected = tag.protectionMode === "protected";
 
   const vatLabel = tag.includesVat ? "VAT inclusive" : "VAT exclusive";
+  const isBranded = branding !== "pegtag" && (customLogo || businessName);
 
   return (
     <div
       id="tag-receipt"
       className={cn(
-        "bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xl shadow-slate-200/50 w-full max-w-sm mx-auto transition-shadow hover:shadow-2xl hover:shadow-slate-200/60",
+        "bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xl shadow-slate-200/40 w-full max-w-sm mx-auto",
+        "transition-shadow duration-200 hover:shadow-xl hover:shadow-slate-200/50",
         className,
       )}
     >
-      {/* 1. BRANDING HEADER */}
+      {/* Branding header */}
       <div
-        className="p-5 text-white flex justify-between items-start transition-colors"
+        className="px-6 py-5 text-white flex justify-between items-start"
         style={{ backgroundColor: customColor }}
       >
-        <div>
-          {branding !== "pegtag" && customLogo ? (
+        <div className="min-w-0 flex-1">
+          {isBranded && customLogo ? (
             <img
-              src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${customLogo}`}
-              alt="Store Logo"
-              className="h-8 w-auto object-contain mb-2"
+              src={buildLogoUrl(customLogo)}
+              alt={businessName || "Store logo"}
+              className="h-10 w-auto max-w-[120px] object-contain object-left mb-3"
             />
-          ) : branding === "white_label" ? (
-            <span className="text-sm font-bold text-white/90">Your Brand</span>
+          ) : branding === "white_label" && businessName ? (
+            <span className="text-sm font-bold text-white/95 truncate block">
+              {businessName}
+            </span>
           ) : (
-            <div className="scale-75 origin-top-left opacity-90">
-              <PegTagLogo theme="dark" />
+            <div className="opacity-95">
+              <PegTagLogo theme="dark" size="md" />
             </div>
           )}
-
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-sm border border-white/20 text-[10px] font-mono font-bold tracking-widest text-white/95">
-            <Tag className="h-3 w-3" /> {tag.id.split("-").pop()}
+          <div
+            className={cn(
+              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold tracking-widest",
+              isBranded ? "bg-white/20 border border-white/30" : "bg-white/15 border border-white/20",
+            )}
+          >
+            <Tag className="h-3 w-3 shrink-0" /> {tag.id.split("-").pop()}
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-[9px] font-black uppercase text-white/70 tracking-widest">
+        <div className="text-right shrink-0 ml-4">
+          <p className="text-[9px] font-semibold uppercase text-white/80 tracking-widest">
             Locked Rate
           </p>
-          <p className="text-lg font-bold tabular-nums leading-tight">
+          <p className="text-base font-bold tabular-nums">
             ₦{tag.fxRateSnapshot.toLocaleString()}
           </p>
         </div>
@@ -74,10 +92,12 @@ export function PegTagCard({
 
       <div className="p-6 space-y-5">
         <div>
-          <h3 className="text-xl font-black text-slate-900 uppercase leading-tight break-words tracking-tight">
-            {tag.productName}
+          <h3 className="text-xl font-bold text-slate-900 leading-tight break-words tracking-tight">
+            {businessName && isBranded
+              ? `${businessName} — ${tag.productName}`
+              : tag.productName}
           </h3>
-          <p className="text-xs font-semibold text-slate-400 mt-2 uppercase tracking-wide">
+          <p className="text-xs font-medium text-slate-500 mt-1.5 uppercase tracking-wide">
             Input:{" "}
             {tag.pegCurrency === "USD"
               ? "$"
@@ -88,19 +108,19 @@ export function PegTagCard({
           </p>
         </div>
 
-        <div className="py-4 px-4 -mx-1 rounded-2xl bg-slate-50/80 border border-slate-100">
-          <div className="flex flex-col gap-1">
+        <div className="py-4 px-4 rounded-xl bg-slate-50 border border-slate-100">
+          <div className="flex flex-col gap-1.5">
             <div className="flex justify-between items-baseline">
-              <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">
+              <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider">
                 Final Price
               </span>
-              <span className="text-3xl font-black text-orange-600 tracking-tight">
+              <span className="text-2xl font-bold text-slate-900 tabular-nums">
                 {formatNaira(tag.finalPrice)}
               </span>
             </div>
             <div className="flex items-center gap-1.5 text-slate-500">
-              <Receipt className="h-3 w-3" />
-              <span className="text-[10px] font-semibold uppercase tracking-wide">
+              <Receipt className="h-3 w-3 shrink-0" />
+              <span className="text-[10px] font-medium uppercase tracking-wide">
                 {vatLabel}
               </span>
             </div>
@@ -110,7 +130,7 @@ export function PegTagCard({
         <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest",
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-wider",
               color,
             )}
           >
@@ -123,17 +143,17 @@ export function PegTagCard({
           </div>
 
           {isProtected && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
-              <ShieldCheck className="h-3 w-3" />
-              <span className="text-[10px] font-black uppercase tracking-widest">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100">
+              <ShieldCheck className="h-3 w-3 shrink-0" />
+              <span className="text-[10px] font-semibold uppercase tracking-wider">
                 Auto-Pegged
               </span>
             </div>
           )}
         </div>
 
-        <div className="pt-2 text-center border-t border-slate-100">
-          <p className="text-[9px] text-slate-400 font-semibold uppercase tracking-widest">
+        <div className="pt-3 border-t border-slate-100">
+          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider text-center">
             {isValid
               ? `Valid until ${formatTagDate(tag.validUntil)}`
               : "Price expired"}

@@ -214,14 +214,14 @@ export default function PricingPage() {
                   ))}
                 </ul>
 
-                <Link href={`/auth?tier=${tier.key}`} className="mt-auto">
+                <Link href={`/auth?tier=${tier.key}`} className="mt-auto block">
                   <Button
                     variant={tier.popular ? "default" : "outline"}
                     className={cn(
-                      "w-full h-12 rounded-xl font-bold transition-all",
+                      "w-full h-12 rounded-xl font-bold transition-all duration-200",
                       tier.popular
-                        ? "bg-orange-600 hover:bg-orange-700 text-white border-0 shadow-md"
-                        : "border-slate-200 hover:border-slate-900 hover:bg-slate-50",
+                        ? "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white border-0 shadow-md"
+                        : "border-slate-200 hover:border-slate-900 hover:bg-slate-50 hover:scale-[1.02]",
                     )}
                   >
                     {tier.ctaText}

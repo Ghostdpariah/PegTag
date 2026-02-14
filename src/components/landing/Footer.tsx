@@ -28,25 +28,25 @@ export function Footer() {
             <div className="flex flex-col space-y-2.5">
               <Link
                 href="/features"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Features
               </Link>
               <Link
                 href="/pricing"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Pricing
               </Link>
               <Link
                 href="/how-it-works"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 How It Works
               </Link>
               <Link
                 href="/dashboard"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Dashboard
               </Link>
@@ -61,25 +61,25 @@ export function Footer() {
             <div className="flex flex-col space-y-2.5">
               <Link
                 href="/about"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 About Us
               </Link>
               <a
                 href="#"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Blog
               </a>
               <a
                 href="mailto:support@pegtag.com.ng"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Support
               </a>
               <a
                 href="mailto:sales@pegtag.com.ng"
-                className="text-sm text-white/70 hover:text-white transition-colors"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Contact Sales
               </a>
@@ -97,13 +97,13 @@ export function Footer() {
             {/* ✅ FIXED: Corrected real routes for legal documents */}
             <Link
               href="/privacy"
-              className="text-xs text-white/40 hover:text-white transition-colors"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
             >
               Privacy Policy
             </Link>
             <Link
               href="/terms"
-              className="text-xs text-white/40 hover:text-white transition-colors"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
             >
               Terms of Service
             </Link>

@@ -3,16 +3,57 @@
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import crypto from "crypto";
+import { logSecurityEvent } from "@/lib/security-log";
+import { getProofUploadLimiter, checkRateLimit, getClientIdentifier } from "@/lib/rate-limit";
+import { lockIdSchema, proofUploadSchema } from "@/lib/validations";
 
 export async function uploadManualProofAction(formData: FormData) {
   try {
+    const limiter = getProofUploadLimiter();
+    const identifier = await getClientIdentifier();
+    const limitResult = await checkRateLimit(limiter, identifier);
+    if (!limitResult.success) {
+      await logSecurityEvent({ eventType: "proof_upload", outcome: "blocked", metadata: { reason: "rate_limit" } });
+      return { success: false, message: limitResult.message };
+    }
+
     const file = formData.get("receipt") as File;
-    const lockId = formData.get("lockId") as string;
+    const lockId = String(formData.get("lockId") || "").trim();
     if (!file || !lockId) throw new Error("Missing data");
 
-    // 1. Anti-Griefing: Generate SHA-256 Hash of the file buffer
+    const lockIdResult = lockIdSchema.safeParse(lockId);
+    if (!lockIdResult.success) {
+      await logSecurityEvent({ eventType: "proof_upload", outcome: "blocked", resource: lockId, metadata: { reason: "invalid_format" } });
+      return { success: false, message: lockIdResult.error.issues[0]?.message ?? "Invalid lock ID format." };
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    const fileSizeResult = proofUploadSchema.pick({ fileSize: true }).safeParse({ fileSize: buffer.length });
+    if (!fileSizeResult.success) {
+      await logSecurityEvent({ eventType: "proof_upload", outcome: "blocked", resource: lockId, metadata: { reason: "file_size", size: buffer.length } });
+      return { success: false, message: fileSizeResult.error.issues[0]?.message ?? "Invalid file size." };
+    }
+
+    const { data: lock } = await supabaseAdmin
+      .from("price_locks")
+      .select("id, status")
+      .eq("id", lockId)
+      .single();
+
+    if (!lock) {
+      await logSecurityEvent({ eventType: "proof_upload", outcome: "failed", resource: lockId, metadata: { reason: "lock_not_found" } });
+      return { success: false, message: "Lock not found." };
+    }
+    if (lock.status !== "ACTIVE") {
+      await logSecurityEvent({ eventType: "proof_upload", outcome: "blocked", resource: lockId, metadata: { reason: "lock_not_active", status: lock.status } });
+      return {
+        success: false,
+        message: "This lock is no longer accepting proof uploads.",
+      };
+    }
+
+    // 1. Anti-Griefing: Generate SHA-256 Hash of the file buffer
     const hash = crypto.createHash("sha256").update(buffer).digest("hex");
 
     // 2. The Sentinel Check
@@ -23,6 +64,7 @@ export async function uploadManualProofAction(formData: FormData) {
       .single();
 
     if (existingHash) {
+      await logSecurityEvent({ eventType: "proof_upload", outcome: "blocked", resource: lockId, metadata: { reason: "duplicate_hash" } });
       return {
         success: false,
         message:

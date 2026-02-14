@@ -13,9 +13,11 @@ import {
   CheckCircle2,
   ShieldAlert,
   Receipt,
+  Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { uploadManualProofAction } from "@/app/actions/verify";
 import { logPaymentStartAction } from "@/app/actions/analytics";
@@ -43,6 +45,23 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
   const merchant = lockData.merchants;
   const tag = lockData.tags;
   const isRestricted = merchant.integrity_status === "RESTRICTED";
+
+  // Lock's payment method (set by merchant when creating): MANUAL or PAYSTACK
+  const lockPaymentMethod = (lockData.payment_method || "MANUAL").toUpperCase();
+
+  // Show bank details when lock expects manual payment and merchant has configured them
+  const hasBankDetails =
+    lockPaymentMethod === "MANUAL" &&
+    !isRestricted &&
+    merchant.bank_name &&
+    merchant.bank_account_number &&
+    merchant.bank_account_name;
+
+  // Show Paystack: when lock expects Paystack, or when merchant is restricted (forced Paystack)
+  const showPaystack = lockPaymentMethod === "PAYSTACK" || isRestricted;
+
+  // Show manual upload: when lock expects manual and merchant is not restricted
+  const showManualUpload = lockPaymentMethod === "MANUAL" && !isRestricted;
 
   const buyerRiskScore = typeof window !== "undefined" ? generateBuyerRiskScore() : 10;
   const needsBuyerCaptcha = buyerRiskScore > 30 && !buyerCaptchaPassed;
@@ -156,38 +175,131 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
     );
   }
 
+  const brandColor = merchant.brand_color || "#ea580c";
+  const logoUrl = merchant.logo_url;
+  const hasBranding = logoUrl || merchant.business_name;
+  const logoFullUrl =
+    logoUrl && process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? logoUrl.startsWith("http")
+        ? logoUrl
+        : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${logoUrl}`
+      : null;
+
   return (
     <main className="min-h-screen bg-[#F8FAFC] flex flex-col items-center py-12 px-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden border border-slate-100/80">
         {/* Header & Immutables */}
-        <div className="p-8 text-center border-b bg-slate-50 relative">
-          <div className="absolute top-4 right-4 bg-white border px-3 py-1 rounded-full flex items-center gap-1.5 text-xs font-bold text-slate-600 shadow-sm">
+        <div
+          className={cn(
+            "p-8 text-center border-b relative",
+            hasBranding ? "text-white" : "bg-slate-50",
+          )}
+          style={hasBranding ? { backgroundColor: brandColor } : undefined}
+        >
+          <div
+            className={cn(
+              "absolute top-4 right-4 px-3 py-1 rounded-full flex items-center gap-1.5 text-xs font-bold shadow-sm",
+              hasBranding ? "bg-white/20 border border-white/30" : "bg-white border border-slate-200 text-slate-600",
+            )}
+          >
             <Clock className="w-3.5 h-3.5" />
-            <span className={isExpired ? "text-red-500" : "text-orange-600"}>
+            <span className={isExpired ? "text-red-300" : hasBranding ? "text-white" : "text-orange-600"}>
               {isExpired ? "EXPIRED" : timeLeft}
             </span>
           </div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-4 mb-1">
-            Locked Price for {tag.product_name}
+          {hasBranding && logoFullUrl && (
+            <img
+              src={logoFullUrl}
+              alt={merchant.business_name || "Logo"}
+              className="h-10 w-auto max-w-[100px] object-contain mx-auto mb-3 opacity-95"
+            />
+          )}
+          <p
+            className={cn(
+              "text-[10px] font-semibold uppercase tracking-widest mt-4 mb-1",
+              hasBranding ? "text-white/90" : "text-slate-400",
+            )}
+          >
+            {merchant.business_name
+              ? `${merchant.business_name} — ${tag.product_name}`
+              : `Locked Price for ${tag.product_name}`}
           </p>
-          <h1 className="text-4xl font-black text-slate-900 tracking-tight">
+          <h1
+            className={cn(
+              "text-3xl font-bold tracking-tight",
+              hasBranding ? "text-white" : "text-slate-900",
+            )}
+          >
             {formatNaira(lockData.final_price)}
           </h1>
-          <div className="mt-2 flex items-center justify-center gap-1.5 text-slate-500">
-            <Receipt className="h-3.5 w-3.5" />
+          <div
+            className={cn(
+              "mt-2 flex items-center justify-center gap-1.5",
+              hasBranding ? "text-white/80" : "text-slate-500",
+            )}
+          >
+            <Receipt className="h-3.5 w-3.5 shrink-0" />
             <span className="text-[10px] font-semibold uppercase tracking-wide">
               {lockData.includes_vat ? "VAT inclusive" : "VAT exclusive"}
             </span>
           </div>
 
-          <div className="mt-4 inline-flex items-center gap-2 text-[10px] font-mono text-slate-400 bg-white px-3 py-1.5 rounded-lg border">
-            <span>FX SNAPSHOT: {lockData.fx_rate_snapshot}</span>
-            <span>|</span>
-            <span className="text-orange-500">
+          <div
+            className={cn(
+              "mt-4 flex flex-wrap items-center justify-center gap-2 text-[10px] font-mono",
+              hasBranding ? "text-white/90" : "text-slate-400",
+            )}
+          >
+            <span className={cn(
+              "px-3 py-1.5 rounded-lg flex items-center gap-1.5",
+              hasBranding ? "bg-white/20 border border-white/30" : "bg-white border border-slate-200",
+            )}>
+              <ShieldCheck className={cn("w-3.5 h-3.5 shrink-0", hasBranding ? "text-emerald-300" : "text-emerald-500")} />
+              Trust: {lockData.trust_score_snapshot != null ? Math.round(Number(lockData.trust_score_snapshot)) : "—"}
+            </span>
+            <span className={cn(
+              "px-3 py-1.5 rounded-lg",
+              hasBranding ? "bg-white/20 border border-white/30" : "bg-white border border-slate-200",
+            )}>
+              FX: {lockData.fx_rate_snapshot}
+            </span>
+            <span className={cn(
+              "px-3 py-1.5 rounded-lg",
+              hasBranding ? "bg-white/20 border border-white/30 text-orange-200" : "bg-white border border-slate-200 text-orange-500",
+            )}>
               ID: {lockData.id.split("-").pop()}
             </span>
           </div>
         </div>
+
+        {/* Bank Details — Shown when lock uses manual payment and merchant has configured */}
+        {hasBankDetails && (
+          <div className="p-6 border-b border-slate-100 bg-amber-50/30">
+            <div className="flex items-center gap-2 mb-3">
+              <Building2 className="h-4 w-4 text-slate-600" />
+              <h3 className="text-[10px] font-black uppercase text-slate-600 tracking-widest">
+                Pay to this account
+              </h3>
+            </div>
+            <div className="space-y-2 rounded-xl bg-white border border-amber-100 p-4 font-mono text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Bank</span>
+                <span className="font-bold text-slate-900">{merchant.bank_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Account number</span>
+                <span className="font-bold text-slate-900 tracking-wider">{merchant.bank_account_number}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Account name</span>
+                <span className="font-bold text-slate-900">{merchant.bank_account_name}</span>
+              </div>
+            </div>
+            <p className="text-[10px] text-amber-800 mt-3 font-medium leading-relaxed">
+              You are responsible for verifying these details before transferring. Confirm the account matches the merchant.
+            </p>
+          </div>
+        )}
 
         {/* Payment Fork (Manifesto III.2) + Smart Friction (risk-based captcha) */}
         <div className="p-8 space-y-6 bg-white relative">
@@ -206,28 +318,34 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
                 className="w-full max-w-[120px] text-center font-bold text-lg h-12 rounded-lg border border-slate-200 mb-4"
                 placeholder="Answer"
               />
-              <Button onClick={verifyBuyerCaptcha} className="w-full bg-orange-600 hover:bg-orange-700">
+              <Button onClick={verifyBuyerCaptcha} className="w-full bg-orange-600 hover:bg-orange-700 hover:scale-[1.01] transition-all duration-200">
                 Verify & Continue
               </Button>
             </div>
           )}
           <h3 className="text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">
-            Select Payment Method
+            {showPaystack && showManualUpload
+              ? "Select Payment Method"
+              : showPaystack
+                ? "Pay with Paystack"
+                : "Pay via Bank Transfer"}
           </h3>
 
           <div className="space-y-4">
-            <Button
-              disabled={isExpired || needsBuyerCaptcha}
-              onClick={initializePaystack}
-              className="w-full h-14 bg-slate-900 hover:bg-black text-white font-bold rounded-xl flex items-center justify-between px-6 shadow-md transition-all active:scale-[0.98]"
-            >
-              <span className="flex items-center gap-2">
-                <CreditCard className="w-5 h-5" /> Paystack (Instant)
-              </span>
-              <ShieldCheck className="w-5 h-5 text-green-400" />
-            </Button>
+            {showPaystack && (
+              <Button
+                disabled={isExpired || needsBuyerCaptcha}
+                onClick={initializePaystack}
+                className="w-full h-14 bg-slate-900 hover:bg-black hover:scale-[1.01] text-white font-bold rounded-xl flex items-center justify-between px-6 shadow-md transition-all duration-200 active:scale-[0.98]"
+              >
+                <span className="flex items-center gap-2">
+                  <CreditCard className="w-5 h-5" /> Paystack (Instant)
+                </span>
+                <ShieldCheck className="w-5 h-5 text-green-400" />
+              </Button>
+            )}
 
-            {!isRestricted ? (
+            {showManualUpload && (
               <div className="relative">
                 <input
                   type="file"
@@ -239,7 +357,7 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
                 />
                 <Label htmlFor="proof-upload">
                   <div
-                    className={`w-full h-14 font-bold rounded-xl flex items-center justify-between px-6 border-2 border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors ${isExpired || needsBuyerCaptcha ? "opacity-50 pointer-events-none" : ""}`}
+                    className={`w-full h-14 font-bold rounded-xl flex items-center justify-between px-6 border-2 border-slate-200 cursor-pointer hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 ${isExpired || needsBuyerCaptcha ? "opacity-50 pointer-events-none" : ""}`}
                   >
                     <span className="flex items-center gap-2 text-slate-700">
                       {isUploading ? (
@@ -254,7 +372,9 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
                   </div>
                 </Label>
               </div>
-            ) : (
+            )}
+
+            {isRestricted && !showManualUpload && (
               <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-[11px] font-medium text-amber-800 leading-relaxed">
@@ -270,12 +390,17 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
         </div>
 
         {/* LEGAL FOOTER (Manifesto Rule IV.1) */}
-        <div className="bg-slate-50 p-6 border-t border-slate-100 text-center">
+        <div className="bg-slate-50 p-6 border-t border-slate-100 text-center space-y-3">
           <p className="text-[9px] text-slate-400 font-medium leading-relaxed max-w-xs mx-auto">
             PegTag verifies payment provider events; it does not verify bank
             settlement or hold funds. By proceeding, you agree to our Terms of
             Infrastructure.
           </p>
+          {hasBankDetails && (
+            <p className="text-[9px] text-slate-500 font-medium leading-relaxed max-w-xs mx-auto">
+              Bank details are provided by the merchant for convenience only. PegTag is not a payment processor, does not hold funds, and assumes no liability for transfer errors, fraud, or failed settlements. Verify all payment details before sending funds.
+            </p>
+          )}
         </div>
       </div>
     </main>

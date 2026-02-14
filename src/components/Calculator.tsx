@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Lock, Crown, ShieldAlert, CheckCircle2, Info } from "lucide-react";
+import { Loader2, Lock, Crown, ShieldAlert, CheckCircle2, Info, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +38,7 @@ interface CalculatorProps {
   onUpgradeTrigger?: () => void;
   customLogo?: string | null;
   customColor?: string;
+  businessName?: string | null;
 }
 
 export function Calculator({
@@ -45,6 +46,7 @@ export function Calculator({
   onUpgradeTrigger,
   customLogo = null,
   customColor = "#ea580c",
+  businessName = null,
 }: CalculatorProps) {
   const tierConfig = PRICING_TIERS[merchantTier];
 
@@ -163,17 +165,27 @@ export function Calculator({
       }
     }
 
+    const effectiveRate =
+      uiMode === "protected"
+        ? oracle.rate
+        : parseFloat(manualRate) || oracle.rate;
+    if (effectiveRate <= 0) {
+      return toast.error("Exchange rate is loading or invalid. Please wait or enter a rate.");
+    }
+
+    const validityMins = parseInt(validityDuration, 10) || tierConfig.durationMax;
+    const clampedValidity = Math.min(
+      Math.max(validityMins, 10),
+      tierConfig.durationMax,
+    );
+
     setIsGenerating(true);
     try {
-      const effectiveRate =
-        uiMode === "protected"
-          ? oracle.rate
-          : parseFloat(manualRate) || oracle.rate;
       const result = await createPegTagAction({
         productName,
         costInput: parseFloat(costInput),
         margin: parseFloat(margin),
-        validityMinutes: parseInt(validityDuration),
+        validityMinutes: clampedValidity,
         uiMode,
         currentRate: effectiveRate,
         pegCurrency,
@@ -182,8 +194,8 @@ export function Calculator({
       });
 
       if (!result.success) {
-        if (result.message === "LIMIT_REACHED") {
-          toast.error("Free Limit Reached. Upgrade to continue.");
+        if (result.limitReached) {
+          toast.error("Lock limit reached. Upgrade to continue.");
           onUpgradeTrigger?.();
         } else {
           toast.error(result.message);
@@ -208,6 +220,7 @@ export function Calculator({
           merchantTier={merchantTier}
           customLogo={customLogo}
           customColor={customColor}
+          businessName={businessName}
         />
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
@@ -286,23 +299,50 @@ export function Calculator({
         </div>
       )}
 
-      {/* 1. PAYMENT METHOD RESTRICTION */}
-      <div className="relative">
-        <ModeToggle
-          mode={uiMode}
-          onChange={(m) => {
-            if (m === "protected" && tierConfig.paymentMethod === "manual") {
-              toast.info("Upgrade to Starter to use Paystack Automation.");
-              return onUpgradeTrigger?.();
+      {/* 1. PAYMENT METHOD — Free: manual only. Starter+: choose Paystack or Manual */}
+      <div className="space-y-3">
+        <div className="relative">
+          <ModeToggle
+            mode={uiMode}
+            onChange={(m) => {
+              if (m === "protected" && tierConfig.paymentMethod === "manual") {
+                toast.info("Upgrade to Starter to use Paystack Automation.");
+                return onUpgradeTrigger?.();
+              }
+              setUiMode(m);
+            }}
+            protectedLabel={
+              tierConfig.paymentMethod === "paystack"
+                ? "Paystack (Instant)"
+                : "Auto-Peg (FX)"
             }
-            setUiMode(m);
-          }}
-        />
-        {tierConfig.paymentMethod === "manual" && (
-          <div className="absolute top-1/2 -translate-y-1/2 right-14 pointer-events-none z-20">
-            <span className="text-[9px] bg-slate-800 text-white px-2 py-1 rounded-full font-bold flex items-center gap-1 shadow-sm">
-              <Lock className="h-3 w-3" /> Starter
-            </span>
+            manualLabel={
+              tierConfig.paymentMethod === "paystack"
+                ? "Manual Transfer"
+                : "Manual Override"
+            }
+          />
+          {tierConfig.paymentMethod === "manual" && (
+            <div className="absolute top-1/2 -translate-y-1/2 right-14 pointer-events-none z-20">
+              <span className="text-[9px] bg-slate-800 text-white px-2 py-1 rounded-full font-bold flex items-center gap-1 shadow-sm">
+                <Lock className="h-3 w-3" /> Starter
+              </span>
+            </div>
+          )}
+          {tierConfig.paymentMethod === "paystack" && uiMode === "protected" && (
+            <div className="absolute top-1/2 -translate-y-1/2 right-14 pointer-events-none z-20">
+              <span className="text-[9px] bg-emerald-600 text-white px-2 py-1 rounded-full font-bold flex items-center gap-1 shadow-sm">
+                <ShieldCheck className="h-3 w-3" /> Recommended
+              </span>
+            </div>
+          )}
+        </div>
+        {tierConfig.paymentMethod === "paystack" && uiMode === "manual" && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2">
+            <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <p className="text-[11px] text-amber-800 font-medium leading-relaxed">
+              Manual transfer requires buyer verification. PegTag does not hold or verify funds. You are responsible for confirming payment. Consider Paystack for instant automated verification.
+            </p>
           </div>
         )}
       </div>

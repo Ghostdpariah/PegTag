@@ -24,7 +24,7 @@ export function Navbar() {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-xl border-b border-border/60">
       <div className="container mx-auto px-4 md:px-6">
         <div className="flex items-center justify-between h-16">
-          <Link href="/">
+          <Link href="/" className="hover:opacity-80 transition-opacity duration-200">
             <PegTagLogo size="sm" />
           </Link>
 
@@ -37,10 +37,10 @@ export function Navbar() {
                   key={link.label}
                   href={link.href}
                   className={cn(
-                    "text-xs font-bold uppercase tracking-widest transition-colors",
+                    "text-xs font-bold uppercase tracking-widest transition-colors duration-200",
                     isActive
                       ? "text-orange-600"
-                      : "text-muted-foreground hover:text-foreground",
+                      : "text-muted-foreground hover:text-foreground hover:text-orange-600/80",
                   )}
                 >
                   {link.label}
@@ -73,7 +73,7 @@ export function Navbar() {
 
           {/* Mobile Menu Toggle */}
           <button
-            className="md:hidden p-2 rounded-lg hover:bg-secondary"
+            className="md:hidden p-2 rounded-lg hover:bg-secondary transition-colors duration-200 active:scale-95"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle Menu"
           >
@@ -94,10 +94,10 @@ export function Navbar() {
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "block text-sm font-bold uppercase tracking-widest py-2",
+                  "block text-sm font-bold uppercase tracking-widest py-2 transition-colors duration-200",
                   pathname === link.href
                     ? "text-orange-600"
-                    : "text-muted-foreground hover:text-foreground",
+                    : "text-muted-foreground hover:text-foreground hover:text-orange-600/80",
                 )}
               >
                 {link.label}

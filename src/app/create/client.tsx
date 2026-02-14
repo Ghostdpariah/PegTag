@@ -16,6 +16,7 @@ interface CreateClientProps {
   userEmail: string;
   brandColor?: string;
   customLogo?: string | null;
+  businessName?: string | null;
 }
 
 export default function CreateClient({
@@ -23,6 +24,7 @@ export default function CreateClient({
   userEmail,
   brandColor = "#ea580c",
   customLogo = null,
+  businessName = null,
 }: CreateClientProps) {
   const [showUpgrade, setShowUpgrade] = useState(false);
 
@@ -39,6 +41,7 @@ export default function CreateClient({
         onUpgradeTrigger={() => setShowUpgrade(true)}
         customLogo={customLogo}
         customColor={brandColor}
+        businessName={businessName}
       />
     </>
   );

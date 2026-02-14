@@ -1,0 +1,113 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { getValidityStatus, type PegTagData } from "@/lib/pegtag";
+import { TagListItem } from "./TagListItem";
+import { EmptyState } from "./EmptyState";
+import { cn } from "@/lib/utils";
+
+interface TagListProps {
+  tags: PegTagData[];
+  onTagSelect: (id: string) => void;
+  onTagDelete: (e: React.MouseEvent, id: string) => void;
+  isDeletingId: string | null;
+  businessName?: string | null;
+  brandColor?: string | null;
+}
+
+export function TagList({
+  tags,
+  onTagSelect,
+  onTagDelete,
+  isDeletingId,
+  businessName,
+  brandColor,
+}: TagListProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "valid" | "expired"
+  >("all");
+
+  const filteredTags = useMemo(() => {
+    return tags.filter((tag) => {
+      const matchesSearch =
+        tag.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        tag.id.toLowerCase().includes(searchQuery.toLowerCase());
+      const status = getValidityStatus(tag.validUntil);
+      const matchesFilter =
+        statusFilter === "all" ||
+        (statusFilter === "valid" && status.isValid) ||
+        (statusFilter === "expired" && !status.isValid);
+      return matchesSearch && matchesFilter;
+    });
+  }, [tags, searchQuery, statusFilter]);
+
+  const isEmpty = tags.length === 0;
+
+  return (
+    <section className="space-y-6">
+      <h2 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+        Active Locks
+      </h2>
+      <div
+        className={cn(
+          "flex flex-col md:flex-row gap-3 transition-opacity",
+          isEmpty && "opacity-50 pointer-events-none",
+        )}
+      >
+        <div className="relative flex-1">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input
+            placeholder="Search product or lock ID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 font-medium"
+          />
+        </div>
+        <div className="flex gap-2">
+          {(["all", "valid", "expired"] as const).map((f) => (
+            <button
+              key={f}
+              onClick={() => setStatusFilter(f)}
+              className={cn(
+                "px-5 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all duration-200",
+                statusFilter === f
+                  ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                  : "bg-white/90 text-slate-500 border-slate-200/80 hover:border-slate-300 hover:bg-white",
+              )}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {isEmpty ? (
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <EmptyState />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredTags.map((tag, i) => (
+            <div
+              key={tag.id}
+              className="animate-in fade-in slide-in-from-bottom-4 duration-400"
+              style={{ animationDelay: `${Math.min(i * 40, 200)}ms`, animationFillMode: "both" }}
+            >
+              <TagListItem
+                tag={tag}
+                isDeleting={isDeletingId === tag.id}
+                onSelect={onTagSelect}
+                onDelete={onTagDelete}
+                businessName={businessName}
+                brandColor={brandColor}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

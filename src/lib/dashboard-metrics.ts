@@ -11,6 +11,8 @@ export interface DashboardMetrics {
   conversionPremium: number; // % Paystack vs Manual
   manualPaidCount: number;
   paystackPaidCount: number;
+  successRate: number; // % of resolved transactions that succeeded (paid)
+  disputeRate: number; // % of resolved transactions that were disputed
 }
 
 const SAVINGS_PER_DISPUTE_NAIRA = 2500; // Estimated time cost per manual dispute
@@ -93,6 +95,16 @@ export async function getDashboardMetrics(
     .reduce((sum, l) => sum + Number(l.final_price || 0), 0);
   const affiliateRevenuePotential = Math.round(paystackValue * 0.015); // ~1.5% of Paystack volume
 
+  // Success & dispute rates: reflect trust score drivers (paid +0.5, disputed -3)
+  // Denominator = resolved outcomes only (Paid + Disputed). Both rates use same base.
+  const totalSuccesses = manualPaidCount + paystackPaidCount;
+  const totalDisputes = merchant?.manual_disputes_count ?? 0;
+  const totalResolved = totalSuccesses + totalDisputes;
+  const successRate =
+    totalResolved > 0 ? (totalSuccesses / totalResolved) * 100 : 100;
+  const disputeRate =
+    totalResolved > 0 ? (totalDisputes / totalResolved) * 100 : 0;
+
   return {
     manualDisputeRate,
     disputesAwayFromRestricted: disputesTo40,
@@ -102,5 +114,7 @@ export async function getDashboardMetrics(
     conversionPremium,
     manualPaidCount,
     paystackPaidCount,
+    successRate,
+    disputeRate,
   };
 }

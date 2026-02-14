@@ -78,7 +78,7 @@ export function DownloadReceiptButton({
     <button
       onClick={handleDownload}
       disabled={isGenerating}
-      className="flex items-center justify-center p-2.5 bg-white rounded-full border border-slate-100 shadow-sm hover:text-blue-600 hover:border-blue-100 transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+      className="flex items-center justify-center p-2.5 bg-white rounded-full border border-slate-100 shadow-sm hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
       title="Save Receipt Image"
       aria-label="Download Receipt"
     >

@@ -1,0 +1,73 @@
+// src/lib/validations.ts
+// Centralized Zod schemas for server-side input validation
+
+import { z } from "zod";
+
+const LOCK_ID_PATTERN = /^LOCK-[A-Z0-9]{6,12}$/;
+const TAG_ID_PATTERN = /^TAG-[A-Z0-9]{6,12}$/;
+
+export const lockIdSchema = z
+  .string()
+  .min(1, "Lock ID is required")
+  .max(24)
+  .regex(LOCK_ID_PATTERN, "Invalid lock ID format");
+
+export const tagIdSchema = z
+  .string()
+  .min(1, "Tag ID is required")
+  .max(24)
+  .regex(TAG_ID_PATTERN, "Invalid tag ID format");
+
+const VALID_CURRENCIES = ["USD", "GBP", "EUR", "CNY", "NGN"] as const;
+const MAX_PRODUCT_NAME_LEN = 80;
+const MAX_COST_INPUT = 50_000_000;
+
+export const createTagSchema = z.object({
+  productName: z
+    .string()
+    .trim()
+    .min(1, "Product name is required")
+    .max(MAX_PRODUCT_NAME_LEN)
+    .refine((s) => !/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(s), {
+      message: "Product name contains invalid characters",
+    }),
+  costInput: z
+    .number()
+    .finite()
+    .positive("Cost must be greater than 0")
+    .max(MAX_COST_INPUT, `Cost must be at most ${MAX_COST_INPUT.toLocaleString()}`),
+  margin: z
+    .number()
+    .finite()
+    .min(0, "Margin cannot be negative")
+    .max(100, "Margin cannot exceed 100%"),
+  validityMinutes: z
+    .number()
+    .int("Validity must be a whole number")
+    .min(10, "Validity must be at least 10 minutes")
+    .max(10080, "Validity must be at most 7 days"),
+  uiMode: z.enum(["protected", "manual"]),
+  currentRate: z.number().finite().nonnegative("Invalid exchange rate"),
+  pegCurrency: z.enum(VALID_CURRENCIES),
+  riskScore: z.number().finite().min(0).max(100),
+  includeVat: z.boolean().optional(),
+});
+
+export const proofUploadSchema = z.object({
+  lockId: lockIdSchema,
+  fileSize: z
+    .number()
+    .int()
+    .min(100, "File is too small")
+    .max(5 * 1024 * 1024, "File must be under 5MB"),
+});
+
+export const deleteLockSchema = z.object({ lockId: lockIdSchema });
+
+export const approveRejectSchema = z.object({
+  lockId: lockIdSchema,
+  merchantId: z.string().uuid("Invalid merchant ID"),
+});
+
+export type CreateTagInput = z.infer<typeof createTagSchema>;
+export type ProofUploadInput = z.infer<typeof proofUploadSchema>;

@@ -6,10 +6,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Download, Loader2, Save, Upload, Lock, Crown } from "lucide-react";
+import { Loader2, Save, Upload, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { updateMerchantSettingsAction } from "@/app/actions/settings";
-import { exportLockEventsAction } from "@/app/actions/audit";
 import dynamic from "next/dynamic"; // For Upgrade Modal
 
 const UpgradeModal = dynamic(
@@ -20,7 +19,11 @@ const UpgradeModal = dynamic(
 interface SettingsDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  currentSettings: { brand_color: string; logo_url: string | null };
+  currentSettings: {
+    brand_color: string;
+    logo_url: string | null;
+    business_name: string | null;
+  };
   tier: "free" | "starter" | "growth" | "business";
   userEmail: string;
 }
@@ -34,13 +37,13 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
-  const isFree = tier === "free";
   const canUploadLogo = tier !== "free"; // Starter+
   const canEditBrandColor = tier === "growth" || tier === "business"; // Logo & Brand Colors
+  const canEditBusinessName = tier === "starter" || tier === "growth" || tier === "business";
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!canUploadLogo && !canEditBrandColor) return;
+    if (!canUploadLogo && !canEditBrandColor && !canEditBusinessName) return;
 
     setIsSaving(true);
     const formData = new FormData(e.currentTarget);
@@ -56,34 +59,6 @@ export function SettingsDialog({
     setIsSaving(false);
   };
 
-  const [isExporting, setIsExporting] = useState(false);
-  const handleExport = async () => {
-    if (tier !== "business") {
-      setShowUpgrade(true);
-      return;
-    }
-    setIsExporting(true);
-    try {
-      const result = await exportLockEventsAction();
-      if (result.success && result.csv) {
-        const blob = new Blob([result.csv], { type: "text/csv" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `pegtag-audit-${new Date().toISOString().slice(0, 10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        toast.success("Audit log exported");
-      } else {
-        toast.error(result.success ? "No data" : (result as { message: string }).message);
-      }
-    } catch {
-      toast.error("Export failed");
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   return (
     <>
       <UpgradeModal
@@ -96,7 +71,7 @@ export function SettingsDialog({
         <DialogContent className="sm:max-w-md bg-white rounded-3xl border border-slate-100 p-8 shadow-2xl shadow-slate-200/50">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-2xl font-black text-slate-900 uppercase">
-              Merchant Settings
+              Brand Settings
             </DialogTitle>
             <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 bg-slate-100 rounded text-slate-500">
               {tier} Plan
@@ -104,6 +79,26 @@ export function SettingsDialog({
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+            {/* Business / Brand Name - Starter+ */}
+            {canEditBusinessName && (
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">
+                  Business or Brand Name
+                </Label>
+                <Input
+                  type="text"
+                  name="businessName"
+                  defaultValue={currentSettings.business_name ?? ""}
+                  placeholder="e.g. My Store, Brand Co."
+                  className="rounded-xl"
+                  maxLength={80}
+                />
+                <p className="text-[10px] text-slate-400">
+                  Shown on your tags and verify pages.
+                </p>
+              </div>
+            )}
+
             {/* Logo Upload Section */}
             <div className="space-y-2 relative">
               <Label className="text-xs font-bold uppercase text-slate-500">
@@ -188,7 +183,7 @@ export function SettingsDialog({
               )}
             </div>
 
-            {(canUploadLogo || canEditBrandColor) && (
+            {(canUploadLogo || canEditBrandColor || canEditBusinessName) && (
               <Button
                 type="submit"
                 disabled={isSaving}
@@ -204,31 +199,6 @@ export function SettingsDialog({
               </Button>
             )}
           </form>
-
-          {/* Audit Export Section */}
-          <div className="border-t border-slate-100 pt-6 mt-2">
-            <Label className="text-xs font-bold uppercase text-slate-500 mb-2 block">
-              Data Intelligence
-            </Label>
-            <Button
-              variant="outline"
-              onClick={handleExport}
-              disabled={isExporting}
-              className="w-full h-12 border-slate-200 font-bold rounded-xl text-slate-600 hover:text-slate-900 justify-between group"
-            >
-              <span className="flex items-center gap-2">
-                {isExporting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Download className="w-4 h-4" />
-                )}{" "}
-                Export Audit Logs
-              </span>
-              {tier !== "business" && (
-                <Lock className="w-3 h-3 text-slate-400 group-hover:text-orange-500" />
-              )}
-            </Button>
-          </div>
         </DialogContent>
       </Dialog>
     </>

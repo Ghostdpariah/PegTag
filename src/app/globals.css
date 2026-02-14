@@ -50,6 +50,10 @@
     --input: 214 32% 91%;
     --ring: 21 90% 48%;
     --radius: 0.75rem;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --accent: 215 20% 95%;
+    --accent-foreground: 222 47% 11%;
     --emerald: 160 84% 39%;
     --verified-bg: 151 81% 96%;
     --brand-muted: 24 100% 96%;
@@ -58,7 +62,43 @@
 }
 
 @layer utilities {
-  /* ✅ FIXED: Added missing continuous animations */
+  .font-display {
+    font-feature-settings: "ss01" 1, "ss02" 1, "cv01" 1;
+  }
+
+  .bg-mesh {
+    background-color: #fafaf9;
+    background-image:
+      radial-gradient(at 40% 20%, hsla(24, 100%, 96%, 0.8) 0px, transparent 50%),
+      radial-gradient(at 80% 0%, hsla(21, 90%, 48%, 0.04) 0px, transparent 50%),
+      radial-gradient(at 0% 50%, hsla(210, 20%, 98%, 1) 0px, transparent 50%),
+      radial-gradient(at 80% 50%, hsla(24, 100%, 94%, 0.5) 0px, transparent 50%);
+  }
+
+  .bg-grid-subtle {
+    background-image: linear-gradient(to right, hsl(0 0% 0% / 0.02) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(0 0% 0% / 0.02) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  @keyframes score-reveal {
+    from { stroke-dashoffset: 283; opacity: 0; }
+    to { stroke-dashoffset: var(--dash); opacity: 1; }
+  }
+
+  @keyframes count-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-score-reveal {
+    animation: score-reveal 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .animate-count-up {
+    animation: count-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
   @keyframes float {
     0%,
     100% {

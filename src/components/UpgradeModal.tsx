@@ -135,7 +135,7 @@ export function UpgradeModal({
           <Button
             variant="ghost"
             onClick={() => window.open("mailto:support@pegtag.com.ng")}
-            className="text-slate-500 hover:text-orange-600 text-xs font-bold uppercase tracking-widest gap-2"
+            className="text-slate-500 hover:text-orange-600 hover:bg-orange-50 text-xs font-bold uppercase tracking-widest gap-2 transition-colors duration-200"
           >
             <Mail className="w-4 h-4" /> Need a Custom Enterprise Solution?
           </Button>

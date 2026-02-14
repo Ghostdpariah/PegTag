@@ -65,7 +65,7 @@ export default function DisputesClient({
   const pendingLocks = locks.filter((l) => l.status === "PENDING_VERIFICATION");
 
   return (
-    <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 animate-in fade-in duration-300">
+    <div className="container mx-auto px-4 md:px-6 py-8 space-y-8 pb-20 animate-in fade-in duration-300">
       <div>
         <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
           Dispute Center
@@ -130,7 +130,7 @@ export default function DisputesClient({
                   href={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/proofs/${lock.proof_url}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors"
+                  className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 hover:underline transition-all duration-200"
                 >
                   <FileText className="w-4 h-4" /> View Uploaded Receipt
                 </a>
@@ -140,7 +140,7 @@ export default function DisputesClient({
                 <Button
                   onClick={() => handleAction(lock.id, "APPROVE")}
                   disabled={processingId === lock.id}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12 px-6 rounded-xl flex items-center gap-2"
+                  className="bg-emerald-600 hover:bg-emerald-700 hover:scale-[1.02] text-white font-bold h-12 px-6 rounded-xl flex items-center gap-2 transition-all duration-200"
                 >
                   {processingId === lock.id ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -153,7 +153,7 @@ export default function DisputesClient({
                   onClick={() => handleAction(lock.id, "REJECT")}
                   disabled={processingId === lock.id}
                   variant="outline"
-                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 font-bold h-12 px-6 rounded-xl flex items-center gap-2"
+                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300 font-bold h-12 px-6 rounded-xl flex items-center gap-2 transition-all duration-200"
                 >
                   {processingId === lock.id ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

@@ -21,13 +21,14 @@ export default async function CreateTagPage() {
   // Fetch Merchant Tier + Branding (Layer 1)
   const { data: merchant } = await supabaseAdmin
     .from("merchants")
-    .select("subscription_tier, brand_color, logo_url")
+    .select("subscription_tier, brand_color, logo_url, business_name")
     .eq("id", user.id)
     .single();
 
   const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
   const brandColor = merchant?.brand_color || "#ea580c";
   const logoUrl = merchant?.logo_url || null;
+  const businessName = merchant?.business_name ?? null;
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-300">
@@ -45,6 +46,7 @@ export default async function CreateTagPage() {
         userEmail={user.email || ""}
         brandColor={brandColor}
         customLogo={logoUrl}
+        businessName={businessName}
       />
     </div>
   );

@@ -65,7 +65,7 @@ export function HeroSection() {
                 className="w-full h-14 px-10 text-lg rounded-2xl font-bold bg-orange-600 text-white 
                 transition-all duration-300 
                 hover:bg-orange-700 hover:scale-105 hover:shadow-xl hover:shadow-orange-500/25 
-                active:scale-95"
+                active:scale-95 cursor-pointer"
               >
                 Use for Free <ArrowRight className="ml-2 !size-5" />
               </Button>
@@ -78,7 +78,7 @@ export function HeroSection() {
                 className="w-full h-14 px-10 text-lg rounded-2xl font-bold border-2 
                 transition-all duration-300 
                 hover:bg-slate-100 hover:text-slate-900 hover:border-slate-900 
-                active:scale-95 cursor-pointer"
+                active:scale-95 cursor-pointer transition-all duration-200"
               >
                 See How It Works
               </Button>

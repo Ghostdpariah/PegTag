@@ -2,24 +2,31 @@
 "use server";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getCreateTagLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { type CurrencyCode, type PegTagData } from "@/lib/pegtag";
 import { revalidatePath } from "next/cache";
 import { calculateSecurePrice } from "./oracle";
 import { logLockAction } from "./analytics";
+import { fetchLiveRate } from "@/lib/pricing";
+import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import { logSecurityEvent } from "@/lib/security-log";
+import { createTagSchema, deleteLockSchema } from "@/lib/validations";
 
 type CreateTagResponse =
   | { success: true; tag: PegTagData }
   | { success: false; message: string; limitReached?: boolean };
 
-function generateShortId(length = 6) {
+function generateShortId(length = 10) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let result = "";
   for (let i = 0; i < length; i++)
     result += chars.charAt(Math.floor(Math.random() * chars.length));
   return result;
 }
+
+const RATE_TOLERANCE = 0.1;
 
 /**
  * ⚡ CREATE ACTION (Enforces Manifesto Rule I.2: Atomic Enclosure)
@@ -46,15 +53,71 @@ export async function createPegTagAction(data: {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) throw new Error("Unauthorized");
+    if (!user) {
+      await logSecurityEvent({ eventType: "create_tag", outcome: "denied", metadata: { reason: "unauthorized" } });
+      throw new Error("Unauthorized");
+    }
 
-    // 1. SECURE CALCULATION (Server-Side verification)
+    const limiter = getCreateTagLimiter();
+    const limitResult = await checkRateLimit(limiter, user.id);
+    if (!limitResult.success) {
+      await logSecurityEvent({ eventType: "create_tag", userId: user.id, outcome: "blocked", metadata: { reason: "rate_limit" } });
+      return { success: false, message: limitResult.message };
+    }
+
+    const parsed = createTagSchema.safeParse({
+      productName: data.productName,
+      costInput: data.costInput,
+      margin: data.margin,
+      validityMinutes: data.validityMinutes,
+      uiMode: data.uiMode,
+      currentRate: data.currentRate,
+      pegCurrency: data.pegCurrency,
+      riskScore: data.riskScore,
+      includeVat: data.includeVat,
+    });
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message ?? "Invalid input.";
+      await logSecurityEvent({ eventType: "create_tag", userId: user.id, outcome: "blocked", metadata: { reason: "validation", msg } });
+      return { success: false, message: msg };
+    }
+
+    const { productName, costInput, margin, validityMinutes } = parsed.data;
+    const { data: merchant } = await supabaseAdmin
+      .from("merchants")
+      .select("subscription_tier")
+      .eq("id", user.id)
+      .single();
+    const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+    const maxValidity = PRICING_TIERS[tier].durationMax;
+    if (validityMinutes > maxValidity) {
+      return {
+        success: false,
+        message: `Validity must be between 10 and ${maxValidity} minutes for your plan.`,
+      };
+    }
+
+    // 1. RATE VALIDATION: Never trust client-supplied rate. Fetch authoritative rate from oracle.
+    const oracleResult = await fetchLiveRate(parsed.data.pegCurrency);
+    const serverRate = oracleResult.rate;
+    if (!serverRate || serverRate <= 0) {
+      return { success: false, message: "Exchange rate unavailable. Please try again." };
+    }
+    const rateTolerance = RATE_TOLERANCE;
+    const minRate = serverRate * (1 - rateTolerance);
+    const maxRate = serverRate * (1 + rateTolerance);
+    const validatedRate =
+      parsed.data.currentRate >= minRate && parsed.data.currentRate <= maxRate
+        ? parsed.data.currentRate
+        : serverRate;
+
+    // 2. SECURE CALCULATION (Server-Side)
     const { finalPrice } = await calculateSecurePrice(
-      data.costInput,
-      data.margin,
-      data.currentRate,
-      data.uiMode === "protected",
-      data.includeVat ?? false,
+      costInput,
+      margin,
+      validatedRate,
+      parsed.data.uiMode === "protected",
+      parsed.data.includeVat ?? false,
     );
 
     const tagId = `TAG-${generateShortId()}`;
@@ -64,10 +127,10 @@ export async function createPegTagAction(data: {
     const { error: tagError } = await supabaseAdmin.from("tags").insert({
       id: tagId,
       merchant_id: user.id,
-      product_name: data.productName,
-      input_cost: data.costInput,
-      margin: data.margin,
-      peg_currency: data.pegCurrency,
+      product_name: productName,
+      input_cost: costInput,
+      margin: margin,
+      peg_currency: parsed.data.pegCurrency,
     });
 
     if (tagError) throw new Error("Asset Creation Failed");
@@ -80,28 +143,32 @@ export async function createPegTagAction(data: {
         p_tag_id: tagId,
         p_merchant_id: user.id,
         p_final_price: finalPrice,
-        p_fx_rate: data.currentRate,
-        p_risk_score: data.riskScore,
-        p_validity_mins: data.validityMinutes,
+        p_fx_rate: validatedRate,
+        p_risk_score: parsed.data.riskScore,
+        p_validity_mins: validityMinutes,
       },
     );
 
     if (rpcError) throw new Error("Transaction Enclosure Failed");
 
-    // 3b. Persist VAT status for customer-facing tag
-    await supabaseAdmin
-      .from("price_locks")
-      .update({ includes_vat: data.includeVat ?? false })
-      .eq("id", lockId);
-
-    // 4. HANDLE LIMITS
-    if (rpcData.success === false && rpcData.message === "LIMIT_REACHED") {
+    // 3a. Handle limit reached — return before UPDATE (lock was never created)
+    if (rpcData?.success === false && rpcData?.message === "LIMIT_REACHED") {
       return {
         success: false,
         message: "No Lock Credits Remaining.",
         limitReached: true,
       };
     }
+
+    // 3b. Persist VAT status and payment method for customer-facing tag
+    const paymentMethod = parsed.data.uiMode === "protected" ? "PAYSTACK" : "MANUAL";
+    await supabaseAdmin
+      .from("price_locks")
+      .update({
+        includes_vat: parsed.data.includeVat ?? false,
+        payment_method: paymentMethod,
+      })
+      .eq("id", lockId);
 
     // 5. Telemetry: LOCK event (Scan → Lock → Payment Start)
     await logLockAction(lockId);
@@ -114,19 +181,19 @@ export async function createPegTagAction(data: {
       tag: {
         id: lockId,
         tagId: tagId,
-        productName: data.productName,
+        productName,
         finalPrice,
-        costInput: data.costInput,
-        margin: data.margin,
-        pegCurrency: data.pegCurrency,
-        protectionMode: data.uiMode,
+        costInput,
+        margin,
+        pegCurrency: parsed.data.pegCurrency,
+        protectionMode: parsed.data.uiMode,
         validUntil: new Date(
-          Date.now() + data.validityMinutes * 60000,
+          Date.now() + validityMinutes * 60000,
         ).toISOString(),
         createdAt: new Date().toISOString(),
-        riskScoreSnapshot: data.riskScore,
-        fxRateSnapshot: data.currentRate,
-        includesVat: data.includeVat ?? false,
+        riskScoreSnapshot: parsed.data.riskScore,
+        fxRateSnapshot: validatedRate,
+        includesVat: parsed.data.includeVat ?? false,
       },
     };
   } catch (err) {
@@ -137,12 +204,37 @@ export async function createPegTagAction(data: {
 
 export async function deletePegTagAction(lockId: string) {
   try {
-    // We only delete the Liability (Lock), we never delete the Asset (Tag) to preserve the Data Moat.
-    await supabaseAdmin.from("lock_events").delete().eq("lock_id", lockId);
+    const parsed = deleteLockSchema.safeParse({ lockId: String(lockId || "").trim() });
+    if (!parsed.success) {
+      await logSecurityEvent({ eventType: "delete_lock", outcome: "blocked", resource: lockId, metadata: { reason: "invalid_format" } });
+      return { success: false, message: "Invalid lock ID." };
+    }
+    const id = parsed.data.lockId;
+    const cookieStore = await cookies();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: { getAll: () => cookieStore.getAll() } },
+    );
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Unauthorized" };
+
+    const { data: lock } = await supabaseAdmin
+      .from("price_locks")
+      .select("merchant_id")
+      .eq("id", id)
+      .single();
+
+    if (!lock || lock.merchant_id !== user.id) {
+      await logSecurityEvent({ eventType: "delete_lock", userId: user.id, resource: id, outcome: "denied", metadata: { reason: "ownership" } });
+      return { success: false, message: "Lock not found or access denied." };
+    }
+
+    await supabaseAdmin.from("lock_events").delete().eq("lock_id", id);
     const { error } = await supabaseAdmin
       .from("price_locks")
       .delete()
-      .eq("id", lockId);
+      .eq("id", id);
     if (error) throw error;
 
     revalidatePath("/dashboard");

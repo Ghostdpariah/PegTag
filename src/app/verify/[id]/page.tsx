@@ -25,7 +25,16 @@ export default async function VerifyPage({
       `
       *,
       tags ( product_name, peg_currency ),
-      merchants ( business_name, paystack_public_key, integrity_status )
+      merchants (
+        business_name,
+        logo_url,
+        brand_color,
+        paystack_public_key,
+        integrity_status,
+        bank_name,
+        bank_account_number,
+        bank_account_name
+      )
     `,
     )
     .eq("id", params.id)

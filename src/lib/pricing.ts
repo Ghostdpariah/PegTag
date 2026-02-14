@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { fetchWithRetry } from "./fetch-with-retry";
 
 export const PRICING_CONFIG = {
   DEFAULT_BUFFER: 150, // 1.5%
@@ -17,10 +18,11 @@ export interface OracleResult {
 // Helper to trigger background update without blocking response
 async function triggerBackgroundUpdate(currency: string) {
   const endpoint = `${process.env.NEXT_PUBLIC_APP_URL}/api/cron/update-rates?currency=${currency}`;
-  // Fire and forget
-  fetch(endpoint, {
+  fetchWithRetry(endpoint, {
     method: "GET",
     headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` },
+    timeoutMs: 15_000,
+    maxRetries: 0,
   }).catch((err) => console.error("Background update failed", err));
 }
 
@@ -97,12 +99,9 @@ export async function scrapeBinanceAndOfficial(
   let officialRate = 0;
   let sources = [];
 
-  // A. BINANCE P2P
+  // A. BINANCE P2P (retries + 8s timeout)
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-
-    const p2pRes = await fetch(
+    const p2pRes = await fetchWithRetry(
       "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search",
       {
         method: "POST",
@@ -120,11 +119,11 @@ export async function scrapeBinanceAndOfficial(
           tradeType: "BUY",
           transAmount: "50000",
         }),
-        signal: controller.signal,
+        timeoutMs: 8000,
+        maxRetries: 1,
         next: { revalidate: 0 },
       },
     );
-    clearTimeout(timeout);
 
     if (p2pRes.ok) {
       const data = await p2pRes.json();
@@ -144,12 +143,14 @@ export async function scrapeBinanceAndOfficial(
     console.warn("Oracle: Binance P2P Failed", e);
   }
 
-  // B. OFFICIAL API
+  // B. OFFICIAL API (retries + 10s timeout)
   try {
     if (API_KEY) {
-      const officialRes = await fetch(
+      const officialRes = await fetchWithRetry(
         `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`,
         {
+          timeoutMs: 10_000,
+          maxRetries: 1,
           next: { revalidate: 0 },
         },
       );

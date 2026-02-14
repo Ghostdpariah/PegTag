@@ -4,9 +4,17 @@ import { cn } from "@/lib/utils";
 interface ModeToggleProps {
   mode: "protected" | "manual";
   onChange: (mode: "protected" | "manual") => void;
+  /** Override labels for paid tiers: Paystack vs Manual Transfer */
+  protectedLabel?: string;
+  manualLabel?: string;
 }
 
-export function ModeToggle({ mode, onChange }: ModeToggleProps) {
+export function ModeToggle({
+  mode,
+  onChange,
+  protectedLabel = "Auto-Peg (FX)",
+  manualLabel = "Manual Override",
+}: ModeToggleProps) {
   return (
     <div
       className="bg-slate-100 p-1 rounded-xl inline-flex relative shadow-inner w-full"
@@ -23,12 +31,11 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
           "py-3 px-4",
           mode === "protected"
             ? "bg-white text-green-700 shadow-sm ring-1 ring-green-100/50"
-            : "text-slate-400 hover:text-slate-600 hover:bg-white/50",
+            : "text-slate-400 hover:text-slate-600 hover:bg-white/70",
         )}
       >
         <ShieldCheck className="h-4 w-4" />
-        {/* ✅ CTO REBRAND: Oracle -> Auto-Peg */}
-        <span>Auto-Peg (FX)</span>
+        <span>{protectedLabel}</span>
 
         {/* The Nudge: Only show if user is risking it in Manual Mode */}
         {mode === "manual" && (
@@ -49,11 +56,11 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
           "py-3 px-4",
           mode === "manual"
             ? "bg-white text-amber-700 shadow-sm ring-1 ring-amber-100/50"
-            : "text-slate-400 hover:text-slate-600 hover:bg-white/50",
+            : "text-slate-400 hover:text-slate-600 hover:bg-white/70",
         )}
       >
         <SlidersHorizontal className="h-4 w-4" />
-        <span>Manual Override</span>
+        <span>{manualLabel}</span>
       </button>
     </div>
   );

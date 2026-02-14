@@ -177,7 +177,7 @@ export default function ProtectionPage() {
           <Link href="/auth">
             <Button
               size="lg"
-              className="h-16 px-10 rounded-2xl font-bold bg-orange-600 hover:bg-orange-700 shadow-xl shadow-orange-600/20 text-white"
+              className="h-16 px-10 rounded-2xl font-bold bg-orange-600 hover:bg-orange-700 hover:scale-105 shadow-xl shadow-orange-600/20 text-white transition-all duration-200"
             >
               Start Free Trial <ArrowRight className="ml-2 w-5 h-5" />
             </Button>

@@ -72,7 +72,7 @@ export default function HowItWorksPage() {
           <Link href="/auth">
             <Button
               size="lg"
-              className="h-14 px-8 rounded-full font-bold bg-orange-600 hover:bg-orange-700"
+              className="h-14 px-8 rounded-full font-bold bg-orange-600 hover:bg-orange-700 hover:scale-105 transition-all duration-200"
             >
               Try It Now <ArrowRight className="ml-2 w-5 h-5" />
             </Button>

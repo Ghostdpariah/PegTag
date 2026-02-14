@@ -56,7 +56,7 @@ export function PricingTable({
       name: "Analytics",
       free: "No Analytics",
       starter: "View Count Analytics",
-      growth: "Volatility Reports",
+      growth: "Volatility + Audit Export",
       business: "Full Data Export",
     },
     {
@@ -113,9 +113,10 @@ export function PricingTable({
                   onClick={() => onSelectTier(key)}
                   variant={key === "starter" ? "default" : "outline"}
                   className={cn(
-                    "w-full mt-4 font-bold rounded-xl",
+                    "w-full mt-4 font-bold rounded-xl transition-all duration-200",
                     key === "starter" &&
-                      "bg-orange-600 hover:bg-orange-700 text-white",
+                      "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white",
+                    key !== "starter" && "hover:scale-[1.02] hover:border-orange-300",
                   )}
                 >
                   {tier.ctaText}

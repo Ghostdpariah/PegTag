@@ -2,7 +2,22 @@
 "use server";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { logSecurityEvent } from "@/lib/security-log";
+import { approveRejectSchema } from "@/lib/validations";
+
+async function getAuthUserId(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { cookies: { getAll: () => cookieStore.getAll() } },
+  );
+  const { data: { user } } = await supabase.auth.getUser();
+  return user?.id ?? null;
+}
 
 /**
  * Executes the Dispute Logic & Trust Score Penalties (Reject)
@@ -13,11 +28,34 @@ export async function rejectManualProofAction(
   merchantId: string,
 ) {
   try {
+    const parsed = approveRejectSchema.safeParse({
+      lockId: String(lockId || "").trim(),
+      merchantId: String(merchantId || "").trim(),
+    });
+    if (!parsed.success) {
+      await logSecurityEvent({ eventType: "reject_proof", outcome: "blocked", resource: lockId, metadata: { reason: "invalid_input" } });
+      return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid input." };
+    }
+    const id = parsed.data.lockId;
+    const userId = await getAuthUserId();
+    if (!userId || userId !== merchantId) {
+      await logSecurityEvent({ eventType: "reject_proof", outcome: "denied", resource: id, metadata: { reason: "unauthorized" } });
+      return { success: false, message: "Unauthorized" };
+    }
+    const { data: lock } = await supabaseAdmin
+      .from("price_locks")
+      .select("merchant_id")
+      .eq("id", id)
+      .single();
+    if (!lock || lock.merchant_id !== userId) {
+      await logSecurityEvent({ eventType: "reject_proof", userId, resource: id, outcome: "denied", metadata: { reason: "ownership" } });
+      return { success: false, message: "Lock not found or access denied." };
+    }
     // 1. Mark Lock as Disputed & Refund the Credit atomically
     await supabaseAdmin
       .from("price_locks")
       .update({ status: "DISPUTED" })
-      .eq("id", lockId);
+      .eq("id", id);
     await supabaseAdmin.rpc("increment", {
       row_id: merchantId,
       table_name: "merchants",
@@ -82,7 +120,7 @@ export async function rejectManualProofAction(
     // 5. Telemetry
     await supabaseAdmin
       .from("lock_events")
-      .insert({ lock_id: lockId, event_type: "DISPUTED" });
+      .insert({ lock_id: id, event_type: "DISPUTED" });
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/disputes");
@@ -101,11 +139,34 @@ export async function approveManualProofAction(
   merchantId: string,
 ) {
   try {
+    const parsed = approveRejectSchema.safeParse({
+      lockId: String(lockId || "").trim(),
+      merchantId: String(merchantId || "").trim(),
+    });
+    if (!parsed.success) {
+      await logSecurityEvent({ eventType: "approve_proof", outcome: "blocked", resource: lockId, metadata: { reason: "invalid_input" } });
+      return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid input." };
+    }
+    const id = parsed.data.lockId;
+    const userId = await getAuthUserId();
+    if (!userId || userId !== merchantId) {
+      await logSecurityEvent({ eventType: "approve_proof", outcome: "denied", resource: id, metadata: { reason: "unauthorized" } });
+      return { success: false, message: "Unauthorized" };
+    }
+    const { data: lock } = await supabaseAdmin
+      .from("price_locks")
+      .select("merchant_id")
+      .eq("id", id)
+      .single();
+    if (!lock || lock.merchant_id !== userId) {
+      await logSecurityEvent({ eventType: "approve_proof", userId, resource: id, outcome: "denied", metadata: { reason: "ownership" } });
+      return { success: false, message: "Lock not found or access denied." };
+    }
     // 1. Mark Lock as PAID
     await supabaseAdmin
       .from("price_locks")
       .update({ status: "PAID" })
-      .eq("id", lockId);
+      .eq("id", id);
 
     // 2. Fetch Merchant Stats
     const { data: merchant } = await supabaseAdmin
@@ -132,7 +193,7 @@ export async function approveManualProofAction(
     // 4. Telemetry
     await supabaseAdmin
       .from("lock_events")
-      .insert({ lock_id: lockId, event_type: "PAID" });
+      .insert({ lock_id: id, event_type: "PAID" });
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/disputes");
