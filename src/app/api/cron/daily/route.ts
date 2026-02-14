@@ -3,11 +3,22 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendCoachDigestEmail, sendDisputeWarningEmail } from "@/lib/mail";
 
-// Protect this route from public access (CRON_SECRET must be set; cronjob.org sends Bearer token)
+// Protect this route from public access (CRON_SECRET must be set)
+// Supports: Authorization: Bearer X | x-cron-secret: X | ?secret=X (cron-job.org compatible)
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const authHeader = req.headers.get("authorization");
-  if (!secret || authHeader !== `Bearer ${secret}`) {
+  const cronSecretHeader = req.headers.get("x-cron-secret");
+  const url = new URL(req.url);
+  const querySecret = url.searchParams.get("secret");
+
+  const isValid =
+    secret &&
+    (authHeader === `Bearer ${secret}` ||
+      cronSecretHeader === secret ||
+      querySecret === secret);
+
+  if (!isValid) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

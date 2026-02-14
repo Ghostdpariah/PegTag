@@ -179,12 +179,12 @@ export default function DashboardClient({
         }}
       />
 
-      <div className="container mx-auto px-4 md:px-6 py-8 max-w-6xl space-y-10 pb-24 animate-in fade-in duration-300">
+      <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 max-w-6xl space-y-6 md:space-y-10 pb-24 animate-in fade-in duration-300">
         {/* Page Header */}
-        <header className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
+        <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
                 Intelligence Hub
               </h1>
               <span
@@ -203,14 +203,16 @@ export default function DashboardClient({
                 {currentTier.name}
               </span>
             </div>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
               Manage price integrity and audit trade performance.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            {/* Status + Toolbar row */}
+            <div className="flex items-center gap-2 flex-wrap">
             {/* Status bar */}
-            <div className="flex items-center gap-2 text-slate-600">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-slate-600">
               <div
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium",
@@ -226,12 +228,12 @@ export default function DashboardClient({
                 <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 text-slate-600 text-xs font-medium">
                   <Receipt className="h-3.5 w-3.5" />
                   {formatNaira(merchantData.overage_bill)} overage
-                </div>
-              )}
+              </div>
+            )}
             </div>
 
             {/* Toolbar: icon actions */}
-            <div className="flex items-center gap-1 border border-slate-200 rounded-lg p-1 bg-white hover:border-slate-300 transition-colors">
+            <div className="flex items-center gap-0.5 border border-slate-200 rounded-lg p-1 bg-white hover:border-slate-300 transition-colors shrink-0">
               <AlertsIconPopover
                 disputesAway={metrics.disputesAwayFromRestricted}
                 manualDisputeRate={metrics.manualDisputeRate}
@@ -280,24 +282,27 @@ export default function DashboardClient({
                 </>
               )}
             </div>
+            </div>
 
+            {/* Action buttons row */}
+            <div className="flex items-center gap-2 flex-wrap">
             {/* Free: Add Brand Logo + Add Bank Details (full labels) */}
             {merchantData.subscription_tier === "free" && (
               <>
                 <Button
                   variant="outline"
                   onClick={() => setShowSettings(true)}
-                  className="h-10 px-4 rounded-lg border-slate-200 gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors"
+                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
                 >
-                  <ImagePlus className="h-4 w-4 text-slate-600" />
+                  <ImagePlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-600 shrink-0" />
                   Add Brand Logo
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setShowBankDetails(true)}
-                  className="h-10 px-4 rounded-lg border-slate-200 gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors"
+                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
                 >
-                  <Building2 className="h-4 w-4 text-slate-600" />
+                  <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-600 shrink-0" />
                   Add Bank Details
                 </Button>
               </>
@@ -308,7 +313,7 @@ export default function DashboardClient({
               <Button
                 variant="outline"
                 onClick={() => setShowSettings(true)}
-                className="h-10 px-4 rounded-lg border-slate-200 gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors"
+                className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
               >
                 <ImagePlus className="h-4 w-4 text-slate-600" />
                 Brand Settings
@@ -319,17 +324,18 @@ export default function DashboardClient({
             {isBlocked ? (
               <Button
                 onClick={() => setShowUpgrade(true)}
-                className="bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg"
+                className="h-9 sm:h-10 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shrink-0"
               >
-                <Zap className="h-4 w-4 mr-2 text-orange-400" /> Upgrade
+                <Zap className="h-4 w-4 mr-2 text-orange-400 shrink-0" /> Upgrade
               </Button>
             ) : (
-              <Link href="/create">
-                <Button className="bg-orange-600 hover:bg-orange-700 text-white font-semibold rounded-lg">
-                  <Plus className="h-4 w-4 mr-2" /> New Lock
+              <Link href="/create" className="shrink-0">
+                <Button className="h-9 sm:h-10 px-4 rounded-lg w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white font-semibold text-sm">
+                  <Plus className="h-4 w-4 mr-2 shrink-0" /> New Lock
                 </Button>
               </Link>
             )}
+            </div>
           </div>
         </header>
 

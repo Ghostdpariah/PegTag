@@ -128,6 +128,13 @@ export function Calculator({
     if (mounted) fetchOracle();
   }, [mounted, fetchOracle]);
 
+  // Sync manualRate with oracle when oracle loads and manualRate is empty (manual mode)
+  useEffect(() => {
+    if (uiMode === "manual" && oracle.rate > 0 && !manualRate) {
+      setManualRate(String(Math.round(oracle.rate)));
+    }
+  }, [oracle.rate, uiMode, manualRate]);
+
   useEffect(() => {
     const costValue = parseFloat(costInput) || 0;
     const effectiveRate =
@@ -324,7 +331,7 @@ export function Calculator({
 
       {/* 1. PAYMENT METHOD — Free: manual only. Starter+: choose Paystack or Manual */}
       <div className="space-y-3">
-        <div className="relative">
+        <div className="space-y-2">
           <ModeToggle
             mode={uiMode}
             onChange={(m) => {
@@ -345,20 +352,18 @@ export function Calculator({
                 : "Manual Override"
             }
           />
-          {tierConfig.paymentMethod === "manual" && (
-            <div className="absolute top-1/2 -translate-y-1/2 right-14 pointer-events-none z-20">
-              <span className="text-[9px] bg-slate-800 text-white px-2 py-1 rounded-full font-bold flex items-center gap-1 shadow-sm">
+          <div className="flex flex-wrap gap-2">
+            {tierConfig.paymentMethod === "manual" && (
+              <span className="text-[9px] bg-slate-800 text-white px-2 py-1 rounded-full font-bold inline-flex items-center gap-1 shadow-sm">
                 <Lock className="h-3 w-3" /> Starter
               </span>
-            </div>
-          )}
-          {tierConfig.paymentMethod === "paystack" && uiMode === "protected" && (
-            <div className="absolute top-1/2 -translate-y-1/2 right-14 pointer-events-none z-20">
-              <span className="text-[9px] bg-emerald-600 text-white px-2 py-1 rounded-full font-bold flex items-center gap-1 shadow-sm">
+            )}
+            {tierConfig.paymentMethod === "paystack" && uiMode === "protected" && (
+              <span className="text-[9px] bg-emerald-600 text-white px-2 py-1 rounded-full font-bold inline-flex items-center gap-1 shadow-sm">
                 <ShieldCheck className="h-3 w-3" /> Recommended
               </span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         {tierConfig.paymentMethod === "paystack" && uiMode === "manual" && (
           <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2">
@@ -399,9 +404,22 @@ export function Calculator({
             </Label>
             <Input
               type="number"
-              value={manualRate}
+              value={
+                uiMode === "protected"
+                  ? oracle.rate > 0
+                    ? String(Math.round(oracle.rate))
+                    : ""
+                  : manualRate
+              }
               onChange={(e) => setManualRate(e.target.value)}
               disabled={uiMode === "protected"}
+              placeholder={
+                uiMode === "protected" && oracle.status === "LOADING"
+                  ? "Loading..."
+                  : uiMode === "manual" && !manualRate
+                    ? "Enter rate"
+                    : undefined
+              }
               className="h-10 font-bold"
             />
           </div>

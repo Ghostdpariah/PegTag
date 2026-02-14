@@ -57,22 +57,22 @@ export function TagList({
           isEmpty && "opacity-50 pointer-events-none",
         )}
       >
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
             placeholder="Search product or lock ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-11 h-12 bg-white rounded-xl border-slate-200 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 font-medium"
+            className="pl-10 sm:pl-11 h-11 sm:h-12 bg-white rounded-xl border-slate-200 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 font-medium text-sm"
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-1.5 sm:gap-2 shrink-0">
           {(["all", "valid", "expired"] as const).map((f) => (
             <button
               key={f}
               onClick={() => setStatusFilter(f)}
               className={cn(
-                "px-5 h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all duration-200",
+                "px-3 sm:px-5 h-11 sm:h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all duration-200 flex-1 sm:flex-initial",
                 statusFilter === f
                   ? "bg-slate-900 text-white border-slate-900 shadow-sm"
                   : "bg-white/90 text-slate-500 border-slate-200/80 hover:border-slate-300 hover:bg-white",
