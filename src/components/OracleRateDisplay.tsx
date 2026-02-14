@@ -10,6 +10,7 @@ export type OracleStatus =
   | "LIVE_TRIANGULATED"
   | "LOADING"
   | "STALE"
+  | "FALLBACK"
   | "DEGRADED";
 
 interface OracleDisplayProps {
@@ -71,11 +72,12 @@ export function OracleRateDisplay({
         };
       case "STALE":
       case "DEGRADED":
+      case "FALLBACK":
         return {
           color: "bg-amber-50 text-amber-700 border-amber-100",
           icon: AlertTriangle,
-          label: "Cached Data",
-          sub: "Live feed interrupted",
+          label: status === "FALLBACK" ? "Fallback Rate" : "Cached Data",
+          sub: status === "FALLBACK" ? "Live feed unavailable" : "Live feed interrupted",
         };
       default:
         return {
