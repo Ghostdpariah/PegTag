@@ -34,10 +34,10 @@ export default async function CreateTagPage() {
     <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-300">
       <div className="mb-6">
         <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
-          New Price Lock
+          Create Price Tag
         </h1>
         <p className="text-sm text-slate-500 font-medium">
-          Create a secure ledger entry for your product.
+          Create a secure price tag for your product.
         </p>
       </div>
 

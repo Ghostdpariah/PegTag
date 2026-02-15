@@ -1,7 +1,7 @@
 // src/components/Calculator.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Loader2, Lock, Crown, ShieldAlert, CheckCircle2, Info, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,7 @@ import { type CurrencyCode, type PegTagData, formatNaira } from "@/lib/pegtag";
 import { createPegTagAction } from "../app/actions/tags";
 import { consultOracleAction } from "../app/actions/oracle";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import { cn } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
@@ -32,6 +33,17 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   CNY: "¥",
   NGN: "₦",
 };
+
+const CURRENCY_FLAGS: Record<string, string> = {
+  USD: "🇺🇸",
+  GBP: "🇬🇧",
+  EUR: "🇪🇺",
+  CNY: "🇨🇳",
+  NGN: "🇳🇬",
+};
+
+const CURRENCIES_PROTECTED = ["USD", "GBP", "EUR", "CNY", "NGN"] as const;
+const CURRENCIES_UNPROTECTED = ["NGN", "USD", "GBP", "EUR", "CNY"] as const;
 
 interface CalculatorProps {
   merchantTier?: SubscriptionTier;
@@ -57,7 +69,9 @@ export function Calculator({
     bufferBps: number;
   }>({ rate: 0, status: "LOADING", bufferBps: 150 });
 
-  const [pegCurrency, setPegCurrency] = useState<CurrencyCode>("USD");
+  const [pegCurrency, setPegCurrency] = useState<CurrencyCode>(
+    tierConfig.paymentMethod === "manual" ? "NGN" : "USD",
+  );
   const [uiMode, setUiMode] = useState<"protected" | "manual">(
     tierConfig.paymentMethod === "manual" ? "manual" : "protected",
   );
@@ -71,6 +85,8 @@ export function Calculator({
   const [manualRate, setManualRate] = useState<string>("");
   const [includeVat, setIncludeVat] = useState(false);
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
+  const [pctChange, setPctChange] = useState<number | null>(null);
+  const prevRateRef = useRef<number>(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [basePrice, setBasePrice] = useState(0);
 
@@ -83,12 +99,23 @@ export function Calculator({
     setMounted(true);
   }, []);
 
-  // STRICT ENFORCEMENT: Downgrade UI Mode if Tier doesn't support Paystack
+  // STRICT ENFORCEMENT: Downgrade UI Mode if Tier doesn't support FX Protected (auto-verify)
   useEffect(() => {
     if (tierConfig.paymentMethod === "manual" && uiMode === "protected") {
       setUiMode("manual");
     }
   }, [uiMode, tierConfig]);
+
+  // Default currency by mode: USD for FX Protected, NGN for Unprotected
+  const prevUiModeRef = useRef<"protected" | "manual">(uiMode);
+  useEffect(() => {
+    if (prevUiModeRef.current === "protected" && uiMode === "manual") {
+      setPegCurrency("NGN");
+    } else if (prevUiModeRef.current === "manual" && uiMode === "protected") {
+      setPegCurrency("USD");
+    }
+    prevUiModeRef.current = uiMode;
+  }, [uiMode]);
 
   const fetchOracle = useCallback(
     (force = false) => {
@@ -105,8 +132,15 @@ export function Calculator({
             toast.error("FX rate unavailable. Using fallback.");
             return;
           }
+          const newRate = data.rate ?? 1680;
+          if (prevRateRef.current > 0) {
+            const change =
+              ((newRate - prevRateRef.current) / prevRateRef.current) * 100;
+            setPctChange(change);
+          }
+          prevRateRef.current = newRate;
           setOracle({
-            rate: data.rate ?? 1680,
+            rate: newRate,
             status: data.status || "LIVE",
             bufferBps: data.bufferBps ?? 150,
           });
@@ -128,19 +162,34 @@ export function Calculator({
     if (mounted) fetchOracle();
   }, [mounted, fetchOracle]);
 
-  // Sync manualRate with oracle when oracle loads and manualRate is empty (manual mode)
+  // Reset % change when currency changes (avoid cross-currency comparison)
   useEffect(() => {
-    if (uiMode === "manual" && oracle.rate > 0 && !manualRate) {
+    prevRateRef.current = 0;
+    setPctChange(null);
+  }, [pegCurrency]);
+
+  // Poll oracle every 2 min for real-time % change updates
+  useEffect(() => {
+    if (!mounted) return;
+    const interval = setInterval(fetchOracle, 2 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [mounted, fetchOracle]);
+
+  // Sync manualRate with oracle when oracle loads and manualRate is empty (manual mode, non-NGN)
+  useEffect(() => {
+    if (uiMode === "manual" && pegCurrency !== "NGN" && oracle.rate > 0 && !manualRate) {
       setManualRate(String(Math.round(oracle.rate)));
     }
-  }, [oracle.rate, uiMode, manualRate]);
+  }, [oracle.rate, uiMode, manualRate, pegCurrency]);
 
   useEffect(() => {
     const costValue = parseFloat(costInput) || 0;
     const effectiveRate =
       uiMode === "protected"
         ? oracle.rate
-        : parseFloat(manualRate) || oracle.rate;
+        : pegCurrency === "NGN"
+          ? 1
+          : parseFloat(manualRate) || oracle.rate;
     if (costValue === 0) return setBasePrice(0);
 
     const timer = setTimeout(async () => {
@@ -198,7 +247,9 @@ export function Calculator({
     const effectiveRate =
       uiMode === "protected"
         ? oracle.rate
-        : parseFloat(manualRate) || oracle.rate;
+        : pegCurrency === "NGN"
+          ? 1
+          : parseFloat(manualRate) || oracle.rate;
     if (effectiveRate <= 0) {
       return toast.error("Exchange rate is loading or invalid. Please wait or enter a rate.");
     }
@@ -275,7 +326,7 @@ export function Calculator({
             onClick={() => setGeneratedTag(null)}
             className="h-10 text-sm"
           >
-            Create Another Lock
+            Create Another Tag
           </Button>
         </div>
       </div>
@@ -329,47 +380,39 @@ export function Calculator({
         </div>
       )}
 
-      {/* 1. PAYMENT METHOD — Free: manual only. Starter+: choose Paystack or Manual */}
+      {/* 1. PAYMENT METHOD — FX Protected vs Unprotected */}
       <div className="space-y-3">
         <div className="space-y-2">
           <ModeToggle
             mode={uiMode}
             onChange={(m) => {
               if (m === "protected" && tierConfig.paymentMethod === "manual") {
-                toast.info("Upgrade to Starter to use Paystack Automation.");
+                toast.info("Upgrade to Starter to use FX Protected pricing.");
                 return onUpgradeTrigger?.();
               }
               setUiMode(m);
             }}
-            protectedLabel={
-              tierConfig.paymentMethod === "paystack"
-                ? "Paystack (Instant)"
-                : "Auto-Peg (FX)"
-            }
-            manualLabel={
-              tierConfig.paymentMethod === "paystack"
-                ? "Manual Transfer"
-                : "Manual Override"
-            }
+            showRecommended={tierConfig.paymentMethod === "paystack"}
           />
-          <div className="flex flex-wrap gap-2">
-            {tierConfig.paymentMethod === "manual" && (
-              <span className="text-[9px] bg-slate-800 text-white px-2 py-1 rounded-full font-bold inline-flex items-center gap-1 shadow-sm">
-                <Lock className="h-3 w-3" /> Starter
-              </span>
-            )}
-            {tierConfig.paymentMethod === "paystack" && uiMode === "protected" && (
-              <span className="text-[9px] bg-emerald-600 text-white px-2 py-1 rounded-full font-bold inline-flex items-center gap-1 shadow-sm">
-                <ShieldCheck className="h-3 w-3" /> Recommended
-              </span>
-            )}
-          </div>
+          {tierConfig.paymentMethod === "manual" && (
+            <span className="text-[9px] bg-slate-800 text-white px-2 py-1 rounded-full font-bold inline-flex items-center gap-1 shadow-sm">
+              <Lock className="h-3 w-3" /> Starter
+            </span>
+          )}
         </div>
+        {tierConfig.paymentMethod === "paystack" && uiMode === "protected" && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 flex items-start gap-2">
+            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <p className="text-[11px] text-emerald-800 font-medium leading-relaxed">
+              FX Protected locks your replacement cost—what it actually takes to put that item back on your shelf. {pegCurrency === "NGN" ? "Your Naira price is locked as-is." : `We convert your ${pegCurrency} cost to Naira at live rates, so you're never under-covered when the market moves.`} One tap to pay, one scan to verify.
+            </p>
+          </div>
+        )}
         {tierConfig.paymentMethod === "paystack" && uiMode === "manual" && (
           <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2">
             <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-amber-800 font-medium leading-relaxed">
-              Manual transfer requires buyer verification. PegTag does not hold or verify funds. You are responsible for confirming payment. Consider Paystack for instant automated verification.
+              Unprotected: you set your replacement value in Naira—no live rates, no FX buffer. You call the number. Good when you know your cost and want full control. Buyers verify payment manually. PegTag does not hold or verify funds—you confirm payment before fulfilling.
             </p>
           </div>
         )}
@@ -377,7 +420,7 @@ export function Calculator({
 
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
         {/* Inputs */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className={cn("grid gap-3", uiMode === "protected" ? "grid-cols-2" : "grid-cols-1")}>
           <div className="space-y-1.5">
             <Label className="text-[9px] font-black uppercase text-slate-400">
               Currency
@@ -390,39 +433,79 @@ export function Calculator({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {Object.keys(CURRENCY_SYMBOLS).map((c) => (
+                {(uiMode === "manual" ? CURRENCIES_UNPROTECTED : CURRENCIES_PROTECTED).map((c) => (
                   <SelectItem key={c} value={c}>
-                    {c}
+                    <span className="flex items-center gap-2">
+                      <span>{CURRENCY_FLAGS[c]}</span>
+                      <span>{c}</span>
+                      <span className="text-slate-400 text-[10px]">{CURRENCY_SYMBOLS[c]}</span>
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-[9px] font-black uppercase text-slate-400">
-              FX Rate
-            </Label>
-            <Input
-              type="number"
-              value={
-                uiMode === "protected"
-                  ? oracle.rate > 0
-                    ? String(Math.round(oracle.rate))
-                    : ""
-                  : manualRate
-              }
-              onChange={(e) => setManualRate(e.target.value)}
-              disabled={uiMode === "protected"}
-              placeholder={
-                uiMode === "protected" && oracle.status === "LOADING"
-                  ? "Loading..."
-                  : uiMode === "manual" && !manualRate
-                    ? "Enter rate"
-                    : undefined
-              }
-              className="h-10 font-bold"
-            />
-          </div>
+          {uiMode === "protected" && (
+            <div
+              className={cn(
+                "space-y-1.5 rounded-lg p-2 -m-2 transition-all",
+                (oracle.status === "LIVE" ||
+                  oracle.status === "LIVE_SINGLE" ||
+                  oracle.status === "LIVE_TRIANGULATED") &&
+                  "animate-live-pulse border border-emerald-200/60 bg-emerald-50/30",
+              )}
+            >
+              <div className="flex items-center gap-2 flex-wrap">
+                <Label className="text-[9px] font-black uppercase text-slate-400">
+                  FX Rate
+                </Label>
+                {(oracle.status === "LIVE" ||
+                  oracle.status === "LIVE_SINGLE" ||
+                  oracle.status === "LIVE_TRIANGULATED") && (
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 border border-emerald-300/50"
+                    title="Live market rate — updated every 2 min"
+                  >
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 animate-ping opacity-60" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                    </span>
+                    LIVE
+                  </span>
+                )}
+                {pctChange != null && oracle.rate > 0 && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center text-[9px] font-bold px-2 py-0.5 rounded-full tabular-nums",
+                      pctChange > 0
+                        ? "bg-red-500/15 text-red-600 border border-red-300/50"
+                        : pctChange < 0
+                          ? "bg-emerald-500/15 text-emerald-600 border border-emerald-300/50"
+                          : "bg-slate-200/50 text-slate-600 border border-slate-200",
+                    )}
+                    title={
+                      pctChange > 0
+                        ? "Rate increased vs last refresh"
+                        : pctChange < 0
+                          ? "Rate decreased vs last refresh"
+                          : "No change"
+                    }
+                  >
+                    {pctChange > 0 ? "+" : ""}
+                    {pctChange.toFixed(2)}%
+                  </span>
+                )}
+              </div>
+              <Input
+                type="number"
+                value={oracle.rate > 0 ? String(Math.round(oracle.rate)) : ""}
+                onChange={(e) => setManualRate(e.target.value)}
+                disabled
+                placeholder={oracle.status === "LOADING" ? "Loading..." : undefined}
+                className="h-10 font-bold"
+              />
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -461,7 +544,7 @@ export function Calculator({
           </div>
         </div>
 
-        {/* VAT (Nigeria: 7.5%) — with legal disclaimer */}
+        {/* VAT (Nigeria: 7.5%) — legal disclaimer only when toggle is on */}
         <div className="space-y-2 rounded-xl border border-amber-100 bg-amber-50/50 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -478,14 +561,17 @@ export function Calculator({
               />
             </div>
           </div>
-          <div className="flex gap-2 text-[10px] text-amber-800">
-            <Info className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
-            <p className="font-medium leading-relaxed">
-              Only VAT-registered businesses in Nigeria may charge VAT. If you are not
-              registered with the Federal Inland Revenue Service (FIRS), you must not
-              include VAT. Verify your tax obligations before using this option.
-            </p>
-          </div>
+          {includeVat && (
+            <div className="flex gap-2 text-[10px] text-amber-800">
+              <Info className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+              <p className="font-medium leading-relaxed">
+                VAT (7.5%) applies only if you are registered with FIRS. Under the Finance Act 2019,
+                registration is required when your annual taxable turnover reaches ₦25 million or more.
+                If you are below that threshold or not registered, you must not charge VAT. Verify
+                your status with FIRS before using this option.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* 2. DURATION RESTRICTION (Manifesto) */}
@@ -540,7 +626,7 @@ export function Calculator({
         {isGenerating ? (
           <Loader2 className="animate-spin" />
         ) : (
-          "Lock Price & Deduct Ledger"
+          "Lock Price Tag"
         )}
       </Button>
     </div>

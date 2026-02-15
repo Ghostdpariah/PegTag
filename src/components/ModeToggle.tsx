@@ -4,16 +4,14 @@ import { cn } from "@/lib/utils";
 interface ModeToggleProps {
   mode: "protected" | "manual";
   onChange: (mode: "protected" | "manual") => void;
-  /** Override labels for paid tiers: Paystack vs Manual Transfer */
-  protectedLabel?: string;
-  manualLabel?: string;
+  /** Show "Recommended" badge on FX Protected (when tier supports auto-verify) */
+  showRecommended?: boolean;
 }
 
 export function ModeToggle({
   mode,
   onChange,
-  protectedLabel = "Auto-Peg (FX)",
-  manualLabel = "Manual Override",
+  showRecommended = false,
 }: ModeToggleProps) {
   return (
     <div
@@ -21,7 +19,7 @@ export function ModeToggle({
       role="group"
       aria-label="Protection Mode Selection"
     >
-      {/* Option 1: Auto-Peg (Green = Safe) */}
+      {/* Option 1: FX Protected (Green = Safe) */}
       <button
         type="button"
         onClick={() => onChange("protected")}
@@ -34,10 +32,14 @@ export function ModeToggle({
             : "text-slate-400 hover:text-slate-600 hover:bg-white/70",
         )}
       >
-        <ShieldCheck className="h-4 w-4" />
-        <span>{protectedLabel}</span>
-
-        {/* The Nudge: Only show if user is risking it in Manual Mode */}
+        <ShieldCheck className="h-4 w-4 shrink-0" />
+        <span>FX Protected</span>
+        {showRecommended && (
+          <span className="text-[9px] font-bold normal-case tracking-normal px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 shrink-0">
+            Recommended
+          </span>
+        )}
+        {/* The Nudge: Only show if user is in Unprotected */}
         {mode === "manual" && (
           <span className="absolute -top-1 -right-1 flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
@@ -46,7 +48,7 @@ export function ModeToggle({
         )}
       </button>
 
-      {/* Option 2: Manual Override (Amber = Caution) */}
+      {/* Option 2: Unprotected (Amber = Caution) */}
       <button
         type="button"
         onClick={() => onChange("manual")}
@@ -59,8 +61,8 @@ export function ModeToggle({
             : "text-slate-400 hover:text-slate-600 hover:bg-white/70",
         )}
       >
-        <SlidersHorizontal className="h-4 w-4" />
-        <span>{manualLabel}</span>
+        <SlidersHorizontal className="h-4 w-4 shrink-0" />
+        <span>Unprotected</span>
       </button>
     </div>
   );

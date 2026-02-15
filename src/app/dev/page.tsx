@@ -1,0 +1,26 @@
+// Dev index — links to dev routes. Blocked in production.
+import Link from "next/link";
+
+export default function DevIndexPage() {
+  return (
+    <div className="min-h-screen bg-slate-50 p-8">
+      <div className="mx-auto max-w-md space-y-6">
+        <h1 className="text-2xl font-bold text-slate-900">Dev Environment</h1>
+        <p className="text-sm text-slate-500">
+          No auth required. These routes return 404 in production.
+        </p>
+        <ul className="space-y-2">
+          <li>
+            <Link
+              href="/dev/calculator"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Calculator
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Price lock form</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  );
+}

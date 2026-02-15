@@ -39,16 +39,30 @@ export async function GET(req: Request) {
   await Promise.all(
     currencies.map(async (currency) => {
       try {
-        const data = await scrapeBinanceAndOfficial(currency);
+        const { data: lastCached } = await supabase
+          .from("exchange_rates")
+          .select("rate, updated_at")
+          .eq("currency", currency)
+          .maybeSingle();
 
+        const data = await scrapeBinanceAndOfficial(currency, {
+          lastCached:
+            lastCached?.rate != null && lastCached?.updated_at
+              ? {
+                  rate: Number(lastCached.rate),
+                  updatedAt: lastCached.updated_at,
+                }
+              : undefined,
+        });
+
+        // Schema-safe: only columns that exist in base exchange_rates table.
+        // To add buffer_bps/status: run supabase/migrations/20250216000001_exchange_rates_buffer_status.sql
         const { error } = await supabase
           .from("exchange_rates")
           .upsert(
             {
-              currency: currency,
+              currency,
               rate: data.rate,
-              buffer_bps: data.bufferBps,
-              status: data.status,
               source: data.source,
               updated_at: new Date().toISOString(),
             },

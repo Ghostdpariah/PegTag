@@ -261,7 +261,7 @@ export default function VerifyClient({ lockData }: { lockData: any }) {
               "px-3 py-1.5 rounded-lg",
               hasBranding ? "bg-white/20 border border-white/30" : "bg-white border border-slate-200",
             )}>
-              FX: {lockData.fx_rate_snapshot}
+              FX rate at lock: ₦{lockData.fx_rate_snapshot != null ? Number(lockData.fx_rate_snapshot).toLocaleString() : "—"}
             </span>
             <span className={cn(
               "px-3 py-1.5 rounded-lg",

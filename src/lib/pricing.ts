@@ -4,9 +4,26 @@ import { fetchWithRetry } from "./fetch-with-retry";
 export const PRICING_CONFIG = {
   DEFAULT_BUFFER: 150, // 1.5%
   VOLATILE_BUFFER: 300, // 3.0%
-  SPREAD_THRESHOLD: 5,
-  STALE_THRESHOLD_MS: 5 * 60 * 1000, // 5 Minutes
+  SPREAD_THRESHOLD_PCT: 5,
+  STALE_THRESHOLD_MS: 2 * 60 * 1000, // 2 min — near real-time; run cron every 2 min
+  /** Markup when only one source works (exchangerate-api or Binance Spot). Configurable via env. */
+  SINGLE_SOURCE_MARKUP_PCT: Number(process.env.FX_SINGLE_SOURCE_MARKUP_PCT) || 10,
 };
+
+/** Static fallbacks when no cache and scrape fails. Override via env: FALLBACK_RATE_USD, etc. */
+const STATIC_FALLBACKS: Record<string, number> = {
+  USD: Number(process.env.FALLBACK_RATE_USD) || 1700,
+  GBP: Number(process.env.FALLBACK_RATE_GBP) || 2180,
+  EUR: Number(process.env.FALLBACK_RATE_EUR) || 1850,
+  CNY: Number(process.env.FALLBACK_RATE_CNY) || 235,
+};
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
 
 export interface OracleResult {
   rate: number;
@@ -15,9 +32,25 @@ export interface OracleResult {
   source: string;
 }
 
-// Helper to trigger background update without blocking response
+// Throttle: avoid request storms — max 1 background trigger per currency per 90s
+const lastBackgroundTrigger: Record<string, number> = {};
+const TRIGGER_COOLDOWN_MS = 90_000;
+
+// Helper to trigger background update without blocking response.
+// Skip in dev; throttle in prod to stay within API limits (Binance, exchangerate).
 async function triggerBackgroundUpdate(currency: string) {
-  const endpoint = `${process.env.NEXT_PUBLIC_APP_URL}/api/cron/update-rates?currency=${currency}`;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "";
+  const isDev =
+    process.env.NODE_ENV === "development" ||
+    appUrl.includes("localhost") ||
+    appUrl.includes("127.0.0.1");
+  if (isDev || !appUrl || !process.env.CRON_SECRET) return;
+
+  const now = Date.now();
+  if ((lastBackgroundTrigger[currency] || 0) + TRIGGER_COOLDOWN_MS > now) return;
+  lastBackgroundTrigger[currency] = now;
+
+  const endpoint = `${appUrl}/api/cron/update-rates?currency=${currency}`;
   fetchWithRetry(endpoint, {
     method: "GET",
     headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` },
@@ -68,33 +101,38 @@ export async function fetchLiveRate(
   // Trigger update, but return immediate fallback to prevent "Thundering Herd"
   triggerBackgroundUpdate(currency);
 
-  const FALLBACKS: Record<string, number> = {
-    USD: 1680,
-    GBP: 2150,
-    EUR: 1850,
-    CNY: 230,
-  };
   return {
-    rate: FALLBACKS[currency] || 1680,
+    rate: STATIC_FALLBACKS[currency] ?? STATIC_FALLBACKS["USD"],
     status: "FALLBACK",
     bufferBps: 300,
     source: "System Fallback (Cold Start)",
   };
 }
 
+export interface ScrapeOptions {
+  /** Use when both sources fail; if age < 24h, prefer over static fallback */
+  lastCached?: { rate: number; updatedAt: string };
+}
+
 /**
- * 🔒 THE SCRAPER (Binance + Official)
- * Called ONLY by the Cron Job / Background Worker
+ * 🔒 THE SCRAPER (Binance P2P + Official API)
+ * Called ONLY by the Cron Job / Background Worker.
+ *
+ * ACCURACY: Median of top 10 Binance P2P ads (robust to outliers). exchangerate-api
+ * as fallback, then Binance Spot (USDTNGN). Single-source markup via FX_SINGLE_SOURCE_MARKUP_PCT.
  */
 export async function scrapeBinanceAndOfficial(
   currency: string,
+  options?: ScrapeOptions,
 ): Promise<OracleResult> {
   const API_KEY = process.env.EXCHANGERATE_API_KEY;
+  const markup = 1 + PRICING_CONFIG.SINGLE_SOURCE_MARKUP_PCT / 100;
+
   let streetRate = 0;
   let officialRate = 0;
-  let sources = [];
+  const sources: string[] = [];
 
-  // A. BINANCE P2P (retries + 8s timeout)
+  // A. BINANCE P2P — median of top 10 ads (robust to outliers)
   try {
     const p2pRes = await fetchWithRetry(
       "https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search",
@@ -110,7 +148,7 @@ export async function scrapeBinanceAndOfficial(
           fiat: "NGN",
           merchantCheck: false,
           page: 1,
-          rows: 5,
+          rows: 10,
           tradeType: "BUY",
           transAmount: "50000",
         }),
@@ -122,14 +160,18 @@ export async function scrapeBinanceAndOfficial(
 
     if (p2pRes.ok) {
       const data = await p2pRes.json();
-      if (data?.data && Array.isArray(data.data)) {
-        const topAds = data.data.slice(0, 3);
-        if (topAds.length > 0) {
-          streetRate =
-            topAds.reduce(
-              (acc: number, ad: any) => acc + parseFloat(ad.adv.price),
-              0,
-            ) / topAds.length;
+      const ads = data?.data;
+      if (Array.isArray(ads) && ads.length > 0) {
+        const prices: number[] = [];
+        for (const ad of ads.slice(0, 10)) {
+          const p = ad?.adv?.price;
+          if (p != null) {
+            const num = parseFloat(String(p));
+            if (!Number.isNaN(num) && num > 0) prices.push(num);
+          }
+        }
+        if (prices.length > 0) {
+          streetRate = median(prices);
           sources.push("Binance P2P");
         }
       }
@@ -152,12 +194,13 @@ export async function scrapeBinanceAndOfficial(
 
       if (officialRes.ok) {
         const data = await officialRes.json();
-        if (data?.conversion_rates) {
-          const officialNgn = data.conversion_rates.NGN;
-          const targetRate = data.conversion_rates[currency];
+        const rates = data?.conversion_rates;
+        if (rates && typeof rates === "object") {
+          const officialNgn = rates.NGN;
+          const targetRate = rates[currency];
           if (officialNgn && targetRate) {
-            officialRate = officialNgn / targetRate;
-            sources.push("Official API");
+            officialRate = Number(officialNgn) / Number(targetRate);
+            if (!Number.isNaN(officialRate)) sources.push("Official API");
           }
         }
       }
@@ -166,28 +209,90 @@ export async function scrapeBinanceAndOfficial(
     console.warn("Oracle: Official API Failed", e);
   }
 
-  // C. LOGIC
+  // C. BINANCE SPOT (third fallback) — when both P2P and exchangerate-api fail
+  // USDT/NGN on Spot ≈ USD/NGN; different endpoint than P2P, no API key required
+  let spotRateUsdNgn = 0;
   if (streetRate === 0 && officialRate === 0) {
-    const FALLBACKS: Record<string, number> = {
-      USD: 1680,
-      GBP: 2150,
-      EUR: 1850,
-      CNY: 230,
-    };
+    try {
+      const spotRes = await fetchWithRetry(
+        "https://api.binance.com/api/v3/ticker/price?symbol=USDTNGN",
+        {
+          timeoutMs: 8000,
+          maxRetries: 1,
+          next: { revalidate: 0 },
+        },
+      );
+      if (spotRes.ok) {
+        const data = await spotRes.json();
+        const p = data?.price;
+        if (p != null) {
+          const num = parseFloat(String(p));
+          if (!Number.isNaN(num) && num > 0) {
+            spotRateUsdNgn = num; // 1 USDT = num NGN ≈ 1 USD = num NGN
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Oracle: Binance Spot Failed", e);
+    }
+  }
+
+  // For USD: Spot gives us NGN per USD directly. For GBP/EUR/CNY: triangulate via static
+  // cross-rates (exchangerate failed). NGN per X = NGN per USD × USD per X.
+  const USD_PER_CURRENCY: Record<string, number> = {
+    USD: 1,
+    GBP: 1.27,
+    EUR: 1.09,
+    CNY: 0.14,
+  };
+  const spotRateForCurrency =
+    spotRateUsdNgn > 0
+      ? spotRateUsdNgn * (USD_PER_CURRENCY[currency] ?? 1)
+      : 0;
+
+  if (spotRateForCurrency > 0) {
     return {
-      rate: FALLBACKS[currency] || 1680,
+      rate: Math.floor(spotRateForCurrency * markup),
+      status: "LIVE_SINGLE",
+      bufferBps: 300,
+      source: "Binance Spot (Fallback)",
+    };
+  }
+
+  // D. ALL FAILED — use last cached if fresh, else static fallback
+  if (streetRate === 0 && officialRate === 0) {
+    const lastCached = options?.lastCached;
+    const maxAgeMs = 24 * 60 * 60 * 1000; // 24h
+    if (
+      lastCached &&
+      lastCached.rate > 0 &&
+      Date.now() - new Date(lastCached.updatedAt).getTime() < maxAgeMs
+    ) {
+      return {
+        rate: Math.floor(lastCached.rate),
+        status: "STALE",
+        bufferBps: 300,
+        source: "Last Cached (Scrape Failed)",
+      };
+    }
+    return {
+      rate: STATIC_FALLBACKS[currency] ?? STATIC_FALLBACKS["USD"],
       status: "STALE",
       bufferBps: 300,
       source: "Scrape Failed",
     };
   }
 
+  // D. RATE SELECTION
   let finalRate = streetRate > 0 ? streetRate : officialRate;
-  if (streetRate === 0 && officialRate > 0) finalRate = finalRate * 1.15;
+  if (streetRate === 0 && officialRate > 0) {
+    finalRate = officialRate * markup;
+  }
 
   const isVolatile =
     streetRate > 0 && officialRate > 0
-      ? Math.abs((streetRate - officialRate) / officialRate) > 0.05
+      ? Math.abs((streetRate - officialRate) / officialRate) >
+        PRICING_CONFIG.SPREAD_THRESHOLD_PCT / 100
       : false;
 
   return {

@@ -119,12 +119,28 @@
     }
   }
 
+  @keyframes live-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    50% {
+      box-shadow: 0 0 12px 4px rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+  }
+
   .animate-float {
     animation: float 6s ease-in-out infinite;
   }
 
   .animate-pulse-glow {
     animation: pulse-glow 3s infinite;
+  }
+
+  .animate-live-pulse {
+    animation: live-pulse 2s ease-in-out infinite;
   }
 
   .text-gradient-brand {
