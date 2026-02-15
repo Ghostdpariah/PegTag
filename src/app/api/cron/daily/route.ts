@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendCoachDigestEmail, sendDisputeWarningEmail } from "@/lib/mail";
 
+// Vercel: allow up to 60s to avoid timeout on large datasets
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
+
 // Protect this route from public access (CRON_SECRET must be set)
 // Supports: Authorization: Bearer X | x-cron-secret: X | ?secret=X (cron-job.org compatible)
 export async function GET(req: Request) {
@@ -164,61 +168,65 @@ export async function GET(req: Request) {
     let warningSent = 0;
 
     for (const mid of allIds) {
-      const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(mid);
-      const email = authUser?.user?.email;
-      if (!email) continue;
+      try {
+        const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(mid);
+        const email = authUser?.user?.email;
+        if (!email) continue;
 
-      const startOfYesterday = `${dateStr}T00:00:00.000Z`;
-      const endOfYesterday = `${dateStr}T23:59:59.999Z`;
+        const startOfYesterday = `${dateStr}T00:00:00.000Z`;
+        const endOfYesterday = `${dateStr}T23:59:59.999Z`;
 
-      const [
-        { count: locksCreated },
-        { count: locksPaid },
-      ] = await Promise.all([
-        supabaseAdmin
-          .from("price_locks")
-          .select("id", { count: "exact", head: true })
-          .eq("merchant_id", mid)
-          .gte("created_at", startOfYesterday)
-          .lte("created_at", endOfYesterday),
-        supabaseAdmin
-          .from("price_locks")
-          .select("id", { count: "exact", head: true })
-          .eq("merchant_id", mid)
-          .eq("status", "PAID")
-          .gte("updated_at", startOfYesterday)
-          .lte("updated_at", endOfYesterday),
-      ]);
+        const [
+          { count: locksCreated },
+          { count: locksPaid },
+        ] = await Promise.all([
+          supabaseAdmin
+            .from("price_locks")
+            .select("id", { count: "exact", head: true })
+            .eq("merchant_id", mid)
+            .gte("created_at", startOfYesterday)
+            .lte("created_at", endOfYesterday),
+          supabaseAdmin
+            .from("price_locks")
+            .select("id", { count: "exact", head: true })
+            .eq("merchant_id", mid)
+            .eq("status", "PAID")
+            .gte("updated_at", startOfYesterday)
+            .lte("updated_at", endOfYesterday),
+        ]);
 
-      const created = locksCreated ?? 0;
-      const paid = locksPaid ?? 0;
-      const blocked = created > 0 ? Math.round(((created - paid) / created) * 100) : 0;
+        const created = locksCreated ?? 0;
+        const paid = locksPaid ?? 0;
+        const blocked = created > 0 ? Math.round(((created - paid) / created) * 100) : 0;
 
-      if (created > 0 && coachRecipientIds.includes(mid)) {
-        const r = await sendCoachDigestEmail(email, {
-          locksCreated: created,
-          locksPaid: paid,
-          blockedPercent: blocked,
-        });
-        if (r.success) coachSent++;
-      }
-
-      const { data: merchant } = await supabaseAdmin
-        .from("merchants")
-        .select("manual_proofs_count, manual_disputes_count, integrity_status")
-        .eq("id", mid)
-        .single();
-
-      if (merchant && merchant.integrity_status !== "RESTRICTED" && warningCandidates?.some((c: { id: string }) => c.id === mid)) {
-        const proofs = Math.max(10, merchant.manual_proofs_count ?? 0);
-        const disputes = merchant.manual_disputes_count ?? 0;
-        const disputesAway = Math.ceil(
-          Math.max(0, 0.4 * proofs - disputes),
-        );
-        if (disputesAway > 0 && disputesAway <= 2) {
-          const r = await sendDisputeWarningEmail(email, disputesAway);
-          if (r.success) warningSent++;
+        if (created > 0 && coachRecipientIds.includes(mid)) {
+          const r = await sendCoachDigestEmail(email, {
+            locksCreated: created,
+            locksPaid: paid,
+            blockedPercent: blocked,
+          });
+          if (r.success) coachSent++;
         }
+
+        const { data: merchant } = await supabaseAdmin
+          .from("merchants")
+          .select("manual_proofs_count, manual_disputes_count, integrity_status")
+          .eq("id", mid)
+          .single();
+
+        if (merchant && merchant.integrity_status !== "RESTRICTED" && warningCandidates?.some((c: { id: string }) => c.id === mid)) {
+          const proofs = Math.max(10, merchant.manual_proofs_count ?? 0);
+          const disputes = merchant.manual_disputes_count ?? 0;
+          const disputesAway = Math.ceil(
+            Math.max(0, 0.4 * proofs - disputes),
+          );
+          if (disputesAway > 0 && disputesAway <= 2) {
+            const r = await sendDisputeWarningEmail(email, disputesAway);
+            if (r.success) warningSent++;
+          }
+        }
+      } catch (emailErr) {
+        console.warn(`Daily cron: skip merchant ${mid}`, emailErr);
       }
     }
 
@@ -238,7 +246,18 @@ export async function GET(req: Request) {
       warning_emails_sent: warningSent,
     });
   } catch (error) {
-    console.error("Cron Job Failed:", error);
-    return new NextResponse("Internal Server Error", { status: 500 });
+    const err = error instanceof Error ? error : new Error(String(error));
+    console.error("Cron Job Failed:", err);
+    return NextResponse.json(
+      {
+        success: false,
+        error: err.message,
+        hint:
+          !process.env.CRON_SECRET
+            ? "CRON_SECRET may be unset. Check Vercel env."
+            : "Check Supabase, daily_snapshots migration, and RESEND_API_KEY.",
+      },
+      { status: 500 },
+    );
   }
 }
