@@ -23,6 +23,7 @@ interface SettingsDialogProps {
     brand_color: string;
     logo_url: string | null;
     business_name: string | null;
+    paystack_public_key: string | null;
   };
   tier: "free" | "starter" | "growth" | "business";
   userEmail: string;
@@ -39,11 +40,12 @@ export function SettingsDialog({
   const [showUpgrade, setShowUpgrade] = useState(false);
   const canUploadLogo = tier !== "free"; // Starter+
   const canEditBrandColor = tier === "growth" || tier === "business"; // Logo & Brand Colors
-  const canEditBusinessName = tier === "starter" || tier === "growth" || tier === "business";
+  const canEditBusinessName = true; // All tiers can configure store name
+  const canEditPaystackKey = tier === "starter" || tier === "growth" || tier === "business";
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!canUploadLogo && !canEditBrandColor && !canEditBusinessName) return;
+    if (!canUploadLogo && !canEditBrandColor && !canEditBusinessName && !canEditPaystackKey) return;
 
     setIsSaving(true);
     const formData = new FormData(e.currentTarget);
@@ -68,7 +70,7 @@ export function SettingsDialog({
       />
 
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-md bg-white rounded-3xl border border-slate-100 p-8 shadow-2xl shadow-slate-200/50">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-3xl border border-slate-100 p-8 shadow-2xl shadow-slate-200/50">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-2xl font-black text-slate-900 uppercase">
               Brand Settings
@@ -148,6 +150,43 @@ export function SettingsDialog({
               )}
             </div>
 
+            {/* Paystack Keys - Starter+ (required for FX Protected / lock payments) */}
+            {canEditPaystackKey && (
+              <div className="space-y-3 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+                <div>
+                  <Label className="text-xs font-bold uppercase text-slate-500">
+                    Connect Paystack (Lock Payments)
+                  </Label>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    Required for FX Protected tags. Payments go to your Paystack account. Set webhook URL in Paystack Dashboard to your PegTag endpoint.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Input
+                    type="text"
+                    name="paystackPublicKey"
+                    defaultValue={currentSettings.paystack_public_key ?? ""}
+                    placeholder="pk_live_... or pk_test_..."
+                    className="rounded-xl font-mono text-sm"
+                    maxLength={120}
+                  />
+                  <Input
+                    type="password"
+                    name="paystackSecretKey"
+                    placeholder="sk_live_... or sk_test_..."
+                    autoComplete="off"
+                    className="rounded-xl font-mono text-sm"
+                    maxLength={120}
+                  />
+                  <p className="text-[10px] text-slate-400 space-y-1">
+                    <span className="block">Provide both keys from Paystack Dashboard → Settings → API Keys. In Paystack, set webhook URL to:</span>
+                    <span className="font-mono bg-slate-200 px-1 rounded text-[9px] block mt-0.5">https://pegtag.com.ng/api/webhooks/paystack</span>
+                    <span className="block mt-1.5 text-amber-700/90">Test keys (pk_test_/sk_test_) are for testing only. Use live keys (pk_live_/sk_live_) for actual payments.</span>
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Brand Color - Growth+ only (Logo & Brand Colors) */}
             <div className="space-y-2">
               <Label className="text-xs font-bold uppercase text-slate-500">
@@ -183,7 +222,7 @@ export function SettingsDialog({
               )}
             </div>
 
-            {(canUploadLogo || canEditBrandColor || canEditBusinessName) && (
+            {(canUploadLogo || canEditBrandColor || canEditBusinessName || canEditPaystackKey) && (
               <Button
                 type="submit"
                 disabled={isSaving}

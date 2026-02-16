@@ -56,7 +56,26 @@ const metrics = {
   paystackPaidCount: 8,
   successRate: 92,
   disputeRate: 8,
+  totalCreated: 25,
+  convertingCount: 12,
+  nonConvertingCount: 13,
+  conversionRate: 48,
 };
+
+// Mock trend data for last 30 days (deterministic for dev preview)
+const MOCK_TRENDS = (() => {
+  const data: Array<{ date: string; created: number; paid: number }> = [];
+  const today = new Date();
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const date = d.toISOString().slice(0, 10);
+    const created = 2 + (i % 5) + (i % 7 === 0 ? 3 : 0);
+    const paid = Math.min(1 + (i % 4), created);
+    data.push({ date, created, paid });
+  }
+  return data;
+})();
 
 export default function DevDashboardClient() {
   const searchParams = useSearchParams();
@@ -150,6 +169,12 @@ export default function DevDashboardClient() {
         tags={MOCK_TAGS}
         merchantData={merchantData}
         metrics={metrics}
+        trends={MOCK_TRENDS}
+        currentRatesByCurrency={{
+          USD: 1680,
+          GBP: 2150,
+        }}
+        staleRateCount={1}
         userEmail="dev@pegtag.local"
       />
     </div>

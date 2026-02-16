@@ -78,7 +78,112 @@ export async function sendWelcomeEmail(userEmail: string, userName: string) {
   }
 }
 
+/** Sections for consolidated daily digest (one email per merchant) */
+export interface DailyDigestSections {
+  coach?: { locksCreated: number; locksPaid: number; blockedPercent: number };
+  disputeWarning?: number; // disputes away from RESTRICTED
+  staleRateCount?: number;
+}
+
 /**
+ * 📧 Consolidated Daily Digest: Coach + Dispute Warning + Stale Rates in one email.
+ * Reduces email overload when a merchant qualifies for multiple alerts.
+ */
+export async function sendMerchantDailyDigestEmail(
+  userEmail: string,
+  sections: DailyDigestSections,
+) {
+  const hasCoach = sections.coach != null && sections.coach.locksCreated > 0;
+  const hasDispute = sections.disputeWarning != null && sections.disputeWarning > 0 && sections.disputeWarning <= 2;
+  const hasStale = (sections.staleRateCount ?? 0) > 0;
+
+  if (!hasCoach && !hasDispute && !hasStale) {
+    return { success: true, id: null, skipped: true };
+  }
+
+  const captureRate = hasCoach && sections.coach!.locksCreated > 0
+    ? Math.round((sections.coach!.locksPaid / sections.coach!.locksCreated) * 100)
+    : 100;
+
+  const subject = hasDispute
+    ? `⚠️ PegTag Daily: ${sections.disputeWarning} dispute${sections.disputeWarning === 1 ? "" : "s"} from RESTRICTED`
+    : hasStale
+      ? `📉 PegTag Daily: ${sections.staleRateCount} tag${sections.staleRateCount === 1 ? "" : "s"} with stale rates`
+      : `PegTag Daily: You captured ${captureRate}% of lock intent yesterday`;
+
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.com.ng";
+
+  const coachHtml = hasCoach
+    ? `
+      <div style="margin: 24px 0; padding: 20px; background: #f8fafc; border-radius: 12px; border-left: 4px solid #0f172a;">
+        <h2 style="color: #0f172a; font-size: 18px; margin: 0 0 8px 0;">Yesterday&apos;s Performance</h2>
+        <p style="color: #475569; line-height: 1.6; margin: 0;">
+          You captured <strong>${captureRate}%</strong> of lock intent. ${sections.coach!.blockedPercent}% were blocked for your protection.
+        </p>
+        <ul style="color: #475569; line-height: 1.8; margin: 8px 0 0 0;">
+          <li>Locks created: ${sections.coach!.locksCreated}</li>
+          <li>Locks paid: ${sections.coach!.locksPaid}</li>
+        </ul>
+      </div>
+    `
+    : "";
+
+  const disputeHtml = hasDispute
+    ? `
+      <div style="margin: 24px 0; padding: 20px; background: #fef2f2; border-radius: 12px; border-left: 4px solid #b91c1c;">
+        <h2 style="color: #b91c1c; font-size: 18px; margin: 0 0 8px 0;">Trust Score Warning</h2>
+        <p style="color: #475569; line-height: 1.6; margin: 0;">
+          You are <strong>${sections.disputeWarning} dispute${sections.disputeWarning === 1 ? "" : "s"}</strong> away from RESTRICTED status. At 40% manual dispute rate, manual verification will be disabled and Paystack will be required.
+        </p>
+      </div>
+    `
+    : "";
+
+  const staleHtml = hasStale
+    ? `
+      <div style="margin: 24px 0; padding: 20px; background: #fffbeb; border-radius: 12px; border-left: 4px solid #b45309;">
+        <h2 style="color: #b45309; font-size: 18px; margin: 0 0 8px 0;">Rate Change Alert</h2>
+        <p style="color: #475569; line-height: 1.6; margin: 0;">
+          ${sections.staleRateCount} of your active tag${sections.staleRateCount === 1 ? "" : "s"} ${sections.staleRateCount === 1 ? "has" : "have"} a rate more than 3% from the current market. Create new tag${sections.staleRateCount === 1 ? "" : "s"} so buyers see accurate prices.
+        </p>
+        <a href="${baseUrl}/create" style="display: inline-block; background: #b45309; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 12px;">Create new tags</a>
+      </div>
+    `
+    : "";
+
+  const primaryCta = hasDispute
+    ? `<a href="${baseUrl}/dashboard/disputes" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">Review Disputes</a>`
+    : `<a href="${baseUrl}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>`;
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [userEmail],
+      subject,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px; margin: 0;">Daily Digest</h1>
+            ${coachHtml}
+            ${disputeHtml}
+            ${staleHtml}
+            ${primaryCta}
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id, skipped: false };
+  } catch (error) {
+    console.error("Daily digest email error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
+ * @deprecated Use sendMerchantDailyDigestEmail for consolidated digest.
  * 📧 The Coach: Daily digest - "Yesterday you captured X% of lock intent."
  */
 export async function sendCoachDigestEmail(
@@ -124,6 +229,7 @@ export async function sendCoachDigestEmail(
 }
 
 /**
+ * @deprecated Use sendMerchantDailyDigestEmail for consolidated digest.
  * 📧 The Warning: "You are X disputes away from RESTRICTED status."
  */
 export async function sendDisputeWarningEmail(
@@ -153,6 +259,93 @@ export async function sendDisputeWarningEmail(
     return { success: true, id: res?.id };
   } catch (error) {
     console.error("Warning email error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
+ * @deprecated Use sendMerchantDailyDigestEmail for consolidated digest.
+ * 📧 Notify merchant when active tag(s) have rates >3% from current market.
+ */
+export async function sendStaleRateEmail(
+  userEmail: string,
+  staleRateCount: number,
+) {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.com.ng";
+  const dashboardUrl = `${baseUrl}/dashboard`;
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [userEmail],
+      subject: `📉 PegTag: ${staleRateCount} tag${staleRateCount === 1 ? "" : "s"} with stale rates`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #b45309; font-size: 22px;">Rate Volatility Alert</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              ${staleRateCount} of your active tag${staleRateCount === 1 ? "" : "s"} ${staleRateCount === 1 ? "has" : "have"} a rate more than 3% from the current market. Consider deleting and creating new tag${staleRateCount === 1 ? "" : "s"} so buyers see up-to-date pricing.
+            </p>
+            <a href="${dashboardUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Stale rate email error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
+ * 📧 Notify merchant when a buyer locks a price (starts validity window).
+ */
+export async function sendBuyerLockedPriceEmail(
+  merchantEmail: string,
+  data: { productName: string; finalPrice: number; validityMinutes: number; lockId: string },
+) {
+  const { productName, finalPrice, validityMinutes, lockId } = data;
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(finalPrice);
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.com.ng";
+  const dashboardUrl = `${baseUrl}/dashboard`;
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [merchantEmail],
+      subject: `🔒 Buyer locked price: ${productName} — ${formattedPrice}`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px;">Buyer Ready to Pay</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              A buyer has locked the price for <strong>${productName}</strong> — they have <strong>${validityMinutes} minutes</strong> to complete payment.
+            </p>
+            <ul style="color: #475569; line-height: 1.8; margin: 20px 0;">
+              <li><strong>Product:</strong> ${productName}</li>
+              <li><strong>Amount:</strong> ${formattedPrice}</li>
+              <li><strong>Lock ID:</strong> #${lockId.split("-").pop()}</li>
+            </ul>
+            <a href="${dashboardUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Buyer locked price email error:", error);
     return { success: false, error };
   }
 }

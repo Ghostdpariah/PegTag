@@ -22,7 +22,7 @@ export function MetricCard({
   footer,
   action,
   className,
-  valueClassName = "text-2xl font-black text-slate-900 font-mono tabular-nums",
+  valueClassName = "text-2xl font-black text-slate-900 tabular-nums",
   style,
 }: MetricCardProps) {
   return (
@@ -45,7 +45,7 @@ export function MetricCard({
           )}
           {title}
         </p>
-        <div className={cn("mt-1 font-mono", valueClassName)}>{value}</div>
+        <div className={cn("mt-1", valueClassName)}>{value}</div>
         {subtitle && (
           <p className="text-xs text-slate-500 mt-1 font-medium">{subtitle}</p>
         )}

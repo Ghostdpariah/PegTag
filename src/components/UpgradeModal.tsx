@@ -1,4 +1,6 @@
 // src/components/UpgradeModal.tsx
+// PAYMENT ARCHITECTURE: Subscription only — uses PLATFORM Paystack. Lock payments use merchant keys.
+// @see PAYMENT_ARCHITECTURE.md
 "use client";
 
 import { useState } from "react";
@@ -8,8 +10,18 @@ import { usePaystackPayment } from "react-paystack";
 import { toast } from "sonner";
 import { verifySubscriptionUpgradeAction } from "@/app/actions/upgrade";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import { isLockPaymentReference } from "@/lib/payment-architecture";
 import { Button } from "@/components/ui/button";
 import { Mail } from "lucide-react";
+
+/** Subscription ref format: SUB-{timestamp}. Must never match lock ID (LOCK-*). */
+function generateSubscriptionReference(): string {
+  const ref = `SUB-${Date.now()}`;
+  if (process.env.NODE_ENV === "development" && isLockPaymentReference(ref)) {
+    throw new Error("Subscription reference must not match lock pattern");
+  }
+  return ref;
+}
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -26,11 +38,11 @@ export function UpgradeModal({
     null,
   );
 
-  // Paystack Config Generator
+  // Platform Paystack — subscription payments only (NOT for lock/tag payments)
   const getPaystackConfig = (tierKey: SubscriptionTier) => {
     const tier = PRICING_TIERS[tierKey];
     return {
-      reference: new Date().getTime().toString(),
+      reference: generateSubscriptionReference(),
       email: userEmail || "merchant@pegtag.com.ng",
       amount: tier.price * 100, // Amount in Kobo
       publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY as string,

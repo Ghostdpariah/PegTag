@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS merchants (
   email text,
   business_name text,
   paystack_public_key text,
+  paystack_secret_key_encrypted text,
   subscription_tier text NOT NULL DEFAULT 'free' CHECK (subscription_tier IN ('free','starter','growth','business')),
   integrity_status text NOT NULL DEFAULT 'GOOD' CHECK (integrity_status IN ('GOOD','WARNING','RESTRICTED')),
   trust_score numeric NOT NULL DEFAULT 100 CHECK (trust_score >= 0 AND trust_score <= 100),
@@ -74,6 +75,7 @@ CREATE TABLE IF NOT EXISTS price_locks (
   valid_until timestamptz NOT NULL,
   proof_url text,
   includes_vat boolean NOT NULL DEFAULT false,
+  use_branded_tag boolean NOT NULL DEFAULT true,
   created_at timestamptz DEFAULT now()
 );
 
@@ -83,6 +85,7 @@ CREATE INDEX IF NOT EXISTS idx_price_locks_valid_until ON price_locks(valid_unti
 
 COMMENT ON COLUMN price_locks.payment_method IS 'MANUAL = bank transfer; PAYSTACK = automated';
 COMMENT ON COLUMN price_locks.includes_vat IS 'True = Nigeria VAT 7.5% inclusive';
+COMMENT ON COLUMN price_locks.use_branded_tag IS 'True = show merchant branding; False = PegTag branding. Starter+ only.';
 
 -- -----------------------------------------------------------------------------
 -- 4. LOCK_EVENTS (Layer 4: Immutable audit trail)

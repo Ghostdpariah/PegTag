@@ -7,9 +7,16 @@ import {
   BarChart3,
   Zap,
   FileText,
+  Bell,
 } from "lucide-react";
 
 const features = [
+  {
+    icon: Bell,
+    title: "Rate Change Alerts",
+    description:
+      "We notify you when FX rates move so you can create fresh tags and show accurate prices. Part of FX protection.",
+  },
   {
     icon: Activity,
     title: "Live Oracle Engine",
@@ -59,7 +66,7 @@ export function FeaturesSection() {
           className="text-center mb-16"
         >
           <span className="text-xs font-black uppercase tracking-widest text-primary">
-            The 6-Layer Stack
+            The PegTag Stack
           </span>
           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
             Enterprise-Grade Infrastructure

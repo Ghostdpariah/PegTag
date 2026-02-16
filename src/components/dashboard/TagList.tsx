@@ -1,12 +1,19 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Search } from "lucide-react";
+import { Search, CheckCircle2, XCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { getValidityStatus, type PegTagData } from "@/lib/pegtag";
 import { TagListItem } from "./TagListItem";
 import { EmptyState } from "./EmptyState";
 import { cn } from "@/lib/utils";
+
+interface ConversionStats {
+  totalCreated: number;
+  convertingCount: number;
+  nonConvertingCount: number;
+  conversionRate: number;
+}
 
 interface TagListProps {
   tags: PegTagData[];
@@ -15,6 +22,10 @@ interface TagListProps {
   isDeletingId: string | null;
   businessName?: string | null;
   brandColor?: string | null;
+  /** Current oracle rates by peg_currency (for volatility badge) */
+  currentRatesByCurrency?: Record<string, number>;
+  /** Conversion funnel stats (Starter+); surfaced in section header */
+  conversionStats?: ConversionStats;
 }
 
 export function TagList({
@@ -24,6 +35,8 @@ export function TagList({
   isDeletingId,
   businessName,
   brandColor,
+  currentRatesByCurrency = {},
+  conversionStats,
 }: TagListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -48,9 +61,31 @@ export function TagList({
 
   return (
     <section className="space-y-6">
-      <h2 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-        Active Locks
-      </h2>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h2 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            Active Locks
+          </h2>
+          <span className="text-[9px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+            Merchant Dashboard
+          </span>
+        </div>
+        {conversionStats && conversionStats.totalCreated > 0 && (
+          <div className="flex items-center gap-2 text-[10px] text-slate-500 font-medium">
+            <span className="font-mono font-bold text-slate-600 tabular-nums">{conversionStats.totalCreated}</span>
+            <span>created</span>
+            <span className="text-slate-300">→</span>
+            <span className="font-mono font-bold text-emerald-600 tabular-nums flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" /> {conversionStats.convertingCount} converted
+            </span>
+            <span className="text-slate-300">|</span>
+            <span className="font-mono font-bold text-amber-600 tabular-nums flex items-center gap-1">
+              <XCircle className="w-3 h-3" /> {conversionStats.nonConvertingCount} non-converted
+            </span>
+            <span className="text-slate-400">({conversionStats.conversionRate.toFixed(1)}%)</span>
+          </div>
+        )}
+      </div>
       <div
         className={cn(
           "flex flex-col md:flex-row gap-3 transition-opacity",
@@ -103,6 +138,7 @@ export function TagList({
                 onDelete={onTagDelete}
                 businessName={businessName}
                 brandColor={brandColor}
+                currentRatesByCurrency={currentRatesByCurrency}
               />
             </div>
           ))}

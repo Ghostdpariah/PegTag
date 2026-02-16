@@ -14,17 +14,15 @@
 
 3. **Schedule**: **Every 2 minutes** — matches cache freshness. Keep as is.
 
-3. **API limits** (avoid hitting limits):
-   - **Binance P2P**: No strict public limits for reasonable use.
-   - **exchangerate-api.com** (optional): Free tier ~1500 req/month. If on free tier, run cron every 30 min or skip `EXCHANGERATE_API_KEY` to use Binance-only.
-   - **Binance Spot** (fallback): Public USDTNGN ticker, no API key. Used when both P2P and exchangerate-api fail.
+3. **API limits**: Binance P2P + Binance Spot only (no exchangerate-api to avoid quota issues).
+   - **Binance P2P**: Primary; median of top 10 ads.
+   - **Binance Spot**: Fallback when P2P fails; public USDTNGN ticker, no API key.
    - **Background trigger**: Throttled to max 1 call per currency per 90 seconds from user traffic.
 
 4. **Env vars**:
    - `CRON_SECRET` — required for cron auth
    - `NEXT_PUBLIC_APP_URL` — production URL (e.g. `https://pegtag.com.ng`)
-   - `EXCHANGERATE_API_KEY` — optional; improves accuracy when Binance fails
-   - `FX_SINGLE_SOURCE_MARKUP_PCT` — optional; markup when only one source works (exchangerate-api or Binance Spot, default 10)
+   - `FX_SINGLE_SOURCE_MARKUP_PCT` — optional; markup when only Binance Spot works (default 10)
    - `FALLBACK_RATE_USD`, `FALLBACK_RATE_GBP`, etc. — optional; override static fallbacks
 
 ---

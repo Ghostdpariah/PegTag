@@ -34,5 +34,12 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-Update: Sun Feb  1 01:07:05 PST 2026
+
+## Documentation
+
+- [PAYMENT_ARCHITECTURE.md](./PAYMENT_ARCHITECTURE.md) — Payment flows, lock vs subscription, webhook logic
+- [COMPLIANCE.md](./COMPLIANCE.md) — Compliance notes for legal review
+- [SECURITY_SCORE.md](./SECURITY_SCORE.md) — Security posture
+- [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) — Database setup
+- [CRON_SETUP.md](./CRON_SETUP.md) — Cron jobs
 Force dependency resolution: Sun Feb  1 01:10:40 PST 2026

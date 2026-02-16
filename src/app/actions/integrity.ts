@@ -7,6 +7,12 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { logSecurityEvent } from "@/lib/security-log";
 import { approveRejectSchema } from "@/lib/validations";
+import {
+  TRUST_BONUS_APPROVE,
+  TRUST_PENALTY_REJECT,
+  TRUST_MAX,
+  TRUST_MIN,
+} from "@/lib/trust-score";
 
 async function getAuthUserId(): Promise<string | null> {
   const cookieStore = await cookies();
@@ -75,8 +81,7 @@ export async function rejectManualProofAction(
     if (!merchant) throw new Error("Merchant not found");
 
     const newDisputeCount = merchant.manual_disputes_count + 1;
-    // Penalty: -3 Trust Score
-    const newTrustScore = Math.max(0, merchant.trust_score - 3);
+    const newTrustScore = Math.max(TRUST_MIN, merchant.trust_score - TRUST_PENALTY_REJECT);
     const disputeRate =
       (newDisputeCount / Math.max(1, merchant.manual_proofs_count)) * 100;
 
@@ -178,8 +183,7 @@ export async function approveManualProofAction(
     if (!merchant) throw new Error("Merchant not found");
 
     const newProofsCount = merchant.manual_proofs_count + 1;
-    // Bonus: +0.5 Trust Score, capped at 100
-    const newTrustScore = Math.min(100, merchant.trust_score + 0.5);
+    const newTrustScore = Math.min(TRUST_MAX, merchant.trust_score + TRUST_BONUS_APPROVE);
 
     // 3. Update Merchant Stats
     await supabaseAdmin

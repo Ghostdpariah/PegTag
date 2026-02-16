@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS merchants (
   email text,
   business_name text,
   paystack_public_key text,
+  paystack_secret_key_encrypted text,
   subscription_tier text NOT NULL DEFAULT 'free' CHECK (subscription_tier IN ('free','starter','growth','business')),
   integrity_status text NOT NULL DEFAULT 'GOOD' CHECK (integrity_status IN ('GOOD','WARNING','RESTRICTED')),
   trust_score numeric NOT NULL DEFAULT 100 CHECK (trust_score >= 0 AND trust_score <= 100),

@@ -8,6 +8,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { TRUST_BONUS_APPROVE, TRUST_PENALTY_REJECT } from "@/lib/trust-score";
 
 interface StatsCardProps {
   trustScore: number;
@@ -125,11 +126,32 @@ export function StatsCard({
           </div>
 
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">
-              Trust Score
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">
+                Trust Score
+              </p>
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-1"
+                      aria-label="How Trust Score is calculated"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-[280px] text-xs">
+                    <p className="font-semibold mb-1">Trust Score (0–100)</p>
+                    <p className="text-slate-600">
+                      Confirming manual payment: +{TRUST_BONUS_APPROVE}. Paystack payments: +{TRUST_BONUS_APPROVE}. Unsolved dispute: −{TRUST_PENALTY_REJECT}. Starts at 100.
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
             <p className="text-sm text-slate-600 mt-1 leading-snug">
-              Calculated using success and dispute rate.
+              Confirming payment adds; unsolved dispute subtracts.
             </p>
             <div
               className={cn(

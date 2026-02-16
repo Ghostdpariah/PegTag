@@ -120,6 +120,10 @@ export async function exportLockEventsAction(): Promise<
     csvRows.push(`Paystack Paid,${metrics.paystackPaidCount}`);
     csvRows.push(`Revenue Protected,${formatNaira(metrics.revenueProtected)}`);
     csvRows.push(`Conversion Premium (Paystack vs Manual),${metrics.conversionPremium.toFixed(1)}%`);
+    csvRows.push(`Total Created,${metrics.totalCreated ?? 0}`);
+    csvRows.push(`Converting (Paid),${metrics.convertingCount ?? 0}`);
+    csvRows.push(`Non-Converting,${metrics.nonConvertingCount ?? 0}`);
+    csvRows.push(`Conversion Rate,${(metrics.conversionRate ?? 0).toFixed(1)}%`);
     csvRows.push(`Manual Dispute Rate,${metrics.manualDisputeRate.toFixed(1)}%`);
     csvRows.push(`Disputes Away From Restricted,${metrics.disputesAwayFromRestricted}`);
     csvRows.push(`Trust Score,${merchant?.trust_score ?? "—"}`);

@@ -41,6 +41,7 @@ export async function createPegTagAction(data: {
   pegCurrency: CurrencyCode;
   riskScore: number; // Injected by Layer 3 (UI)
   includeVat?: boolean; // Nigeria VAT 7.5% — only for VAT-registered businesses
+  useBrandedTag?: boolean; // Starter+: true = branded, false = PegTag. Free tier always PegTag.
 }): Promise<CreateTagResponse> {
   try {
     const cookieStore = await cookies();
@@ -75,6 +76,7 @@ export async function createPegTagAction(data: {
       pegCurrency: data.pegCurrency,
       riskScore: data.riskScore,
       includeVat: data.includeVat,
+      useBrandedTag: data.useBrandedTag,
     });
     if (!parsed.success) {
       const msg = parsed.error.issues[0]?.message ?? "Invalid input.";
@@ -160,13 +162,18 @@ export async function createPegTagAction(data: {
       };
     }
 
-    // 3b. Persist VAT status and payment method for customer-facing tag
-    const paymentMethod = parsed.data.uiMode === "protected" ? "PAYSTACK" : "MANUAL";
+    // 3b. Persist VAT status, payment method, and branding choice for customer-facing tag
+    // Free tier: restricted to MANUAL only (server-side enforcement)
+    const tierAllowsPaystack = tier === "starter" || tier === "growth" || tier === "business";
+    const paymentMethod =
+      tierAllowsPaystack && parsed.data.uiMode === "protected" ? "PAYSTACK" : "MANUAL";
+    const useBrandedTag = tier === "free" ? false : (parsed.data.useBrandedTag ?? true);
     await supabaseAdmin
       .from("price_locks")
       .update({
         includes_vat: parsed.data.includeVat ?? false,
         payment_method: paymentMethod,
+        use_branded_tag: useBrandedTag,
       })
       .eq("id", lockId);
 
@@ -175,6 +182,9 @@ export async function createPegTagAction(data: {
 
     revalidatePath("/dashboard");
     revalidatePath("/history");
+
+    // validUntil sentinel (2099) = validity starts when buyer opens verify link
+    const validUntilSentinel = "2099-12-31T23:59:59.000Z";
 
     return {
       success: true,
@@ -186,14 +196,15 @@ export async function createPegTagAction(data: {
         costInput,
         margin,
         pegCurrency: parsed.data.pegCurrency,
-        protectionMode: parsed.data.uiMode,
-        validUntil: new Date(
-          Date.now() + validityMinutes * 60000,
-        ).toISOString(),
+        protectionMode: paymentMethod === "PAYSTACK" ? "protected" : "manual",
+        validUntil: validUntilSentinel,
+        validityMinutes,
         createdAt: new Date().toISOString(),
         riskScoreSnapshot: parsed.data.riskScore,
         fxRateSnapshot: validatedRate,
         includesVat: parsed.data.includeVat ?? false,
+        useBrandedTag,
+        viewCount: 0,
       },
     };
   } catch (err) {

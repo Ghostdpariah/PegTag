@@ -1,7 +1,9 @@
 // src/app/api/cron/daily/route.ts
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { sendCoachDigestEmail, sendDisputeWarningEmail } from "@/lib/mail";
+import { fetchLiveRate } from "@/lib/pricing";
+import { PROOF_GRACE_HOURS, VOLATILITY_THRESHOLD_PCT } from "@/lib/pegtag";
+import { sendMerchantDailyDigestEmail } from "@/lib/mail";
 
 // Vercel: allow up to 60s to avoid timeout on large datasets
 export const maxDuration = 60;
@@ -159,14 +161,60 @@ export async function GET(req: Request) {
       .select("id")
       .in("integrity_status", ["GOOD", "WARNING"]);
 
+    // allIds will include stale-rate merchants after staleByMerchant is computed below
+
+    let digestSent = 0;
+
+    // ==========================================
+    // STALE-RATE DATA (Layer 6b)
+    // Build staleByMerchant before the digest loop
+    // ==========================================
+    const staleByMerchant: Record<string, number> = {};
+    try {
+      const { data: activeLocksWithTags } = await supabaseAdmin
+        .from("price_locks")
+        .select("id, merchant_id, fx_rate_snapshot, tags(peg_currency)")
+        .eq("status", "ACTIVE");
+
+      const activeLocks = (activeLocksWithTags || []).filter(
+        (l: { tags?: { peg_currency?: string } }) =>
+          l.tags?.peg_currency && l.tags.peg_currency !== "NGN",
+      );
+
+      if (activeLocks.length > 0) {
+        const uniqueCurrencies = [...new Set(activeLocks.map((l: { tags: { peg_currency: string } }) => l.tags.peg_currency))];
+        const currentRates: Record<string, number> = {};
+        await Promise.all(
+          uniqueCurrencies.map(async (c) => {
+            const { rate } = await fetchLiveRate(c);
+            currentRates[c] = rate;
+          }),
+        );
+
+        const getVolatilityPct = (snapshot: number, current: number) =>
+          snapshot > 0 && current > 0 ? (Math.abs(current - snapshot) / snapshot) * 100 : 0;
+
+        for (const lock of activeLocks as Array<{ merchant_id: string; fx_rate_snapshot: number; tags: { peg_currency: string } }>) {
+          const current = currentRates[lock.tags.peg_currency] ?? 0;
+          if (getVolatilityPct(lock.fx_rate_snapshot, current) >= VOLATILITY_THRESHOLD_PCT) {
+            staleByMerchant[lock.merchant_id] = (staleByMerchant[lock.merchant_id] ?? 0) + 1;
+          }
+        }
+      }
+    } catch (staleErr) {
+      console.warn("Stale rate data skipped:", staleErr);
+    }
+
     const allIds = [...new Set([
       ...coachRecipientIds,
       ...(warningCandidates || []).map((m: { id: string }) => m.id),
+      ...Object.keys(staleByMerchant),
     ])];
 
-    let coachSent = 0;
-    let warningSent = 0;
-
+    // ==========================================
+    // CONSOLIDATED DAILY DIGEST (Layer 6)
+    // One email per merchant: coach + dispute warning + stale rates
+    // ==========================================
     for (const mid of allIds) {
       try {
         const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(mid);
@@ -199,32 +247,30 @@ export async function GET(req: Request) {
         const paid = locksPaid ?? 0;
         const blocked = created > 0 ? Math.round(((created - paid) / created) * 100) : 0;
 
-        if (created > 0 && coachRecipientIds.includes(mid)) {
-          const r = await sendCoachDigestEmail(email, {
-            locksCreated: created,
-            locksPaid: paid,
-            blockedPercent: blocked,
-          });
-          if (r.success) coachSent++;
-        }
-
         const { data: merchant } = await supabaseAdmin
           .from("merchants")
           .select("manual_proofs_count, manual_disputes_count, integrity_status")
           .eq("id", mid)
           .single();
 
+        let disputesAway: number | undefined;
         if (merchant && merchant.integrity_status !== "RESTRICTED" && warningCandidates?.some((c: { id: string }) => c.id === mid)) {
           const proofs = Math.max(10, merchant.manual_proofs_count ?? 0);
           const disputes = merchant.manual_disputes_count ?? 0;
-          const disputesAway = Math.ceil(
-            Math.max(0, 0.4 * proofs - disputes),
-          );
-          if (disputesAway > 0 && disputesAway <= 2) {
-            const r = await sendDisputeWarningEmail(email, disputesAway);
-            if (r.success) warningSent++;
-          }
+          const away = Math.ceil(Math.max(0, 0.4 * proofs - disputes));
+          if (away > 0 && away <= 2) disputesAway = away;
         }
+
+        const sections = {
+          coach: created > 0 && coachRecipientIds.includes(mid)
+            ? { locksCreated: created, locksPaid: paid, blockedPercent: blocked }
+            : undefined,
+          disputeWarning: disputesAway,
+          staleRateCount: staleByMerchant[mid] ?? undefined,
+        };
+
+        const r = await sendMerchantDailyDigestEmail(email, sections);
+        if (r.success && !r.skipped) digestSent++;
       } catch (emailErr) {
         console.warn(`Daily cron: skip merchant ${mid}`, emailErr);
       }
@@ -232,18 +278,65 @@ export async function GET(req: Request) {
 
     // ==========================================
     // THE CLEANUP WORKER
+    // Paystack: expire when valid_until passed.
+    // Manual: expire when valid_until + 24h passed (grace for proof upload). Refund credits (free tier only).
     // ==========================================
+    const now = new Date().toISOString();
+    const graceCutoff = new Date(Date.now() - PROOF_GRACE_HOURS * 60 * 60 * 1000).toISOString();
+
+    // 1. Expire Paystack locks (valid_until passed)
     await supabaseAdmin
       .from("price_locks")
       .update({ status: "EXPIRED" })
       .eq("status", "ACTIVE")
-      .lt("valid_until", new Date().toISOString());
+      .eq("payment_method", "PAYSTACK")
+      .lt("valid_until", now);
+
+    // 2. Expire Manual locks (valid_until + grace passed). Include null payment_method (legacy) as manual.
+    const { data: expiringManualLocks } = await supabaseAdmin
+      .from("price_locks")
+      .select("id, merchant_id")
+      .eq("status", "ACTIVE")
+      .or("payment_method.eq.MANUAL,payment_method.is.null")
+      .lt("valid_until", graceCutoff);
+
+    if (expiringManualLocks && expiringManualLocks.length > 0) {
+      const merchantIds = [...new Set(expiringManualLocks.map((l: { merchant_id: string }) => l.merchant_id))];
+      const { data: merchants } = await supabaseAdmin
+        .from("merchants")
+        .select("id, subscription_tier")
+        .in("id", merchantIds);
+
+      const freeTierIds = new Set(
+        (merchants || []).filter((m: { subscription_tier: string }) => m.subscription_tier === "free").map((m: { id: string }) => m.id),
+      );
+      const refundCounts: Record<string, number> = {};
+      for (const lock of expiringManualLocks) {
+        if (freeTierIds.has(lock.merchant_id)) {
+          refundCounts[lock.merchant_id] = (refundCounts[lock.merchant_id] ?? 0) + 1;
+        }
+      }
+      for (const [mid, count] of Object.entries(refundCounts)) {
+        await supabaseAdmin.rpc("increment", {
+          row_id: mid,
+          table_name: "merchants",
+          field_name: "lock_credits",
+          x: count,
+        });
+      }
+    }
+
+    await supabaseAdmin
+      .from("price_locks")
+      .update({ status: "EXPIRED" })
+      .eq("status", "ACTIVE")
+      .or("payment_method.eq.MANUAL,payment_method.is.null")
+      .lt("valid_until", graceCutoff);
 
     return NextResponse.json({
       success: true,
       rehabilitated_count: rehabilitatedCount,
-      coach_emails_sent: coachSent,
-      warning_emails_sent: warningSent,
+      digest_emails_sent: digestSent,
     });
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));

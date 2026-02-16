@@ -1,8 +1,33 @@
 // src/lib/rate-limit.ts
-// Upstash Redis rate limiting — degrades gracefully when env vars are missing
+// Upstash Redis rate limiting — degrades gracefully with in-memory fallback
 
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+
+/** In-memory fallback when Upstash is unavailable. Per-process only; use Redis in production. */
+function createInMemoryWebhookLimiter(): Ratelimit {
+  const limit = 200;
+  const windowMs = 60_000;
+  const store = new Map<string, { count: number; resetAt: number }>();
+
+  return {
+    limit: async (id: string) => {
+      const now = Date.now();
+      const entry = store.get(id);
+      if (!entry || now >= entry.resetAt) {
+        store.set(id, { count: 1, resetAt: now + windowMs });
+        return { success: true, limit, remaining: limit - 1, reset: Math.ceil((now + windowMs) / 1000) };
+      }
+      entry.count++;
+      if (entry.count > limit) {
+        return { success: false, limit, remaining: 0, reset: Math.ceil(entry.resetAt / 1000) };
+      }
+      return { success: true, limit, remaining: limit - entry.count, reset: Math.ceil(entry.resetAt / 1000) };
+    },
+  } as Ratelimit;
+}
+
+let inMemoryWebhookLimiter: Ratelimit | null = null;
 
 function getRedis() {
   const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -37,6 +62,24 @@ export function getOracleLimiter(): Ratelimit | null {
     analytics: true,
     prefix: "ratelimit:oracle",
   });
+}
+
+/**
+ * Paystack webhook: 200 per minute per IP (Paystack retries + bursts).
+ * Falls back to in-memory limiter when Upstash is unavailable (per-process).
+ */
+export function getWebhookLimiter(): Ratelimit {
+  const redis = getRedis();
+  if (redis) {
+    return new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(200, "1 m"),
+      analytics: true,
+      prefix: "ratelimit:webhook",
+    });
+  }
+  if (!inMemoryWebhookLimiter) inMemoryWebhookLimiter = createInMemoryWebhookLimiter();
+  return inMemoryWebhookLimiter;
 }
 
 /**

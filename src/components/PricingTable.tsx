@@ -25,6 +25,13 @@ export function PricingTable({
       business: "✓",
     },
     {
+      name: "Rate Change Alerts",
+      free: "✓",
+      starter: "✓",
+      growth: "✓",
+      business: "✓",
+    },
+    {
       name: "Active Locks",
       free: "5",
       starter: "50",

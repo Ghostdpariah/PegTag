@@ -6,7 +6,7 @@ export const PRICING_CONFIG = {
   VOLATILE_BUFFER: 300, // 3.0%
   SPREAD_THRESHOLD_PCT: 5,
   STALE_THRESHOLD_MS: 2 * 60 * 1000, // 2 min — near real-time; run cron every 2 min
-  /** Markup when only one source works (exchangerate-api or Binance Spot). Configurable via env. */
+  /** Markup when only Binance Spot works (P2P failed). Configurable via env. */
   SINGLE_SOURCE_MARKUP_PCT: Number(process.env.FX_SINGLE_SOURCE_MARKUP_PCT) || 10,
 };
 
@@ -115,21 +115,20 @@ export interface ScrapeOptions {
 }
 
 /**
- * 🔒 THE SCRAPER (Binance P2P + Official API)
+ * 🔒 THE SCRAPER (Binance P2P + Binance Spot)
  * Called ONLY by the Cron Job / Background Worker.
  *
- * ACCURACY: Median of top 10 Binance P2P ads (robust to outliers). exchangerate-api
- * as fallback, then Binance Spot (USDTNGN). Single-source markup via FX_SINGLE_SOURCE_MARKUP_PCT.
+ * ACCURACY: Median of top 10 Binance P2P ads (street rate). Binance Spot (USDTNGN)
+ * as fallback when P2P fails. exchangerate-api skipped to avoid free-tier quota issues.
  */
 export async function scrapeBinanceAndOfficial(
   currency: string,
   options?: ScrapeOptions,
 ): Promise<OracleResult> {
-  const API_KEY = process.env.EXCHANGERATE_API_KEY;
   const markup = 1 + PRICING_CONFIG.SINGLE_SOURCE_MARKUP_PCT / 100;
 
   let streetRate = 0;
-  let officialRate = 0;
+  const officialRate = 0; // exchangerate-api disabled (quota risk)
   const sources: string[] = [];
 
   // A. BINANCE P2P — median of top 10 ads (robust to outliers)
@@ -180,37 +179,7 @@ export async function scrapeBinanceAndOfficial(
     console.warn("Oracle: Binance P2P Failed", e);
   }
 
-  // B. OFFICIAL API (retries + 10s timeout)
-  try {
-    if (API_KEY) {
-      const officialRes = await fetchWithRetry(
-        `https://v6.exchangerate-api.com/v6/${API_KEY}/latest/USD`,
-        {
-          timeoutMs: 10_000,
-          maxRetries: 1,
-          next: { revalidate: 0 },
-        },
-      );
-
-      if (officialRes.ok) {
-        const data = await officialRes.json();
-        const rates = data?.conversion_rates;
-        if (rates && typeof rates === "object") {
-          const officialNgn = rates.NGN;
-          const targetRate = rates[currency];
-          if (officialNgn && targetRate) {
-            officialRate = Number(officialNgn) / Number(targetRate);
-            if (!Number.isNaN(officialRate)) sources.push("Official API");
-          }
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Oracle: Official API Failed", e);
-  }
-
-  // C. BINANCE SPOT (third fallback) — when both P2P and exchangerate-api fail
-  // USDT/NGN on Spot ≈ USD/NGN; different endpoint than P2P, no API key required
+  // B. BINANCE SPOT — USDT/NGN ≈ USD/NGN; used when P2P fails
   let spotRateUsdNgn = 0;
   if (streetRate === 0 && officialRate === 0) {
     try {
@@ -237,8 +206,8 @@ export async function scrapeBinanceAndOfficial(
     }
   }
 
-  // For USD: Spot gives us NGN per USD directly. For GBP/EUR/CNY: triangulate via static
-  // cross-rates (exchangerate failed). NGN per X = NGN per USD × USD per X.
+  // For USD: Spot gives NGN per USD directly. For GBP/EUR/CNY: triangulate via static
+  // cross-rates. NGN per X = NGN per USD × USD per X.
   const USD_PER_CURRENCY: Record<string, number> = {
     USD: 1,
     GBP: 1.27,

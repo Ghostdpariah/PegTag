@@ -30,6 +30,7 @@ import { BankDetailsDialog } from "@/components/BankDetailsDialog";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { ConversionAnalyticsCard } from "@/components/dashboard/ConversionAnalyticsCard";
+import { TrendCharts } from "@/components/dashboard/TrendCharts";
 import { AlertsIconPopover } from "@/components/dashboard/AlertsIconPopover";
 import { TagList } from "@/components/dashboard/TagList";
 
@@ -51,6 +52,7 @@ interface DashboardClientProps {
     brand_color?: string;
     logo_url?: string;
     business_name?: string | null;
+    paystack_public_key?: string | null;
     bank_name?: string | null;
     bank_account_number?: string | null;
     bank_account_name?: string | null;
@@ -61,20 +63,38 @@ interface DashboardClientProps {
     estimatedMonthlySavings: number;
     affiliateRevenuePotential: number;
     revenueProtected: number;
-    conversionPremium: number;
     manualPaidCount: number;
     paystackPaidCount: number;
     successRate: number;
     disputeRate: number;
+    totalCreated: number;
+    convertingCount: number;
+    nonConvertingCount: number;
+    conversionRate: number;
   };
+  trends?: Array<{ date: string; created: number; paid: number }>;
+  currentRatesByCurrency?: Record<string, number>;
+  staleRateCount?: number;
   userEmail: string;
+  notifications?: Array<{
+    id: string;
+    type: string;
+    lock_id: string;
+    product_name: string | null;
+    final_price: number | null;
+    created_at: string;
+  }>;
 }
 
 export default function DashboardClient({
   tags: initialTags,
   merchantData,
   metrics,
+  trends = [],
+  currentRatesByCurrency = {},
+  staleRateCount = 0,
   userEmail,
+  notifications = [],
 }: DashboardClientProps) {
   const router = useRouter();
   const [tags, setTags] = useState(initialTags || []);
@@ -164,6 +184,7 @@ export default function DashboardClient({
           brand_color: merchantData.brand_color || "#ea580c",
           logo_url: merchantData.logo_url || null,
           business_name: merchantData.business_name ?? null,
+          paystack_public_key: merchantData.paystack_public_key ?? null,
         }}
         tier={merchantData.subscription_tier}
         userEmail={userEmail}
@@ -185,7 +206,7 @@ export default function DashboardClient({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
-                Intelligence Hub
+                Merchant Dashboard
               </h1>
               <span
                 className={cn(
@@ -239,6 +260,8 @@ export default function DashboardClient({
                 manualDisputeRate={metrics.manualDisputeRate}
                 estimatedSavings={formatNaira(metrics.estimatedMonthlySavings)}
                 onUpgradeClick={() => setShowUpgrade(true)}
+                buyerLockedNotifications={notifications.filter((n) => n.type === "BUYER_LOCKED")}
+                staleRateCount={staleRateCount}
               />
               {(merchantData.subscription_tier === "growth" ||
                 merchantData.subscription_tier === "business") && (
@@ -308,16 +331,28 @@ export default function DashboardClient({
               </>
             )}
 
-            {/* Starter, Growth, Business: Brand Settings (full label) */}
-            {merchantData.subscription_tier !== "free" && (
-              <Button
-                variant="outline"
-                onClick={() => setShowSettings(true)}
-                className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
-              >
-                <ImagePlus className="h-4 w-4 text-slate-600" />
-                Brand Settings
-              </Button>
+            {/* Starter, Growth, Business: Brand Settings + Bank Details (manual tags need bank info for verify page) */}
+            {(merchantData.subscription_tier === "starter" ||
+              merchantData.subscription_tier === "growth" ||
+              merchantData.subscription_tier === "business") && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowSettings(true)}
+                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
+                >
+                  <ImagePlus className="h-4 w-4 text-slate-600 shrink-0" />
+                  Brand Settings
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowBankDetails(true)}
+                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
+                >
+                  <Building2 className="h-4 w-4 text-slate-600 shrink-0" />
+                  Bank Details
+                </Button>
+              </>
             )}
 
             {/* Primary CTA */}
@@ -383,11 +418,27 @@ export default function DashboardClient({
                     formatNaira={formatNaira}
                     tier={merchantData.subscription_tier}
                     onUpgradeClick={() => setShowUpgrade(true)}
+                    totalCreated={metrics.totalCreated}
+                    convertingCount={metrics.convertingCount}
+                    nonConvertingCount={metrics.nonConvertingCount}
+                    conversionRate={metrics.conversionRate}
                   />
                 </div>
               </div>
             )}
           </div>
+
+          {merchantData.subscription_tier !== "free" && (
+            <div
+              className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+              style={{ animationDelay: "120ms", animationFillMode: "both" }}
+            >
+              <TrendCharts
+                data={trends}
+                tier={merchantData.subscription_tier}
+              />
+            </div>
+          )}
         </section>
 
         {/* Tag List */}
@@ -398,6 +449,17 @@ export default function DashboardClient({
           isDeletingId={isDeleting}
           businessName={merchantData.business_name ?? null}
           brandColor={merchantData.brand_color ?? null}
+          currentRatesByCurrency={currentRatesByCurrency}
+          conversionStats={
+            merchantData.subscription_tier !== "free"
+              ? {
+                  totalCreated: metrics.totalCreated,
+                  convertingCount: metrics.convertingCount,
+                  nonConvertingCount: metrics.nonConvertingCount,
+                  conversionRate: metrics.conversionRate,
+                }
+              : undefined
+          }
         />
       </div>
     </>

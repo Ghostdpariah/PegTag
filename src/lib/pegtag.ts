@@ -8,12 +8,13 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatNaira(amount: number) {
-  return new Intl.NumberFormat("en-NG", {
+  const formatted = new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount);
+  return formatted.replace(/₦/, "₦ ");
 }
 
 export function formatTagDate(dateInput: string | Date) {
@@ -30,16 +31,60 @@ export function formatTagDate(dateInput: string | Date) {
   return `${timeString} WAT`;
 }
 
-export function getValidityStatus(validUntilStr: string) {
+/** Sentinel: valid_until > now + 1 year means validity not started (buyer hasn't opened link) */
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
+/** Hours after valid_until that manual proof upload is still accepted (buyer paid but forgot to upload) */
+export const PROOF_GRACE_HOURS = 24;
+
+/** % movement from tag rate to current market rate before we notify merchant (stale rate) */
+export const VOLATILITY_THRESHOLD_PCT = 3;
+
+/** Compute % diff between snapshot rate and current rate. Returns null if NGN or invalid. */
+export function getVolatilityPct(
+  snapshotRate: number,
+  currentRate: number,
+  pegCurrency: string,
+): number | null {
+  if (pegCurrency === "NGN" || snapshotRate <= 0 || currentRate <= 0) return null;
+  return Math.abs(currentRate - snapshotRate) / snapshotRate * 100;
+}
+
+/** Volatility with direction: up = market rose (current > snapshot), down = market fell. */
+export function getVolatilityInfo(
+  snapshotRate: number,
+  currentRate: number,
+  pegCurrency: string,
+): { pct: number; direction: "up" | "down" } | null {
+  const pct = getVolatilityPct(snapshotRate, currentRate, pegCurrency);
+  if (pct == null || snapshotRate <= 0 || currentRate <= 0) return null;
+  const direction = currentRate > snapshotRate ? "up" : "down";
+  return { pct, direction };
+}
+export const PROOF_GRACE_MS = PROOF_GRACE_HOURS * 60 * 60 * 1000;
+
+export function getValidityStatus(validUntilStr: string, validityMinutes?: number | null) {
   const now = new Date();
   const validUntil = new Date(validUntilStr);
-  const isValid = now < validUntil;
+  const isNotStarted = validUntil.getTime() - now.getTime() > ONE_YEAR_MS;
 
+  if (isNotStarted) {
+    return {
+      isValid: true,
+      label: "Awaiting buyer",
+      variant: "not_started" as const,
+      color: "text-amber-600 bg-amber-50",
+      isNotStarted: true,
+      validityMinutes: validityMinutes ?? undefined,
+    };
+  }
+  const isValid = now < validUntil;
   return {
     isValid,
     label: isValid ? "Active" : "Expired",
     variant: isValid ? ("active" as const) : ("expired" as const),
     color: isValid ? "text-green-600 bg-green-50" : "text-red-600 bg-red-50",
+    isNotStarted: false,
   };
 }
 
@@ -65,11 +110,14 @@ export interface PegTagData {
   pegCurrency: CurrencyCode;
   protectionMode: PricingMode;
   validUntil: string;
+  validityMinutes?: number | null;
   createdAt: string;
   riskScoreSnapshot: number; // IMMUTABLE
   fxRateSnapshot: number; // IMMUTABLE
   trustScoreSnapshot?: number; // Merchant trust at lock creation (0–100)
   includesVat?: boolean; // true = VAT inclusive, false = VAT exclusive
+  useBrandedTag?: boolean; // true = show merchant branding, false = PegTag branding
+  viewCount?: number; // number of times verify page was opened (buyer interest)
 }
 
 export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
@@ -84,6 +132,7 @@ export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
     protectionMode:
       lockRow.payment_method === "PAYSTACK" ? "protected" : "manual",
     validUntil: lockRow.valid_until,
+    validityMinutes: lockRow.validity_minutes ?? null,
     createdAt: lockRow.created_at,
     riskScoreSnapshot: lockRow.risk_score_snapshot,
     fxRateSnapshot: lockRow.fx_rate_snapshot,
@@ -92,5 +141,7 @@ export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
         ? Number(lockRow.trust_score_snapshot)
         : undefined,
     includesVat: lockRow.includes_vat ?? false,
+    useBrandedTag: lockRow.use_branded_tag ?? true,
+    viewCount: lockRow.view_count != null ? Number(lockRow.view_count) : 0,
   };
 }

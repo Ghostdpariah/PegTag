@@ -19,6 +19,24 @@ export default function DevIndexPage() {
             </Link>
             <span className="text-slate-500 text-sm ml-2">— Price lock form</span>
           </li>
+          <li>
+            <Link
+              href="/dev/add-tag-preview"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Add Tag to Product Image
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Test overlay on product photo</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/verify/preview"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Verify (Buyer) Page
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Preview buyer page (mock data, no DB)</span>
+          </li>
         </ul>
       </div>
     </div>

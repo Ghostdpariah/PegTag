@@ -2,6 +2,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { logViewAction } from "@/app/actions/analytics";
 import VerifyClient from "./client";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,6 @@ export default async function VerifyPage({
     { cookies: { getAll: () => cookieStore.getAll() } },
   );
 
-  // 1. Fetch Liability (Lock) joined with Asset (Tag) and Merchant
   const { data: lock, error } = await supabase
     .from("price_locks")
     .select(
@@ -42,5 +42,11 @@ export default async function VerifyPage({
 
   if (error || !lock) notFound();
 
-  return <VerifyClient lockData={lock} />;
+  logViewAction(params.id).catch(console.error);
+
+  // Claimer cookie: only the buyer who started validity can pay. Others see "Locked by another customer".
+  const claimCookie = cookieStore.get("pegtag_claim")?.value;
+  const isClaimer = claimCookie === params.id;
+
+  return <VerifyClient lockData={lock} isClaimer={isClaimer} />;
 }

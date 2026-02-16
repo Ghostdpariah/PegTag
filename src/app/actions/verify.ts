@@ -2,10 +2,94 @@
 "use server";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { sendBuyerLockedPriceEmail } from "@/lib/mail";
+
+/** Cookie name for claimer (buyer who started validity). Reduces disputes: only claimer can pay. */
+const CLAIMER_COOKIE_NAME = "pegtag_claim";
+const CLAIMER_COOKIE_MAX_AGE = 60 * 60; // 1 hour
+
+/** Start validity clock when buyer indicates ready to pay. Returns new valid_until if started. Sets claimer cookie so only this buyer can pay. */
+export async function startLockValidityAction(lockId: string): Promise<
+  { success: true; validUntil: string } | { success: false; message: string }
+> {
+  const lockIdResult = lockIdSchema.safeParse(lockId);
+  if (!lockIdResult.success) {
+    return { success: false, message: lockIdResult.error.issues[0]?.message ?? "Invalid lock ID." };
+  }
+
+  const { data: rpcData, error } = await supabaseAdmin.rpc("start_lock_validity", {
+    p_lock_id: lockId,
+  });
+
+  if (error) return { success: false, message: "Failed to start validity." };
+  if (rpcData?.success === false) return { success: false, message: rpcData?.message ?? "Failed." };
+
+  if (rpcData?.started) {
+    const { cookies } = await import("next/headers");
+    const cookieStore = await cookies();
+    cookieStore.set(CLAIMER_COOKIE_NAME, lockId, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: CLAIMER_COOKIE_MAX_AGE,
+      path: "/",
+    });
+    const { data: row } = await supabaseAdmin
+      .from("price_locks")
+      .select("valid_until, merchant_id, final_price, validity_minutes, tags(product_name)")
+      .eq("id", lockId)
+      .single();
+    if (row?.valid_until) {
+      // Notify merchant (fire-and-forget)
+      const merchantId = (row as { merchant_id?: string }).merchant_id;
+      const productName = (row as { tags?: { product_name?: string } })?.tags?.product_name ?? "Item";
+      const finalPrice = Number((row as { final_price?: number }).final_price ?? 0);
+      const validityMinutes = Number((row as { validity_minutes?: number }).validity_minutes ?? 15);
+      if (merchantId) {
+        supabaseAdmin
+          .from("merchant_notifications")
+          .insert({
+            merchant_id: merchantId,
+            type: "BUYER_LOCKED",
+            lock_id: lockId,
+            product_name: productName,
+            final_price: finalPrice,
+          })
+          .then(
+            () => {},
+            (err: unknown) => console.warn("In-app notification insert failed:", err),
+          );
+        supabaseAdmin.auth.admin.getUserById(merchantId).then(({ data: authUser }) => {
+          const email = authUser?.user?.email;
+          if (email) {
+            sendBuyerLockedPriceEmail(email, {
+              productName,
+              finalPrice,
+              validityMinutes,
+              lockId,
+            }).catch((err) => console.warn("Buyer locked notification failed:", err));
+          }
+        });
+      }
+      return { success: true, validUntil: row.valid_until };
+    }
+  }
+
+  // Not started (e.g. no validity_minutes on legacy lock) — fetch current valid_until for backward compat
+  const { data: row } = await supabaseAdmin
+    .from("price_locks")
+    .select("valid_until")
+    .eq("id", lockId)
+    .single();
+  if (row?.valid_until) return { success: true, validUntil: row.valid_until };
+  return { success: false, message: "Lock not found." };
+}
 import crypto from "crypto";
 import { logSecurityEvent } from "@/lib/security-log";
+import { decryptPaystackSecret } from "@/lib/encryption";
 import { getProofUploadLimiter, checkRateLimit, getClientIdentifier } from "@/lib/rate-limit";
 import { lockIdSchema, proofUploadSchema } from "@/lib/validations";
+import { TRUST_BONUS_PAYMENT, TRUST_MAX } from "@/lib/trust-score";
 
 export async function uploadManualProofAction(formData: FormData) {
   try {
@@ -45,6 +129,7 @@ export async function uploadManualProofAction(formData: FormData) {
       await logSecurityEvent({ eventType: "proof_upload", outcome: "failed", resource: lockId, metadata: { reason: "lock_not_found" } });
       return { success: false, message: "Lock not found." };
     }
+
     if (lock.status !== "ACTIVE") {
       await logSecurityEvent({ eventType: "proof_upload", outcome: "blocked", resource: lockId, metadata: { reason: "lock_not_active", status: lock.status } });
       return {
@@ -105,5 +190,107 @@ export async function uploadManualProofAction(formData: FormData) {
   } catch (error) {
     console.error("Proof Sentinel Error:", error);
     return { success: false, message: "System error during verification." };
+  }
+}
+
+/**
+ * Verify Paystack lock payment (instant UX after Pop success).
+ * RULE: Uses MERCHANT secret only. Platform key is never used for lock payments.
+ * @see PAYMENT_ARCHITECTURE.md
+ */
+export async function verifyLockPaymentAction(lockId: string) {
+  const lockIdResult = lockIdSchema.safeParse(lockId);
+  if (!lockIdResult.success) {
+    return { success: false, message: lockIdResult.error.issues[0]?.message ?? "Invalid lock ID." };
+  }
+
+  const { data: lock } = await supabaseAdmin
+    .from("price_locks")
+    .select("merchant_id")
+    .eq("id", lockId)
+    .single();
+  if (!lock) return { success: false, message: "Lock not found." };
+
+  const { data: merchant } = await supabaseAdmin
+    .from("merchants")
+    .select("paystack_secret_key_encrypted")
+    .eq("id", lock.merchant_id)
+    .single();
+  const secret = merchant?.paystack_secret_key_encrypted
+    ? decryptPaystackSecret(merchant.paystack_secret_key_encrypted)
+    : null;
+  if (!secret) return { success: false, message: "Merchant Paystack not configured." };
+
+  try {
+    const verifyRes = await fetch(
+      `https://api.paystack.co/transaction/verify/${lockId}`,
+      {
+        headers: { Authorization: `Bearer ${secret}` },
+        cache: "no-store",
+      },
+    );
+    const verifyData = await verifyRes.json();
+
+    if (!verifyData.status || verifyData.data?.status !== "success") {
+      return { success: false, message: "Payment not yet confirmed." };
+    }
+
+    // Idempotency: already processed?
+    const { data: existingEvent } = await supabaseAdmin
+      .from("lock_events")
+      .select("id")
+      .eq("lock_id", lockId)
+      .eq("event_type", "PAID")
+      .single();
+
+    if (existingEvent) return { success: true };
+
+    // Update lock
+    await supabaseAdmin
+      .from("price_locks")
+      .update({ status: "PAID", payment_method: "PAYSTACK" })
+      .eq("id", lockId);
+
+    const { data: lock } = await supabaseAdmin
+      .from("price_locks")
+      .select("merchant_id")
+      .eq("id", lockId)
+      .single();
+
+    if (lock) {
+      await supabaseAdmin.rpc("increment", {
+        row_id: lock.merchant_id,
+        table_name: "merchants",
+        field_name: "paystack_success_count",
+        x: 1,
+      });
+      const { data: m } = await supabaseAdmin
+        .from("merchants")
+        .select("trust_score")
+        .eq("id", lock.merchant_id)
+        .single();
+      if (m) {
+        const newTrustScore = Math.min(TRUST_MAX, (m.trust_score ?? TRUST_MAX) + TRUST_BONUS_PAYMENT);
+        await supabaseAdmin
+          .from("merchants")
+          .update({ trust_score: newTrustScore })
+          .eq("id", lock.merchant_id);
+      }
+    }
+
+    await supabaseAdmin.from("lock_events").insert({
+      lock_id: lockId,
+      event_type: "PAID",
+      metadata: {
+        provider: "paystack",
+        amount: verifyData.data?.amount,
+        paystack_reference: lockId,
+      },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error("Verify lock payment error:", error);
+    return { success: false, message: "Verification failed." };
   }
 }

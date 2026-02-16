@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PegTagLogo } from "@/components/PegTagLogo";
 import { Button } from "@/components/ui/button";
-import { Menu, X, LayoutDashboard, Plus } from "lucide-react";
+import { Menu, X, LayoutDashboard, Plus, LogOut } from "lucide-react";
+import { signOutAction } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
 import type { User } from "@supabase/supabase-js";
 
@@ -78,6 +79,17 @@ export function Navbar({ user = null }: NavbarProps) {
                     New Lock
                   </Button>
                 </Link>
+                <form action={signOutAction}>
+                  <Button
+                    type="submit"
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-red-600 hover:bg-red-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5 mr-1.5" />
+                    Sign Out
+                  </Button>
+                </form>
               </>
             ) : (
               <>
@@ -156,6 +168,17 @@ export function Navbar({ user = null }: NavbarProps) {
                       <Plus className="h-3.5 w-3.5 mr-2" /> New Lock
                     </Button>
                   </Link>
+                  <form action={signOutAction} className="w-full">
+                    <Button
+                      type="submit"
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-red-600 hover:bg-red-50"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <LogOut className="h-3.5 w-3.5 mr-2" /> Sign Out
+                    </Button>
+                  </form>
                 </>
               ) : (
                 <>

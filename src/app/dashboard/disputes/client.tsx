@@ -17,6 +17,7 @@ import {
   rejectManualProofAction,
   approveManualProofAction,
 } from "@/app/actions/integrity";
+import { TRUST_BONUS_APPROVE, TRUST_PENALTY_REJECT } from "@/lib/trust-score";
 
 export default function DisputesClient({
   locks,
@@ -33,7 +34,7 @@ export default function DisputesClient({
     if (
       action === "REJECT" &&
       !confirm(
-        "WARNING: Rejecting this proof will reduce your Trust Score by 3 points. Are you sure no payment was received?",
+        `WARNING: Rejecting this proof will reduce your Trust Score by ${TRUST_PENALTY_REJECT} points. Are you sure no payment was received?`,
       )
     ) {
       return;
@@ -49,8 +50,8 @@ export default function DisputesClient({
       if (result.success) {
         toast.success(
           action === "APPROVE"
-            ? "Payment Verified (+0.5 Trust)"
-            : "Proof Rejected (-3 Trust). Credit Refunded.",
+            ? `Payment Verified (+${TRUST_BONUS_APPROVE} Trust)`
+            : `Proof Rejected (-${TRUST_PENALTY_REJECT} Trust). Credit Refunded.`,
         );
       } else {
         toast.error(result.message);
@@ -70,14 +71,14 @@ export default function DisputesClient({
         <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight">
           Dispute Center
         </h1>
-        <p className="text-xs text-slate-500 font-bold mt-1">
-          Verify manual uploads to maintain your Trust Score.
+        <p className="text-sm text-slate-500 font-medium mt-1 max-w-xl">
+          Manual transfers count as successful only when you approve. PegTag does not validate bank transfers — you confirm payment after verifying funds landed in your account. Approve only when you have received the payment.
         </p>
         {disputesAwayFromRestricted > 0 && disputesAwayFromRestricted <= 2 && (
           <div className="mt-3 flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
             <p className="text-sm font-bold text-amber-800">
-              You are {disputesAwayFromRestricted} dispute{disputesAwayFromRestricted === 1 ? "" : "s"} away from RESTRICTED status. A single rejection will reduce your Trust Score by 3.
+              You are {disputesAwayFromRestricted} dispute{disputesAwayFromRestricted === 1 ? "" : "s"} away from RESTRICTED status. A single rejection will reduce your Trust Score by {TRUST_PENALTY_REJECT}.
             </p>
           </div>
         )}
@@ -114,7 +115,7 @@ export default function DisputesClient({
                 <h3 className="text-lg font-black text-slate-900 uppercase">
                   {lock.tags.product_name}
                 </h3>
-                <p className="text-2xl font-black text-orange-600 tracking-tight my-1">
+                <p className="text-2xl font-black text-orange-600 tabular-nums tracking-tight my-1">
                   {formatNaira(lock.final_price)}
                 </p>
                 <p className="text-xs font-medium text-slate-500">

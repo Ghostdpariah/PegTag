@@ -51,6 +51,7 @@ export const createTagSchema = z.object({
   pegCurrency: z.enum(VALID_CURRENCIES),
   riskScore: z.number().finite().min(0).max(100),
   includeVat: z.boolean().optional(),
+  useBrandedTag: z.boolean().optional(), // Starter+: true = branded, false = PegTag. Free tier always PegTag.
 });
 
 export const proofUploadSchema = z.object({

@@ -19,6 +19,7 @@ const plans = [
     features: [
       "Unlimited Tag Creation",
       "Anti-Griefing Logic",
+      "Rate Change Alerts",
       "5 Active Locks",
       "10 Minute Duration",
       "No Auto-Verification",

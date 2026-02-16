@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Shield, Tag, Zap, ArrowRight, QrCode } from "lucide-react";
+import { Shield, Tag, Zap, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { PegTagCard } from "@/components/PegTagCard";
 
 export function HeroSection() {
   return (
@@ -113,79 +114,40 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        {/* Floating card preview */}
+        {/* Floating tag preview — uses real PegTagCard for consistent "new feel" */}
         <motion.div
           initial={{ opacity: 0, y: 60 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.6 }}
-          className="mt-16 max-w-sm mx-auto"
+          className="mt-16 max-w-sm mx-auto animate-float"
         >
-          <div className="bg-card rounded-3xl overflow-hidden border border-border shadow-2xl shadow-primary/10 animate-float">
-            {/* Card header */}
-            <div className="bg-primary p-5 flex justify-between items-start">
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-primary-foreground/70">
-                  <Tag className="w-3 h-3" />
-                  <span className="text-[9px] font-black uppercase tracking-widest">
-                    PegTag
-                  </span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] font-mono font-bold tracking-widest text-white/90">
-                  A7K9X2
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-[9px] font-black uppercase text-primary-foreground/70 tracking-widest">
-                  Locked Rate
-                </p>
-                <p className="text-lg font-bold tabular-nums leading-tight text-white">
-                  ₦1,620
-                </p>
-              </div>
-            </div>
-
-            {/* Card body */}
-            <div className="p-6 space-y-4 text-left">
-              <div>
-                <h3 className="text-xl font-black text-foreground uppercase leading-none">
-                  iPhone 15 Pro Max
-                </h3>
-                <p className="text-xs font-bold text-muted-foreground mt-1.5 uppercase tracking-wide">
-                  Input: $1,199
-                </p>
-              </div>
-              <div className="py-3 border-y border-dashed border-border flex justify-between items-baseline">
-                <span className="text-xs font-black uppercase text-muted-foreground tracking-widest">
-                  Final Price
-                </span>
-                <span className="text-3xl font-black text-primary tracking-tighter">
-                  ₦2,232,100
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/5 text-[10px] font-black uppercase tracking-widest text-emerald-600">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  18:42 left
-                </div>
-                <div className="flex items-center gap-1.5 text-emerald-600">
-                  <Shield className="h-4 w-4" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">
-                    Auto-Pegged
-                  </span>
-                </div>
-              </div>
-              {/* QR Code Section */}
-              <div className="flex flex-col items-center gap-1.5 pt-2 border-t border-dashed border-border">
-                <QrCode
-                  className="w-14 h-14 text-primary/80"
-                  strokeWidth={1.5}
-                />
-                <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Scan to Verify
-                </span>
-              </div>
-            </div>
-          </div>
+          <PegTagCard
+            verifyBaseUrl={process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io"}
+            tag={{
+              id: "LOCK-DEMO",
+              tagId: "TAG-DEMO",
+              productName: "iPhone 15 Pro Max",
+              finalPrice: 2232100,
+              costInput: 1199,
+              margin: 15,
+              pegCurrency: "USD",
+              protectionMode: "protected",
+              validUntil: new Date(Date.now() + 18 * 60 * 1000).toISOString(),
+              validityMinutes: 20,
+              createdAt: new Date().toISOString(),
+              riskScoreSnapshot: 10,
+              fxRateSnapshot: 1620,
+              trustScoreSnapshot: 92,
+              includesVat: true,
+              useBrandedTag: false,
+              viewCount: 12,
+            }}
+            merchantTier="free"
+            customColor="#ea580c"
+            useBrandedTag={false}
+            className="shadow-2xl shadow-primary/10"
+            hideCopyLink
+          />
         </motion.div>
       </div>
     </section>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { PegTagLogo } from "./PegTagLogo";
 import { LayoutDashboard, LogOut, Plus, ShieldAlert } from "lucide-react";
+import { signOutAction } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -96,11 +97,10 @@ export function DashboardHeader({ user, merchant }: DashboardHeaderProps) {
 
               <DropdownMenuSeparator />
 
-              {/* ✅ SIGN OUT FORM - Directly integrated */}
-              <form action="/auth/signout" method="post" className="w-full">
+              <form action={signOutAction} className="w-full">
                 <button
                   type="submit"
-                  className="w-full flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-red-50 hover:text-red-600 text-red-600 font-bold"
+                  className="w-full flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-red-50 hover:text-red-600 text-red-600 font-bold focus:bg-red-50"
                 >
                   <LogOut className="mr-2 h-4 w-4" /> Sign Out
                 </button>

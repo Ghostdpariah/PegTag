@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
 import {
   formatNaira,
   formatTagDate,
@@ -5,9 +9,10 @@ import {
   type PegTagData,
 } from "@/lib/pegtag";
 import { PegTagLogo } from "./PegTagLogo";
-import { Clock, ShieldCheck, Tag, Receipt, XCircle } from "lucide-react";
+import { Clock, ShieldCheck, Tag, Receipt, XCircle, Eye, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type SubscriptionTier, PRICING_TIERS } from "@/lib/tiers";
+import { QRCodeSVG } from "qrcode.react";
 
 interface PegTagCardProps {
   tag: PegTagData;
@@ -16,6 +21,11 @@ interface PegTagCardProps {
   customLogo?: string | null;
   customColor?: string;
   businessName?: string | null;
+  useBrandedTag?: boolean; // Override: false = force PegTag branding
+  /** Base URL for verify link (default: current origin or pegtag.com.ng) */
+  verifyBaseUrl?: string;
+  /** Hide Copy link (e.g. for landing page demo where lock doesn't exist) */
+  hideCopyLink?: boolean;
 }
 
 function buildLogoUrl(path: string): string {
@@ -26,6 +36,11 @@ function buildLogoUrl(path: string): string {
     : `${base}/storage/v1/object/public/logos/${path}`;
 }
 
+function getVerifyUrl(lockId: string, baseUrl?: string): string {
+  const base = baseUrl ?? (typeof window !== "undefined" ? window.location.origin : "https://pegtag.com.ng");
+  return `${base.replace(/\/$/, "")}/verify/${lockId}`;
+}
+
 export function PegTagCard({
   tag,
   className,
@@ -33,13 +48,37 @@ export function PegTagCard({
   customLogo,
   customColor = "#ea580c",
   businessName,
+  useBrandedTag: useBrandedTagProp,
+  verifyBaseUrl,
+  hideCopyLink = false,
 }: PegTagCardProps) {
-  const { isValid, label, color } = getValidityStatus(tag.validUntil);
+  const verifyUrl = getVerifyUrl(tag.id, verifyBaseUrl);
+  const [isCopying, setIsCopying] = useState(false);
+
+  const handleCopyLink = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isCopying) return;
+    setIsCopying(true);
+    try {
+      await navigator.clipboard.writeText(verifyUrl);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Failed to copy");
+    } finally {
+      setIsCopying(false);
+    }
+  };
+  const { isValid, label, color, isNotStarted, validityMinutes } = getValidityStatus(
+    tag.validUntil,
+    tag.validityMinutes,
+  );
   const branding = PRICING_TIERS[merchantTier].branding;
   const isProtected = tag.protectionMode === "protected";
 
   const vatLabel = tag.includesVat ? "VAT inclusive" : "VAT exclusive";
-  const isBranded = branding !== "pegtag" && (customLogo || businessName);
+  const tierAllowsBranded = branding !== "pegtag" && (customLogo || businessName);
+  const isBranded =
+    (useBrandedTagProp ?? tag.useBrandedTag ?? true) && tierAllowsBranded;
 
   return (
     <div
@@ -93,19 +132,8 @@ export function PegTagCard({
       <div className="p-6 space-y-5">
         <div>
           <h3 className="text-xl font-bold text-slate-900 leading-tight break-words tracking-tight">
-            {businessName && isBranded
-              ? `${businessName} — ${tag.productName}`
-              : tag.productName}
+            {businessName ? `${businessName} — ${tag.productName}` : tag.productName}
           </h3>
-          <p className="text-xs font-medium text-slate-500 mt-1.5 uppercase tracking-wide">
-            Input:{" "}
-            {tag.pegCurrency === "USD"
-              ? "$"
-              : tag.pegCurrency === "GBP"
-                ? "£"
-                : "€"}
-            {tag.costInput.toLocaleString()}
-          </p>
         </div>
 
         <div className="py-4 px-4 rounded-xl bg-slate-50 border border-slate-100">
@@ -134,7 +162,9 @@ export function PegTagCard({
               color,
             )}
           >
-            {isValid ? (
+            {isNotStarted ? (
+              <Clock className="h-3 w-3" />
+            ) : isValid ? (
               <Clock className="h-3 w-3" />
             ) : (
               <XCircle className="h-3 w-3" />
@@ -152,12 +182,43 @@ export function PegTagCard({
           )}
         </div>
 
-        <div className="pt-3 border-t border-slate-100">
-          <p className="text-[10px] text-slate-500 font-medium uppercase tracking-wider text-center">
-            {isValid
-              ? `Valid until ${formatTagDate(tag.validUntil)}`
-              : "Price expired"}
-          </p>
+        <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+          <Eye className="h-3.5 w-3.5" />
+          <span>{(tag.viewCount ?? 0)} view{(tag.viewCount ?? 0) !== 1 ? "s" : ""}</span>
+        </div>
+
+        <div className="pt-4 flex items-center justify-between gap-4 border-t border-slate-100">
+          <div className="min-w-0 flex-1">
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+              Lock validity
+            </p>
+            <p className="text-[10px] text-slate-600 font-medium mt-0.5">
+              {isNotStarted
+                ? (tag.validityMinutes ?? validityMinutes) != null
+                  ? isProtected
+                    ? `Buyer must complete payment within ${tag.validityMinutes ?? validityMinutes} min after agreeing to pay`
+                    : `Buyer must complete payment within ${tag.validityMinutes ?? validityMinutes} min after agreeing to pay (+24h to upload proof)`
+                  : "Starts when buyer opens link"
+                : isValid
+                  ? `Buyer must complete payment within ${tag.validityMinutes ?? validityMinutes ?? 10} min after agreeing to pay`
+                  : "Payment window expired — buyer did not complete in time"}
+            </p>
+          </div>
+          <div className="shrink-0 flex flex-col items-center gap-2">
+            <div className="bg-white p-2 rounded-lg border border-slate-200">
+              <QRCodeSVG value={verifyUrl} size={64} level="M" includeMargin={false} />
+            </div>
+            {!hideCopyLink && (
+              <button
+                onClick={handleCopyLink}
+                disabled={isCopying}
+                className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 hover:text-slate-700 transition-colors"
+              >
+                <Copy className="h-3 w-3 shrink-0" />
+                Copy link
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

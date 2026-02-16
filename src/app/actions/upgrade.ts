@@ -6,10 +6,12 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import { isSubscriptionReference } from "@/lib/payment-architecture";
 
 /**
  * 💳 UPGRADE SUBSCRIPTION ACTION
  * Verifies Paystack transaction and upgrades the user's Tier.
+ * Reference must be subscription format (SUB-*) — never lock ID (LOCK-*).
  */
 export async function verifySubscriptionUpgradeAction(
   reference: string,
@@ -31,6 +33,10 @@ export async function verifySubscriptionUpgradeAction(
   const tierConfig = PRICING_TIERS[targetTier];
   if (!tierConfig || tierConfig.price <= 0) {
     return { success: false, message: "Invalid tier selection" };
+  }
+
+  if (!isSubscriptionReference(reference)) {
+    return { success: false, message: "Invalid subscription reference" };
   }
 
   try {

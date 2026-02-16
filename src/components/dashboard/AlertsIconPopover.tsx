@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, AlertTriangle, ArrowRight } from "lucide-react";
+import { Bell, AlertTriangle, ArrowRight, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -9,12 +9,24 @@ import {
 } from "@/components/ui/popover";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { formatNaira } from "@/lib/pegtag";
+
+type BuyerLockedNotification = {
+  id: string;
+  type: string;
+  lock_id: string;
+  product_name: string | null;
+  final_price: number | null;
+  created_at: string;
+};
 
 interface AlertsIconPopoverProps {
   disputesAway: number;
   manualDisputeRate: number;
   estimatedSavings: string;
   onUpgradeClick?: () => void;
+  buyerLockedNotifications?: BuyerLockedNotification[];
+  staleRateCount?: number;
   className?: string;
 }
 
@@ -23,11 +35,15 @@ export function AlertsIconPopover({
   manualDisputeRate,
   estimatedSavings,
   onUpgradeClick,
+  buyerLockedNotifications = [],
+  staleRateCount = 0,
   className,
 }: AlertsIconPopoverProps) {
   const hasDisputesAlert = disputesAway > 0 && disputesAway <= 5;
   const hasUpgradeAlert = manualDisputeRate > 0 && estimatedSavings;
-  const hasAnyAlert = hasDisputesAlert || hasUpgradeAlert;
+  const hasBuyerLocked = buyerLockedNotifications.length > 0;
+  const hasStaleRates = staleRateCount > 0;
+  const hasAnyAlert = hasDisputesAlert || hasUpgradeAlert || hasBuyerLocked || hasStaleRates;
 
   return (
     <Popover>
@@ -55,6 +71,26 @@ export function AlertsIconPopover({
           </span>
         </div>
         <div className="max-h-64 overflow-y-auto">
+          {hasBuyerLocked && buyerLockedNotifications.map((n) => (
+            <Link
+              key={n.id}
+              href={`/verify/${n.lock_id}`}
+              className="flex items-start gap-3 p-4 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0"
+            >
+              <Tag className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium text-slate-800">
+                  Buyer locked: {n.product_name || "Product"}
+                  {n.final_price != null && (
+                    <span className="font-semibold text-slate-900"> — {formatNaira(n.final_price)}</span>
+                  )}
+                </p>
+                <span className="inline-flex items-center gap-1 mt-1.5 text-xs font-semibold text-emerald-700">
+                  View lock <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
+            </Link>
+          ))}
           {hasDisputesAlert && (
             <Link
               href="/dashboard/disputes"
@@ -67,6 +103,23 @@ export function AlertsIconPopover({
                 </p>
                 <span className="inline-flex items-center gap-1 mt-1.5 text-xs font-semibold text-amber-700">
                   Go to Dispute Center <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
+            </Link>
+          )}
+          {hasStaleRates && (
+            <Link
+              href="/create"
+              className="flex items-start gap-3 p-4 hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0"
+            >
+              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium text-slate-800">
+                  {staleRateCount} tag{staleRateCount === 1 ? "" : "s"} {staleRateCount === 1 ? "has" : "have"} a rate
+                  more than 3% from current market. Create new tag{staleRateCount === 1 ? "" : "s"} to show accurate prices.
+                </p>
+                <span className="inline-flex items-center gap-1 mt-1.5 text-xs font-semibold text-amber-700">
+                  Create new tag <ArrowRight className="w-3 h-3" />
                 </span>
               </div>
             </Link>
