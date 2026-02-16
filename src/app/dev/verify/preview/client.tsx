@@ -1,8 +1,14 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import VerifyClient from "@/app/verify/[id]/client";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
+
+// Verify client uses react-paystack, which references window at module load — load only on client to avoid prerender errors.
+const VerifyClient = dynamic(
+  () => import("@/app/verify/[id]/client"),
+  { ssr: false, loading: () => <div className="min-h-[400px] flex items-center justify-center text-slate-500">Loading verify preview…</div> }
+);
 
 const BASE_MOCK = {
   id: "LOCK-DEMO12345",
