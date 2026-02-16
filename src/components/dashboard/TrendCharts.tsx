@@ -97,8 +97,8 @@ export function TrendCharts({ data, tier }: TrendChartsProps) {
                   boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                 }}
                 labelFormatter={(label) => formatDateShort(label)}
-                formatter={(value: number, name: string) => [
-                  value,
+                formatter={(value, name) => [
+                  value ?? 0,
                   name === "created" ? "Created" : "Paid",
                 ]}
               />
