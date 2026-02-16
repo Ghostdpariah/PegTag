@@ -38,7 +38,12 @@
 **What it does**: Rehabilitation, daily snapshots, coach digest emails, dispute warnings, expire stale locks.
 
 **Troubleshooting HTTP errors**:
-- **401 Unauthorized**: Ensure `CRON_SECRET` is set in Vercel and matches the secret sent by cron-job.org.
+- **401 Unauthorized**:
+  1. **Vercel**: In Project → Settings → Environment Variables, add `CRON_SECRET` (same value for Production/Preview if you use both). Redeploy after adding.
+  2. **cron-job.org**: Pass the secret in the URL (easiest):  
+     `https://www.pegtag.io/api/cron/daily?secret=YOUR_CRON_SECRET`  
+     Or add a custom header: `x-cron-secret` = `YOUR_CRON_SECRET`, or `Authorization` = `Bearer YOUR_CRON_SECRET`.
+- If the response body says **"CRON_SECRET not configured"**, the env var is missing in Vercel.
 - **500 Internal Server Error**: Check Vercel function logs. Common causes:
   - `daily_snapshots` table missing — run migration `20250213000001_daily_snapshots.sql`
   - `RESEND_API_KEY` unset — required for coach/warning emails

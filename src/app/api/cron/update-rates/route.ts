@@ -6,20 +6,25 @@ export const dynamic = "force-dynamic";
 
 // Supports: Authorization: Bearer X | x-cron-secret: X | ?secret=X (cron-job.org compatible)
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  const authHeader = req.headers.get("authorization");
-  const cronSecretHeader = req.headers.get("x-cron-secret");
+  const rawSecret = process.env.CRON_SECRET;
+  const secret = rawSecret?.trim();
+  const authHeader = req.headers.get("authorization")?.trim();
+  const cronSecretHeader = req.headers.get("x-cron-secret")?.trim();
   const url = new URL(req.url);
-  const querySecret = url.searchParams.get("secret");
+  const querySecret = url.searchParams.get("secret")?.trim();
 
   const isValid =
     secret &&
     (authHeader === `Bearer ${secret}` ||
+      authHeader === `Bearer${secret}` ||
       cronSecretHeader === secret ||
       querySecret === secret);
 
   if (!isValid) {
-    return new NextResponse("Unauthorized", { status: 401 });
+    return new NextResponse(
+      secret ? "Unauthorized" : "CRON_SECRET not configured",
+      { status: 401 }
+    );
   }
 
   const { searchParams } = new URL(req.url);

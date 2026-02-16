@@ -12,20 +12,25 @@ export const dynamic = "force-dynamic";
 // Protect this route from public access (CRON_SECRET must be set)
 // Supports: Authorization: Bearer X | x-cron-secret: X | ?secret=X (cron-job.org compatible)
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  const authHeader = req.headers.get("authorization");
-  const cronSecretHeader = req.headers.get("x-cron-secret");
+  const rawSecret = process.env.CRON_SECRET;
+  const secret = rawSecret?.trim();
+  const authHeader = req.headers.get("authorization")?.trim();
+  const cronSecretHeader = req.headers.get("x-cron-secret")?.trim();
   const url = new URL(req.url);
-  const querySecret = url.searchParams.get("secret");
+  const querySecret = url.searchParams.get("secret")?.trim();
 
   const isValid =
     secret &&
     (authHeader === `Bearer ${secret}` ||
+      authHeader === `Bearer${secret}` ||
       cronSecretHeader === secret ||
       querySecret === secret);
 
   if (!isValid) {
-    return new NextResponse("Unauthorized", { status: 401 });
+    return new NextResponse(
+      secret ? "Unauthorized" : "CRON_SECRET not configured",
+      { status: 401 }
+    );
   }
 
   try {
@@ -176,13 +181,15 @@ export async function GET(req: Request) {
         .select("id, merchant_id, fx_rate_snapshot, tags(peg_currency)")
         .eq("status", "ACTIVE");
 
-      const activeLocks = (activeLocksWithTags || []).filter(
-        (l: { tags?: { peg_currency?: string } }) =>
-          l.tags?.peg_currency && l.tags.peg_currency !== "NGN",
-      );
+      type LockRow = { id: string; merchant_id: string; fx_rate_snapshot: number; tags: { peg_currency: string }[] };
+      const getPegCurrency = (l: LockRow) => l.tags?.[0]?.peg_currency;
+      const activeLocks = (activeLocksWithTags || []).filter((l: LockRow) => {
+        const c = getPegCurrency(l);
+        return c != null && c !== "NGN";
+      }) as LockRow[];
 
       if (activeLocks.length > 0) {
-        const uniqueCurrencies = [...new Set(activeLocks.map((l: { tags: { peg_currency: string } }) => l.tags.peg_currency))];
+        const uniqueCurrencies = [...new Set(activeLocks.map(getPegCurrency).filter(Boolean))] as string[];
         const currentRates: Record<string, number> = {};
         await Promise.all(
           uniqueCurrencies.map(async (c) => {
@@ -194,8 +201,10 @@ export async function GET(req: Request) {
         const getVolatilityPct = (snapshot: number, current: number) =>
           snapshot > 0 && current > 0 ? (Math.abs(current - snapshot) / snapshot) * 100 : 0;
 
-        for (const lock of activeLocks as Array<{ merchant_id: string; fx_rate_snapshot: number; tags: { peg_currency: string } }>) {
-          const current = currentRates[lock.tags.peg_currency] ?? 0;
+        for (const lock of activeLocks) {
+          const peg = getPegCurrency(lock);
+          if (!peg) continue;
+          const current = currentRates[peg] ?? 0;
           if (getVolatilityPct(lock.fx_rate_snapshot, current) >= VOLATILITY_THRESHOLD_PCT) {
             staleByMerchant[lock.merchant_id] = (staleByMerchant[lock.merchant_id] ?? 0) + 1;
           }
