@@ -23,20 +23,16 @@ export function PegTagLogo({
     lg: "text-2xl",
   };
 
-  // ✅ VISUAL FIX: Only change text color if explicitly in dark mode
-  const textColor = theme === "dark" ? "text-white" : "";
+  const isDark = theme === "dark";
 
   return (
     <div className="flex items-center gap-2">
-      <div className="relative">
-        <Tag className={`${iconSizes[size]} text-primary`} />
-        <div className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-verified rounded-full" />
-      </div>
+      <Tag className={`${iconSizes[size]} shrink-0 ${isDark ? "text-white" : "text-primary"}`} />
       {showText && (
         <span
-          className={`${textSizes[size]} font-bold tracking-tight ${textColor}`}
+          className={`${textSizes[size]} font-bold tracking-tight ${isDark ? "text-white" : ""}`}
         >
-          Peg<span className="text-primary">Tag</span>
+          Peg<span className={isDark ? "text-white" : "text-primary"}>Tag</span>
         </span>
       )}
     </div>

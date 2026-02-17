@@ -8,14 +8,14 @@ import { PegTagCard } from "@/components/PegTagCard";
 
 export function HeroSection() {
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-16">
+    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-4 md:pt-8">
       {/* Background Decorators */}
       <div className="absolute inset-0 bg-dot-pattern opacity-60" />
       <div className="absolute top-20 right-[10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
       <div className="absolute bottom-20 left-[10%] w-[400px] h-[400px] rounded-full bg-primary/3 blur-3xl" />
 
       <div className="container mx-auto px-4 md:px-6 relative z-10">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
+        <div className="max-w-4xl mx-auto text-center space-y-8 pb-4">
           {/* Animated Badge */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -34,11 +34,10 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter leading-[0.9] text-foreground"
+            className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-foreground"
           >
-            The Volatility-Proof
-            <br />
-            <span className="text-gradient-brand">Price Tag</span>
+            <span className="leading-[0.9] block">The Volatility-Proof</span>
+            <span className="text-gradient-brand block mt-2 md:mt-4 leading-[1.2] pb-2 md:pb-3">Price Tag</span>
           </motion.h1>
 
           {/* Animated Subtitle */}

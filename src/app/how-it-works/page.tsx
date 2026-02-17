@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Calculator, Lock, ScanLine } from "lucide-react";
+import { ArrowRight, Calculator, Lock, ScanLine, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -10,20 +10,26 @@ export default function HowItWorksPage() {
     {
       step: "01",
       icon: Calculator,
-      title: "Input Replacement Cost",
-      desc: "Don't guess the price. Tell us what it costs to replace the item in USD. We automatically calculate the Naira price using live market rates.",
+      title: "Replacement Cost",
+      desc: "Enter your inputs. Our calculator does the rest. Create your verified tag.",
     },
     {
       step: "02",
       icon: Lock,
-      title: "Generate a Peg",
-      desc: "We create a unique, time-locked Price Tag. This tag updates automatically. If the Naira falls, your price adjusts to protect your margin.",
+      title: "Share the Tag",
+      desc: "Share tags and look professional. Use branded tags or add the tag to your product images.",
     },
     {
       step: "03",
       icon: ScanLine,
-      title: "Verify & Sell",
-      desc: "Your customer scans the tag or pays via the link. We verify the transaction instantly via Paystack and mark the trade as 'Safe'.",
+      title: "Buyer Locks & Pays",
+      desc: "Buyer opens the link or scans tag, shows payment intent (locks), and pays within lock validity period.",
+    },
+    {
+      step: "04",
+      icon: ShieldCheck,
+      title: "Verified",
+      desc: "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.",
     },
   ];
 
@@ -40,7 +46,7 @@ export default function HowItWorksPage() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 relative mb-20">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 relative mb-20">
           {/* Connector Line (Desktop only) */}
           <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-slate-100 -z-10" />
 

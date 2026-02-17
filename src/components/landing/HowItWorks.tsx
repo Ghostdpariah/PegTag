@@ -66,14 +66,14 @@ export function HowItWorks() {
                 ease: [0.21, 0.47, 0.32, 0.98], // ✅ Elite: Custom cubic-bezier for "snappy" entrance
               }}
               whileHover={{ y: -8, transition: { duration: 0.2 } }} // ✅ Enhanced: Interactive hover
-              className="relative bg-card rounded-3xl p-8 border border-border shadow-sm hover:shadow-xl hover:border-primary/20 transition-all duration-300 group cursor-default"
+              className="relative bg-card rounded-3xl p-8 border border-border shadow-sm hover:shadow-xl hover:border-primary/20 transition-all duration-300 group cursor-default text-center md:text-left"
             >
               {/* Animated Step Number */}
               <span className="text-6xl font-black text-primary/10 absolute top-4 right-6 select-none group-hover:text-primary/30 transition-colors duration-500">
                 {step.step}
               </span>
 
-              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-500">
+              <div className="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mb-5 mx-auto md:mx-0 group-hover:scale-110 transition-transform duration-500">
                 <step.icon className="w-6 h-6 text-primary" />
               </div>
 

@@ -102,11 +102,11 @@ export function PegTagCard({
               className="h-10 w-auto max-w-[120px] object-contain object-left mb-3"
             />
           ) : branding === "white_label" && businessName ? (
-            <span className="text-sm font-bold text-white/95 truncate block">
+            <span className="text-sm font-bold text-white/95 truncate block mb-3">
               {businessName}
             </span>
           ) : (
-            <div className="opacity-95">
+            <div className="opacity-95 mb-3">
               <PegTagLogo theme="dark" size="md" />
             </div>
           )}

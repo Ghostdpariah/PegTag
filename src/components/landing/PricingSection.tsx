@@ -17,6 +17,7 @@ const plans: Array<{
   cta: string;
   ctaVariant: "outline" | "default";
   popular: boolean;
+  badge?: string; // e.g. "Most Popular", "Best Value"
   features: FeatureItem[];
   icon: typeof Zap;
 }> = [
@@ -51,6 +52,7 @@ const plans: Array<{
     cta: "Get Starter",
     ctaVariant: "default",
     popular: true,
+    badge: "Most Popular",
     features: [
       "Everything in Free Trial, plus:",
       "Volatility Report",
@@ -74,6 +76,7 @@ const plans: Array<{
     cta: "Get Growth",
     ctaVariant: "default",
     popular: false,
+    badge: "Best Value",
     features: [
       "Everything in Starter, plus:",
       "Custom Branding",
@@ -138,21 +141,21 @@ export function PricingSection() {
               transition={{ delay: i * 0.1 }}
               className={cn(
                 "relative bg-card rounded-3xl border overflow-hidden flex flex-col transition-all duration-300 hover:shadow-xl",
-                plan.popular
+                (plan.popular || plan.badge)
                   ? "border-primary shadow-lg shadow-primary/10 scale-[1.02]"
                   : "border-border hover:border-primary/20",
               )}
             >
-              {plan.popular && (
+              {plan.badge && (
                 <div className="bg-primary text-primary-foreground text-center py-1.5 text-[10px] font-black uppercase tracking-widest">
-                  Best Value
+                  {plan.badge}
                 </div>
               )}
 
               <div className="p-8 flex-1 flex flex-col">
-                {/* Header */}
-                <div className="mb-6">
-                  <div className="flex items-center gap-2 mb-3">
+                {/* Header - centered on mobile */}
+                <div className="mb-6 text-center md:text-left">
+                  <div className="flex items-center justify-center md:justify-start gap-2 mb-3">
                     <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center">
                       <plan.icon className="w-4 h-4 text-primary" />
                     </div>
@@ -160,7 +163,7 @@ export function PricingSection() {
                       {plan.name}
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-1">
+                  <div className="flex items-baseline justify-center md:justify-start gap-1">
                     <span className="text-4xl font-black tracking-tighter text-foreground">
                       {plan.price}
                     </span>
@@ -211,9 +214,9 @@ export function PricingSection() {
                       variant={plan.ctaVariant}
                       className={cn(
                         "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all duration-200",
-                        plan.popular &&
+                        (plan.popular || plan.badge) &&
                           "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white shadow-lg shadow-orange-100",
-                        !plan.popular && "hover:scale-[1.02]",
+                        !plan.popular && !plan.badge && "hover:scale-[1.02]",
                       )}
                       size="lg"
                     >

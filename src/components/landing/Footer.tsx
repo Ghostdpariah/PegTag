@@ -6,9 +6,9 @@ export function Footer() {
   return (
     <footer className="bg-black text-white py-16">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-8 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-12 gap-x-8 mb-12">
           {/* Logo & Disclaimer */}
-          <div className="col-span-2 space-y-4">
+          <div className="space-y-4">
             <PegTagLogo theme="dark" size="md" />
             <p className="text-sm text-white/60 max-w-sm leading-relaxed">
               The intelligence-driven price infrastructure for Nigerian
@@ -20,12 +20,12 @@ export function Footer() {
             </p>
           </div>
 
-          {/* Product Links - ✅ UPDATED TO REAL ROUTES */}
-          <div className="space-y-4">
+          {/* Product Links */}
+          <div className="space-y-4 text-center md:text-right md:place-self-end">
             <h4 className="text-xs font-black uppercase tracking-widest text-white">
               Product
             </h4>
-            <div className="flex flex-col space-y-2.5">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:justify-end">
               <Link
                 href="/features"
                 className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
@@ -53,38 +53,18 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Company Links - ✅ UPDATED */}
-          <div className="space-y-4">
+          {/* Company Links - commented out */}
+          {/* <div className="space-y-4">
             <h4 className="text-xs font-black uppercase tracking-widest text-white">
               Company
             </h4>
             <div className="flex flex-col space-y-2.5">
-              <Link
-                href="/about"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
-              >
-                About Us
-              </Link>
-              <a
-                href="#"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
-              >
-                Blog
-              </a>
-              <a
-                href="mailto:support@pegtag.io"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
-              >
-                Support
-              </a>
-              <a
-                href="mailto:sales@pegtag.io"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
-              >
-                Contact Sales
-              </a>
+              <Link href="/about" className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block">About Us</Link>
+              <a href="#" className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block">Blog</a>
+              <a href="mailto:support@pegtag.io" className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block">Support</a>
+              <a href="mailto:sales@pegtag.io" className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block">Contact Sales</a>
             </div>
-          </div>
+          </div> */}
         </div>
 
         <Separator className="bg-white/10" />

@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { uploadManualProofAction, verifyLockPaymentAction, startLockValidityAction } from "@/app/actions/verify";
 import { logPaymentStartAction } from "@/app/actions/analytics";
+import { PegTagLogo } from "@/components/PegTagLogo";
 
 // RULE: Lock payments use MERCHANT Paystack only. Platform key is NEVER used here.
 // @see PAYMENT_ARCHITECTURE.md
@@ -353,50 +354,52 @@ export default function VerifyClient({
   return (
     <main className="min-h-screen bg-slate-100 flex flex-col items-center py-10 sm:py-14 px-4 font-sans">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden">
-        {/* Price header */}
+        {/* Price header — matches PegTagCard: orange header + PegTagLogo when no merchant branding */}
         <div
-          className={cn(
-            "relative pt-8 pb-8 px-6 sm:pt-10 sm:pb-10 sm:px-10",
-            hasBranding ? "text-white" : "bg-slate-50/80",
-          )}
-          style={hasBranding ? { backgroundColor: brandColor } : undefined}
+          className="relative pt-8 pb-8 px-6 sm:pt-10 sm:pb-10 sm:px-10 text-white"
+          style={{ backgroundColor: brandColor }}
         >
           <div
             className={cn(
               "absolute top-5 right-5 shrink-0 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 z-10",
-              hasBranding ? "bg-white/20" : "bg-white border border-slate-200 text-slate-600",
+              "bg-white/20",
             )}
           >
             <Clock className="w-4 h-4 shrink-0" />
-            <span className="whitespace-nowrap tabular-nums">{isExpired ? "EXPIRED" : validityNotStarted ? "Ready" : timeLeft}</span>
+            <span className="whitespace-nowrap tabular-nums text-white">{isExpired ? "EXPIRED" : validityNotStarted ? "Ready" : timeLeft}</span>
           </div>
           <div className="flex flex-col items-center w-full space-y-2 text-center">
             {hasBranding && logoFullUrl && (
               <img
                 src={logoFullUrl}
                 alt={merchant.business_name || "Logo"}
-                className="h-10 w-auto max-w-[100px] object-contain opacity-95 shrink-0 mx-auto"
+                className="h-10 w-auto max-w-[100px] object-contain opacity-95 shrink-0 mx-auto mb-3"
               />
             )}
-            <p className={cn("text-[10px] font-bold uppercase tracking-widest break-words max-w-full", hasBranding ? "text-white/90" : "text-slate-400")}>
+            {!hasBranding && (
+              <div className="mb-3 opacity-95">
+                <PegTagLogo theme="dark" size="md" />
+              </div>
+            )}
+            <p className="text-[10px] font-bold uppercase tracking-widest break-words max-w-full text-white/90">
               {merchant.business_name ? `${merchant.business_name} · ${tag.product_name}` : tag.product_name}
             </p>
-            <h1 className={cn("text-3xl sm:text-4xl font-black tabular-nums tracking-tight font-sans w-full", hasBranding ? "text-white" : "text-slate-900")}>
+            <h1 className="text-3xl sm:text-4xl font-black tabular-nums tracking-tight font-sans w-full text-white">
               {formatNaira(lockData.final_price)}
             </h1>
-            <div className={cn("flex items-center justify-center gap-1.5 text-[10px] font-medium", hasBranding ? "text-white/80" : "text-slate-500")}>
+            <div className="flex items-center justify-center gap-1.5 text-[10px] font-medium text-white/80">
               <Receipt className="w-3.5 h-3.5 shrink-0" />
               {lockData.includes_vat ? "VAT inclusive" : "VAT exclusive"}
             </div>
-            <div className={cn("mt-5 flex flex-wrap items-center justify-center gap-2 text-[10px] font-medium", hasBranding ? "text-white/85" : "text-slate-500")}>
-              <span className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg", hasBranding ? "bg-white/20" : "bg-white border border-slate-200")}>
-                <ShieldCheck className={cn("w-3.5 h-3.5 shrink-0", hasBranding ? "text-emerald-300" : "text-emerald-600")} />
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[10px] font-medium text-white/85">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
                 Trust {lockData.trust_score_snapshot != null ? Math.round(Number(lockData.trust_score_snapshot)) : "—"}
               </span>
-              <span className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono tabular-nums", hasBranding ? "bg-white/20" : "bg-white border border-slate-200")}>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono tabular-nums bg-white/20">
                 ₦{(lockData.fx_rate_snapshot ?? 0).toLocaleString()} FX
               </span>
-              <span className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono", hasBranding ? "bg-white/20" : "bg-white border border-slate-200")}>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono bg-white/20">
                 <Tag className="w-3.5 h-3.5 shrink-0" />
                 #{lockData.id.split("-").pop()}
               </span>
