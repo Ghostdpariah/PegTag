@@ -181,7 +181,15 @@ export function SettingsDialog({
                     maxLength={120}
                   />
                   <p className="text-[10px] text-slate-400 space-y-1">
-                    <span className="block">Provide both keys from Paystack Dashboard → Settings → API Keys. In Paystack, set webhook URL to:</span>
+                    <span className="block">Get your keys from Paystack: Settings → API Keys. In Paystack, set webhook URL to:</span>
+                    <a
+                      href="https://dashboard.paystack.com/#/settings/developers"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-orange-600 hover:text-orange-700 font-semibold mt-1"
+                    >
+                      Get API keys →
+                    </a>
                     <span className="font-mono bg-slate-200 px-1 rounded text-[9px] block mt-0.5">https://pegtag.io/api/webhooks/paystack</span>
                     <span className="block mt-1.5 text-amber-700/90">Test keys (pk_test_/sk_test_) are for testing only. Use live keys (pk_live_/sk_live_) for actual payments.</span>
                   </p>

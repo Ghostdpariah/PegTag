@@ -15,7 +15,7 @@ export function ModeToggle({
   paystackDisabled = false,
 }: ModeToggleProps) {
   const base =
-    "flex-1 flex items-center justify-center gap-2 rounded-lg py-3 px-3 text-xs font-bold uppercase tracking-wide whitespace-nowrap min-w-0 outline-none transition-colors focus-visible:ring-2";
+    "flex-1 flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg py-2.5 sm:py-3 px-2 sm:px-3 text-[11px] sm:text-xs font-bold uppercase tracking-wide min-w-0 outline-none transition-colors focus-visible:ring-2 flex-wrap";
 
   return (
     <div
@@ -38,9 +38,9 @@ export function ModeToggle({
         )}
       >
         <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-        <span>FX Protected</span>
+        <span className="whitespace-nowrap">FX Protected</span>
         {showRecommended && (
-          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold normal-case text-emerald-700">
+          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold normal-case text-emerald-700 whitespace-nowrap">
             Recommended
           </span>
         )}
@@ -58,7 +58,7 @@ export function ModeToggle({
         )}
       >
         <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-        <span>Unprotected</span>
+        <span className="whitespace-nowrap">Unprotected</span>
       </button>
     </div>
   );

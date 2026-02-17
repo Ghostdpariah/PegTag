@@ -40,18 +40,18 @@ export function DashboardHeader({ user, merchant }: DashboardHeaderProps) {
         </Link>
 
         {/* Right: Actions & Profile */}
-        <div className="flex items-center gap-3">
-          <Link href="/create">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0">
+          <Link href="/create" className="shrink-0">
             <Button
               size="sm"
-              className="bg-orange-600 hover:bg-orange-700 hover:scale-105 text-white rounded-full font-bold uppercase text-[10px] tracking-widest shadow-md transition-all duration-200"
+              className="h-8 sm:h-9 px-2.5 sm:px-4 bg-orange-600 hover:bg-orange-700 text-white rounded-full font-bold uppercase text-[10px] tracking-widest shadow-md transition-all duration-200"
             >
-              <Plus className="h-3 w-3 sm:mr-1" />
-              <span className="hidden sm:inline">New Lock</span>
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 sm:mr-1 shrink-0" />
+              <span className="hidden sm:inline">New Tag</span>
             </Button>
           </Link>
 
-          <div className="h-6 w-[1px] bg-slate-200 mx-2" />
+          <div className="h-5 sm:h-6 w-px bg-slate-200 shrink-0" />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -91,7 +91,7 @@ export function DashboardHeader({ user, merchant }: DashboardHeaderProps) {
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="lg:hidden">
                 <Link href="/create">
-                  <Plus className="mr-2 h-4 w-4" /> New Lock
+                  <Plus className="mr-2 h-4 w-4" /> New Tag
                 </Link>
               </DropdownMenuItem>
 

@@ -4,33 +4,26 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "edge";
 
-export const alt = "Verified Price Tag";
+export const alt = "PegTag Verified Price";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function Image(props: Props) {
-  const tagId = props.params.id?.toUpperCase();
+  const { id } = await props.params;
 
-  // 1. Use SERVICE_ROLE_KEY to bypass RLS for public bot scraping
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
 
-  // 2. NEW QUERY: Join price_locks with tags to get the product_name
   const { data: lock } = await supabase
     .from("price_locks")
-    .select(
-      `
-      final_price,
-      tags ( product_name, peg_currency )
-    `,
-    )
-    .eq("id", tagId)
+    .select("final_price, tags ( product_name, peg_currency )")
+    .eq("id", id)
     .single();
 
   if (!lock || !lock.tags) {
@@ -39,135 +32,124 @@ export default async function Image(props: Props) {
         style={{
           width: "100%",
           height: "100%",
-          backgroundColor: "#fff",
+          background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 60,
-          fontWeight: "bold",
-          color: "#94a3b8",
+          fontFamily: "system-ui, sans-serif",
         }}
       >
-        Ledger Record Not Found
+        <div
+          style={{
+            fontSize: 28,
+            fontWeight: 600,
+            color: "#64748b",
+          }}
+        >
+          PegTag · Verify Price
+        </div>
       </div>,
       { ...size },
     );
   }
 
-  // ✅ SAFE ACCESS: Handle array or object return type for foreign keys
   const tagData = Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
-
-  // Format Price
+  const productName = (tagData as { product_name?: string })?.product_name ?? "Price Tag";
   const formattedPrice = new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     maximumFractionDigits: 0,
-  }).format(lock.final_price);
+  }).format(Number(lock.final_price));
 
+  // Clean single-card OG: white card on subtle gradient, clear hierarchy
   return new ImageResponse(
     <div
       style={{
         height: "100%",
         width: "100%",
         display: "flex",
-        flexDirection: "row",
-        backgroundColor: "#fff",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "linear-gradient(160deg, #fafafa 0%, #f1f5f9 50%, #e2e8f0 100%)",
+        fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      {/* Left Side: Brand Area */}
       <div
         style={{
-          width: "35%",
-          height: "100%",
-          backgroundColor: "#ea580c",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          padding: "40px",
+          width: "90%",
+          maxWidth: 1000,
+          padding: 56,
+          backgroundColor: "#ffffff",
+          borderRadius: 24,
+          boxShadow: "0 25px 50px -12px rgba(0,0,0,0.12)",
         }}
       >
         <div
           style={{
-            fontSize: 40,
-            fontWeight: 900,
-            color: "white",
-            marginBottom: "10px",
-          }}
-        >
-          PEGTAG
-        </div>
-        <div
-          style={{
-            fontSize: 20,
-            color: "rgba(255,255,255,0.8)",
-            textAlign: "center",
-          }}
-        >
-          VERIFIED LEDGER RECORD
-        </div>
-      </div>
-
-      {/* Right Side: Receipt Details */}
-      <div
-        style={{
-          width: "65%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "60px",
-        }}
-      >
-        <div
-          style={{
-            fontSize: 24,
-            color: "#64748b",
+            fontSize: 14,
             fontWeight: 700,
-            marginBottom: "20px",
+            color: "#ea580c",
+            letterSpacing: "0.2em",
             textTransform: "uppercase",
-            letterSpacing: "0.05em",
+            marginBottom: 16,
           }}
         >
-          Item Details
+          PegTag
         </div>
         <div
           style={{
-            fontSize: 60,
-            fontWeight: 900,
+            fontSize: 42,
+            fontWeight: 800,
             color: "#0f172a",
-            lineHeight: 1.1,
-            marginBottom: "30px",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
+            textAlign: "center",
+            lineHeight: 1.25,
+            marginBottom: 24,
+            maxWidth: 800,
           }}
         >
-          {tagData?.product_name}
+          {productName.length > 50 ? productName.slice(0, 47) + "…" : productName}
         </div>
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            padding: "30px",
-            backgroundColor: "#f8fafc",
-            borderRadius: "20px",
-            border: "2px solid #e2e8f0",
+            alignItems: "baseline",
+            gap: 8,
           }}
         >
-          <div style={{ fontSize: 24, color: "#64748b", marginBottom: "10px" }}>
-            Locked Price
-          </div>
-          <div
+          <span
             style={{
-              fontSize: 80,
-              fontWeight: 900,
+              fontSize: 15,
+              fontWeight: 600,
+              color: "#64748b",
+            }}
+          >
+            Locked price
+          </span>
+          <span
+            style={{
+              fontSize: 48,
+              fontWeight: 800,
               color: "#ea580c",
-              letterSpacing: "-0.05em",
+              letterSpacing: "-0.02em",
             }}
           >
             {formattedPrice}
-          </div>
+          </span>
+        </div>
+        <div
+          style={{
+            marginTop: 28,
+            fontSize: 13,
+            fontWeight: 500,
+            color: "#94a3b8",
+          }}
+        >
+          Verify and pay securely
         </div>
       </div>
     </div>,

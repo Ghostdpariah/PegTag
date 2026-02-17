@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
-import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal, AlertTriangle } from "lucide-react";
+import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal, AlertTriangle, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +33,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
+import { motion, AnimatePresence } from "framer-motion";
 
 const SAFETY_BUFFER = 1.015;
 const VAT_RATE = 0.075;
@@ -101,6 +102,66 @@ const CURRENCY_FLAGS: Record<string, string> = {
 const CURRENCIES_PROTECTED = ["USD", "GBP", "EUR", "CNY", "NGN"] as const;
 const CURRENCIES_UNPROTECTED = ["NGN", "USD", "GBP", "EUR", "CNY"] as const;
 
+// Countdown bar: drains until next refresh
+function LiveCountdownBar({ lastFetch, intervalMs }: { lastFetch: Date; intervalMs: number }) {
+  const [progress, setProgress] = useState(100);
+
+  useEffect(() => {
+    const update = () => {
+      const elapsed = Date.now() - lastFetch.getTime();
+      const remaining = Math.max(0, 1 - elapsed / intervalMs);
+      setProgress(remaining * 100);
+    };
+    update();
+    const t = setInterval(update, 500);
+    return () => clearInterval(t);
+  }, [lastFetch, intervalMs]);
+
+  return (
+    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-200/50 overflow-hidden rounded-b-xl">
+      <motion.div
+        className="h-full bg-emerald-500/60"
+        style={{ width: `${progress}%` }}
+        transition={{ duration: 0.5 }}
+      />
+    </div>
+  );
+}
+
+// Live rate ticker: updates every second when fresh, feels alive
+function LiveRateTicker({ lastFetch, isLive }: { lastFetch: Date | null; isLive: boolean }) {
+  const [timeAgo, setTimeAgo] = useState("—");
+
+  useEffect(() => {
+    if (!lastFetch) return;
+    const update = () => {
+      const sec = Math.floor((Date.now() - lastFetch.getTime()) / 1000);
+      if (sec < 5) setTimeAgo("Just now");
+      else if (sec < 60) setTimeAgo(`${sec}s ago`);
+      else setTimeAgo(`${Math.floor(sec / 60)}m ago`);
+    };
+    update();
+    const interval = isLive ? 1000 : 5000;
+    const t = setInterval(update, interval);
+    return () => clearInterval(t);
+  }, [lastFetch, isLive]);
+
+  return (
+    <motion.span
+      key={timeAgo}
+      initial={{ opacity: 0.7 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.3 }}
+      className={cn(
+        "text-[9px] font-semibold tabular-nums",
+        isLive ? "text-emerald-600" : "text-slate-500",
+      )}
+    >
+      {timeAgo}
+    </motion.span>
+  );
+}
+
 // --- Sub-components (memoized for performance) ---
 const CalculatorFXSection = memo(function CalculatorFXSection({
   pegCurrency,
@@ -108,6 +169,7 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
   uiMode,
   oracle,
   pctChange,
+  lastFetch,
   manualRate,
   setManualRate,
 }: {
@@ -116,16 +178,19 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
   uiMode: "protected" | "manual";
   oracle: { rate: number; status: OracleStatus };
   pctChange: number | null;
+  lastFetch: Date | null;
   manualRate: string;
   setManualRate: (s: string) => void;
 }) {
+  const isLive = ["LIVE", "LIVE_SINGLE", "LIVE_TRIANGULATED"].includes(oracle.status);
+  const rateValue = oracle.rate > 0 ? Math.round(oracle.rate).toLocaleString() : "";
   return (
     <div className={cn("grid gap-3", uiMode === "protected" ? "grid-cols-2" : "grid-cols-1")}>
       <div className="space-y-1.5">
         <Label className="text-[9px] font-black uppercase text-slate-400">Currency</Label>
         <Select value={pegCurrency} onValueChange={(v) => setPegCurrency(v as CurrencyCode)}>
           <SelectTrigger className="h-10 rounded-lg font-bold">
-            <SelectValue />
+            <SelectValue placeholder="Currency" />
           </SelectTrigger>
           <SelectContent>
             {(uiMode === "manual" ? CURRENCIES_UNPROTECTED : CURRENCIES_PROTECTED).map((c) => (
@@ -143,48 +208,138 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
       {uiMode === "protected" && (
         <div
           className={cn(
-            "space-y-1.5 rounded-lg p-2 -m-2 transition-all",
-            ["LIVE", "LIVE_SINGLE", "LIVE_TRIANGULATED"].includes(oracle.status) &&
-              "animate-live-pulse border border-emerald-200/60 bg-emerald-50/30",
+            "relative overflow-hidden space-y-2 rounded-xl p-3 -m-2 transition-all duration-300 border",
+            isLive
+              ? "border-emerald-200/60 bg-emerald-50/40 animate-live-pulse"
+              : "border-slate-200 bg-slate-50/30",
           )}
         >
-          <div className="flex items-center gap-2 flex-wrap">
-            <Label className="text-[9px] font-black uppercase text-slate-400">FX Rate</Label>
-            {["LIVE", "LIVE_SINGLE", "LIVE_TRIANGULATED"].includes(oracle.status) && (
-              <span
-                className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 border border-emerald-300/50"
-                title="Live market rate — updated every 2 min"
-              >
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 animate-ping opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                LIVE
-              </span>
-            )}
-            {pctChange != null && oracle.rate > 0 && (
-              <span
+          {/* Direction tint: green = rate dropping (good), red = rate rising */}
+          {isLive && pctChange != null && (
+            <div
+              className={cn(
+                "absolute inset-0 pointer-events-none rounded-xl opacity-[0.12] transition-colors duration-500",
+                pctChange > 0 ? "bg-red-500" : pctChange < 0 ? "bg-emerald-500" : "bg-transparent",
+              )}
+              aria-hidden
+            />
+          )}
+          {isLive && (
+            <div
+              className="absolute inset-0 pointer-events-none rounded-xl animate-live-shimmer"
+              aria-hidden
+            />
+          )}
+          <div className="relative flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Label className="text-[9px] font-black uppercase text-slate-400">FX Rate</Label>
+              {isLive && (
+                <motion.span
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 border border-emerald-300/50"
+                  title="Live market rate — refreshes every 60s"
+                >
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 animate-ping opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                  </span>
+                  LIVE
+                </motion.span>
+              )}
+            </div>
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={pctChange != null ? pctChange.toFixed(2) : "waiting"}
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 400, damping: 25 }}
                 aria-live="polite"
-                aria-label={`Rate ${pctChange > 0 ? "increased" : pctChange < 0 ? "decreased" : "unchanged"} by ${Math.abs(pctChange).toFixed(2)}% since last refresh`}
                 className={cn(
-                  "inline-flex items-center text-[9px] font-bold px-2 py-0.5 rounded-full tabular-nums",
-                  pctChange > 0 ? "bg-red-500/15 text-red-600 border border-red-300/50" : pctChange < 0 ? "bg-emerald-500/15 text-emerald-600 border border-emerald-300/50" : "bg-slate-200/50 text-slate-600 border border-slate-200",
+                  "inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full tabular-nums shrink-0",
+                  pctChange != null
+                    ? pctChange > 0
+                      ? "bg-red-500/15 text-red-600 border border-red-300/50"
+                      : pctChange < 0
+                        ? "bg-emerald-500/15 text-emerald-600 border border-emerald-300/50"
+                        : "bg-slate-200/50 text-slate-600 border border-slate-200"
+                    : "bg-slate-200/40 text-slate-500 border border-slate-200",
                 )}
-                title={pctChange > 0 ? "Rate increased vs last refresh" : pctChange < 0 ? "Rate decreased vs last refresh" : "No change"}
+                title={
+                  pctChange != null
+                    ? pctChange > 0
+                      ? "Rate increased vs last refresh"
+                      : pctChange < 0
+                        ? "Rate decreased vs last refresh"
+                        : "No change"
+                    : "Waiting for next refresh to show trend"
+                }
               >
-                {pctChange > 0 ? "+" : ""}{pctChange.toFixed(2)}%
-              </span>
-            )}
+                {pctChange != null ? (
+                  <>
+                    {pctChange > 0 ? <TrendingUp className="h-3 w-3" /> : pctChange < 0 ? <TrendingDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
+                    {pctChange > 0 ? "+" : ""}
+                    {pctChange.toFixed(2)}%
+                  </>
+                ) : (
+                  <>
+                    <motion.span
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                    >
+                      <Minus className="h-3 w-3 inline" />
+                    </motion.span>
+                    —
+                  </>
+                )}
+              </motion.span>
+            </AnimatePresence>
           </div>
-          <Input
-            type="number"
-            inputMode="decimal"
-            value={oracle.rate > 0 ? String(Math.round(oracle.rate)) : ""}
-            onChange={(e) => setManualRate(e.target.value)}
-            disabled
-            placeholder={oracle.status === "LOADING" ? "Loading..." : undefined}
-            className="h-10 font-bold"
-          />
+          <div className="relative flex items-end justify-between gap-2">
+            <div className="min-h-[2.5rem] flex flex-col justify-center">
+              {oracle.status === "LOADING" ? (
+                <div className="flex items-center gap-2 text-slate-500">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <span className="text-sm font-semibold animate-pulse">Loading rate…</span>
+                </div>
+              ) : (
+                <motion.div
+                  key={oracle.rate}
+                  initial={{ opacity: 0.6, filter: "brightness(1.2)" }}
+                  animate={{
+                    opacity: 1,
+                    filter: "brightness(1)",
+                    boxShadow: isLive && pctChange != null
+                      ? pctChange > 0
+                        ? "0 0 0 2px rgba(239, 68, 68, 0.25)"
+                        : pctChange < 0
+                          ? "0 0 0 2px rgba(16, 185, 129, 0.25)"
+                          : "none"
+                      : "none",
+                  }}
+                  transition={{ duration: 0.4 }}
+                  className={cn(
+                    "flex items-baseline gap-1 rounded-lg px-1 -mx-1",
+                    isLive && pctChange != null && "animate-pulse",
+                    isLive && pctChange != null && pctChange > 0 && "text-red-600",
+                    isLive && pctChange != null && pctChange < 0 && "text-emerald-600",
+                    isLive && pctChange == null && "text-slate-900",
+                    !isLive && "text-slate-900",
+                  )}
+                >
+                  <span className="text-2xl font-black tracking-tight tabular-nums">
+                    ₦{rateValue}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500">/{pegCurrency}</span>
+                </motion.div>
+              )}
+            </div>
+            <LiveRateTicker lastFetch={lastFetch} isLive={isLive} />
+          </div>
+          {isLive && lastFetch && (
+            <LiveCountdownBar lastFetch={lastFetch} intervalMs={60_000} />
+          )}
         </div>
       )}
     </div>
@@ -545,7 +700,8 @@ export function Calculator({
     rate: number;
     status: OracleStatus;
     bufferBps: number;
-  }>({ rate: 0, status: "LOADING", bufferBps: 150 });
+    lastFetch: Date | null;
+  }>({ rate: 0, status: "LOADING", bufferBps: 150, lastFetch: null });
 
   const [pegCurrency, setPegCurrency] = useState<CurrencyCode>(
     tierConfig.paymentMethod === "manual" ? "NGN" : "USD",
@@ -620,11 +776,13 @@ export function Calculator({
               rate: prev.rate || 1680,
               status: "FALLBACK",
               bufferBps: 150,
+              lastFetch: prev.lastFetch,
             }));
             toast.error("FX rate unavailable. Using fallback.");
             return;
           }
           const newRate = data.rate ?? 1680;
+          const now = new Date();
           if (prevRateRef.current > 0) {
             const change =
               ((newRate - prevRateRef.current) / prevRateRef.current) * 100;
@@ -635,6 +793,7 @@ export function Calculator({
             rate: newRate,
             status: data.status || "LIVE",
             bufferBps: data.bufferBps ?? 150,
+            lastFetch: now,
           });
         })
         .catch((err) => {
@@ -644,6 +803,7 @@ export function Calculator({
             rate: prev.rate || 1680,
             status: "FALLBACK",
             bufferBps: 150,
+            lastFetch: prev.lastFetch,
           }));
           toast.error("Failed to load FX rate. Using fallback.");
         });
@@ -664,10 +824,10 @@ export function Calculator({
     setPctChange(null);
   }, [pegCurrency]);
 
-  // Poll oracle every 2 min for real-time % change updates
+  // Poll oracle every 60s for live rate and % change updates
   useEffect(() => {
     if (!mounted) return;
-    const interval = setInterval(fetchOracle, 2 * 60 * 1000);
+    const interval = setInterval(fetchOracle, 60 * 1000);
     return () => clearInterval(interval);
   }, [mounted, fetchOracle]);
 
@@ -843,9 +1003,9 @@ export function Calculator({
       return toast.error("Exchange rate is loading or invalid. Please wait or enter a rate.");
     }
 
-    // Manual tags require bank details for buyers to send payment
-    if (modeForCreate === "manual" && !hasBankDetails) {
-      toast.info("Add bank details to receive manual payments.");
+    // All tags require bank details (manual: buyer pays you; protected: payouts/refunds)
+    if (!hasBankDetails) {
+      toast.info("Add your bank account to create tags.");
       setShowBankDetailsRequired(true);
       return;
     }
@@ -1082,6 +1242,7 @@ export function Calculator({
           uiMode={uiMode}
           oracle={oracle}
           pctChange={pctChange}
+          lastFetch={oracle.lastFetch}
           manualRate={manualRate}
           setManualRate={setManualRate}
         />

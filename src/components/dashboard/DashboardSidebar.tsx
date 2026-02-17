@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/disputes", label: "Disputes", icon: ShieldAlert },
-  { href: "/create", label: "New Lock", icon: Plus },
+  { href: "/create", label: "New Tag", icon: Plus },
 ];
 
 export function DashboardSidebar() {

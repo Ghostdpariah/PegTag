@@ -13,7 +13,6 @@ import {
   ImagePlus,
   Plus,
   Building2,
-  CreditCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -105,10 +104,6 @@ export default function DashboardClient({
   const [showSettings, setShowSettings] = useState(false);
   const [showBankDetails, setShowBankDetails] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-
-  const paystackAffiliateLink =
-    process.env.NEXT_PUBLIC_PAYSTACK_AFFILIATE_LINK ||
-    "https://paystack.com";
 
   const handleExportAudit = async () => {
     setIsExporting(true);
@@ -236,32 +231,30 @@ export default function DashboardClient({
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            {/* Status + Toolbar row */}
-            <div className="flex items-center gap-2 flex-wrap">
-            {/* Status bar */}
-            <div className="flex items-center gap-1.5 sm:gap-2 text-slate-600">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-nowrap sm:gap-2 md:gap-3">
+            {/* Status badge */}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               <div
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium",
+                  "flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap",
                   usageCount >= usageLimit
                     ? "bg-amber-50 text-amber-700"
                     : "bg-slate-50 text-slate-600",
                 )}
               >
-                <Lock className="h-3.5 w-3.5" />
-                {usageCount} / {currentTier.locks >= 999999 ? "∞" : usageLimit}
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                {usageCount}/{currentTier.locks >= 999999 ? "∞" : usageLimit}
               </div>
               {hasOverage && (
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 text-slate-600 text-xs font-medium">
-                  <Receipt className="h-3.5 w-3.5" />
-                  {formatNaira(merchantData.overage_bill)} overage
-              </div>
-            )}
+                <div className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg bg-slate-50 text-slate-600 text-[11px] sm:text-xs font-medium whitespace-nowrap">
+                  <Receipt className="h-3.5 w-3.5 shrink-0" />
+                  {formatNaira(merchantData.overage_bill)}
+                </div>
+              )}
             </div>
 
-            {/* Toolbar: icon actions */}
-            <div className="flex items-center gap-0.5 border border-slate-200 rounded-lg p-1 bg-white hover:border-slate-300 transition-colors shrink-0">
+            {/* Text buttons: Alerts (popover), Export, Brand, Bank, New Tag */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-wrap">
               <AlertsIconPopover
                 disputesAway={metrics.disputesAwayFromRestricted}
                 manualDisputeRate={metrics.manualDisputeRate}
@@ -277,110 +270,86 @@ export default function DashboardClient({
               {(merchantData.subscription_tier === "growth" ||
                 merchantData.subscription_tier === "business") && (
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  variant="outline"
+                  size="sm"
                   onClick={handleExportAudit}
                   disabled={isExporting}
-                  className="h-8 w-8 rounded-md text-slate-500 hover:text-slate-700"
-                  title="Export audit log"
+                  className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border-slate-200 text-xs font-medium shrink-0"
                 >
                   {isExporting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin shrink-0" />
                   ) : (
-                    <Download className="h-4 w-4" />
+                    <>
+                      <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-1.5 shrink-0" />
+                      Export
+                    </>
                   )}
                 </Button>
               )}
-              {merchantData.subscription_tier !== "free" && (
+              {(merchantData.subscription_tier === "free" && (
                 <>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setShowBankDetails(true)}
-                    className="h-8 w-8 rounded-md text-slate-500 hover:text-slate-700"
-                    title="Bank details"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowSettings(true)}
+                    className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border-slate-200 text-xs font-medium shrink-0"
                   >
-                    <Building2 className="h-4 w-4" />
+                    <ImagePlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-1.5 text-slate-600 shrink-0" />
+                    Brand
                   </Button>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                      window.open(paystackAffiliateLink, "_blank", "noopener,noreferrer")
-                    }
-                    className="h-8 w-8 rounded-md text-slate-500 hover:text-slate-700"
-                    title="Link Paystack"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowBankDetails(true)}
+                    className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border-slate-200 text-xs font-medium shrink-0"
                   >
-                    <CreditCard className="h-4 w-4" />
+                    <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-1.5 text-slate-600 shrink-0" />
+                    Bank
                   </Button>
                 </>
+              )) ||
+                (merchantData.subscription_tier !== "free" && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowSettings(true)}
+                      className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border-slate-200 text-xs font-medium shrink-0"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-1.5 text-slate-600 shrink-0" />
+                      Brand
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowBankDetails(true)}
+                      className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border-slate-200 text-xs font-medium shrink-0"
+                    >
+                      <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-1.5 text-slate-600 shrink-0" />
+                      Bank
+                    </Button>
+                  </>
+                ))}
+              {isBlocked ? (
+                <Button
+                  size="sm"
+                  onClick={() => setShowUpgrade(true)}
+                  className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shrink-0"
+                >
+                  <Zap className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-1.5 text-orange-400 shrink-0" />
+                  Upgrade
+                </Button>
+              ) : (
+                <Link href="/create" className="shrink-0">
+                  <Button
+                    size="sm"
+                    className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs w-full sm:w-auto shrink-0"
+                  >
+                    <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-1.5 shrink-0" />
+                    New Tag
+                  </Button>
+                </Link>
               )}
-            </div>
-            </div>
-
-            {/* Action buttons row */}
-            <div className="flex items-center gap-2 flex-wrap">
-            {/* Free: Add Brand Logo + Add Bank Details (full labels) */}
-            {merchantData.subscription_tier === "free" && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowSettings(true)}
-                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
-                >
-                  <ImagePlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-600 shrink-0" />
-                  Add Brand Logo
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowBankDetails(true)}
-                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
-                >
-                  <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-600 shrink-0" />
-                  Add Bank Details
-                </Button>
-              </>
-            )}
-
-            {/* Starter, Growth, Business: Brand Settings + Bank Details (manual tags need bank info for verify page) */}
-            {(merchantData.subscription_tier === "starter" ||
-              merchantData.subscription_tier === "growth" ||
-              merchantData.subscription_tier === "business") && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowSettings(true)}
-                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
-                >
-                  <ImagePlus className="h-4 w-4 text-slate-600 shrink-0" />
-                  Brand Settings
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowBankDetails(true)}
-                  className="h-9 sm:h-10 px-3 sm:px-4 rounded-lg border-slate-200 gap-1.5 sm:gap-2 hover:bg-slate-50 hover:border-slate-300 transition-colors text-xs sm:text-sm"
-                >
-                  <Building2 className="h-4 w-4 text-slate-600 shrink-0" />
-                  Bank Details
-                </Button>
-              </>
-            )}
-
-            {/* Primary CTA */}
-            {isBlocked ? (
-              <Button
-                onClick={() => setShowUpgrade(true)}
-                className="h-9 sm:h-10 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shrink-0"
-              >
-                <Zap className="h-4 w-4 mr-2 text-orange-400 shrink-0" /> Upgrade
-              </Button>
-            ) : (
-              <Link href="/create" className="shrink-0">
-                <Button className="h-9 sm:h-10 px-4 rounded-lg w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white font-semibold text-sm">
-                  <Plus className="h-4 w-4 mr-2 shrink-0" /> New Lock
-                </Button>
-              </Link>
-            )}
             </div>
           </div>
         </header>

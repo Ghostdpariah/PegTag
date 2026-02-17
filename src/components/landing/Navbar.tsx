@@ -76,7 +76,7 @@ export function Navbar({ user = null }: NavbarProps) {
                     className="bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
                   >
                     <Plus className="h-3.5 w-3.5 mr-1.5" />
-                    New Lock
+                    New Tag
                   </Button>
                 </Link>
                 <form action={signOutAction}>
@@ -165,7 +165,7 @@ export function Navbar({ user = null }: NavbarProps) {
                       size="sm"
                       className="w-full bg-orange-600 hover:bg-orange-700 font-bold uppercase tracking-widest text-[10px] rounded-full"
                     >
-                      <Plus className="h-3.5 w-3.5 mr-2" /> New Lock
+                      <Plus className="h-3.5 w-3.5 mr-2" /> New Tag
                     </Button>
                   </Link>
                   <form action={signOutAction} className="w-full">

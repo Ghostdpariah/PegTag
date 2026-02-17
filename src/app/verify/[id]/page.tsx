@@ -3,15 +3,61 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { logViewAction } from "@/app/actions/analytics";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import VerifyClient from "./client";
 
 export const dynamic = "force-dynamic";
 
+function formatNaira(amount: number) {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount).replace("₦", "₦ ");
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const { data: lock } = await supabaseAdmin
+    .from("price_locks")
+    .select("final_price, tags ( product_name )")
+    .eq("id", id)
+    .single();
+
+  if (!lock || !lock.tags) return { title: "Verify Price | PegTag" };
+  const tagData = Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
+  const productName = (tagData as { product_name?: string })?.product_name ?? "Price Tag";
+  const price = lock.final_price != null ? formatNaira(Number(lock.final_price)) : "";
+  const title = `${productName} | PegTag`;
+  const description = price ? `Locked price: ${price} · Verify and pay securely.` : "Verify this price tag and pay securely.";
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
+
 export default async function VerifyPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const cookieStore = await cookies();
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,16 +83,16 @@ export default async function VerifyPage({
       )
     `,
     )
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   if (error || !lock) notFound();
 
-  logViewAction(params.id).catch(console.error);
+  logViewAction(id).catch(console.error);
 
   // Claimer cookie: only the buyer who started validity can pay. Others see "Locked by another customer".
   const claimCookie = cookieStore.get("pegtag_claim")?.value;
-  const isClaimer = claimCookie === params.id;
+  const isClaimer = claimCookie === id;
 
   return <VerifyClient lockData={lock} isClaimer={isClaimer} />;
 }
