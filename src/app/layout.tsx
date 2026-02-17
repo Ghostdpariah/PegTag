@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/SiteHeader"; // ✅ Use the smart header
+import { AuthHashHandler } from "@/components/AuthHashHandler";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -34,6 +35,8 @@ export default function RootLayout({
       >
         {/* ✅ Dynamic Header: Switches between Landing/Dashboard automatically */}
         <SiteHeader />
+        {/* ✅ Handles magic link implicit flow: redirect to dashboard when auth tokens arrive in hash */}
+        <AuthHashHandler />
 
         <main className="min-h-screen pt-16">{children}</main>
 

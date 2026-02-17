@@ -26,6 +26,12 @@ export async function GET(request: Request) {
       ? nextParam
       : "/dashboard";
 
+  // When no code: Supabase may use implicit flow (tokens in hash). Hash is never sent to server.
+  // Serve the app so client-side AuthHashHandler can detect hash and redirect to dashboard.
+  if (!code) {
+    return NextResponse.rewrite(new URL("/", request.url));
+  }
+
   if (code) {
     const cookieStore = await cookies();
     const supabase = createServerClient(
@@ -61,6 +67,4 @@ export async function GET(request: Request) {
       );
     }
   }
-
-  return NextResponse.redirect(`${origin}/auth/auth-code-error?error=unknown`);
 }
