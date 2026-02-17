@@ -63,6 +63,7 @@ const metrics = {
   convertingCount: 12,
   nonConvertingCount: 13,
   conversionRate: 48,
+  totalViews: 156,
 };
 
 // Mock trend data for last 30 days (deterministic for dev preview)
