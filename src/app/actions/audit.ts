@@ -39,6 +39,10 @@ function formatMetadata(e: { event_type: string; metadata?: Record<string, unkno
 /**
  * Export audit log for a merchant (Growth/Business).
  * Includes analytics summary + human-readable event log.
+ *
+ * Data is recorded for all tiers (lock_events, price_locks, daily_snapshots);
+ * only the export action is gated by plan. When a Free/Starter merchant
+ * upgrades, their first export includes full historical data.
  */
 export async function exportLockEventsAction(): Promise<
   { success: true; csv: string } | { success: false; message: string }

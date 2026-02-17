@@ -17,7 +17,7 @@ export function DownloadReceiptButton({
   const handleDownload = async () => {
     const node = document.getElementById(elementId);
     if (!node) {
-      toast.error("Receipt element missing");
+      toast.error("Receipt not ready. Please wait and try again.");
       return;
     }
 
@@ -68,7 +68,7 @@ export function DownloadReceiptButton({
       toast.success("Receipt saved to Gallery");
     } catch (err) {
       console.error("RECEIPT_GEN_FAIL", err);
-      toast.error("Save failed. Please take a screenshot.");
+      toast.error("Couldn't save. Try a screenshot or different browser.");
     } finally {
       setIsGenerating(false);
     }

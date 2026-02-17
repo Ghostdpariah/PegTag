@@ -18,6 +18,8 @@ export interface DashboardMetrics {
   convertingCount: number; // PAID
   nonConvertingCount: number; // ACTIVE, EXPIRED, PENDING_VERIFICATION, DISPUTED, CANCELLED
   conversionRate: number; // convertingCount / totalCreated * 100
+  /** Total verify page opens across all locks (Starter: views) */
+  totalViews: number;
 }
 
 const SAVINGS_PER_DISPUTE_NAIRA = 2500; // Estimated time cost per manual dispute
@@ -35,6 +37,7 @@ export async function getDashboardMetrics(
     paidLocksRes,
     highRiskPaidRes,
     allLocksRes,
+    viewCountRes,
   ] = await Promise.all([
     supabaseAdmin
       .from("merchants")
@@ -55,6 +58,10 @@ export async function getDashboardMetrics(
     supabaseAdmin
       .from("price_locks")
       .select("id, status, tags(id)")
+      .eq("merchant_id", merchantId),
+    supabaseAdmin
+      .from("price_locks")
+      .select("view_count")
       .eq("merchant_id", merchantId),
   ]);
 
@@ -126,6 +133,11 @@ export async function getDashboardMetrics(
   const conversionRate =
     totalCreated > 0 ? (convertingCount / totalCreated) * 100 : 0;
 
+  const totalViews = (viewCountRes.data || []).reduce(
+    (sum, l) => sum + (Number((l as { view_count?: number }).view_count) || 0),
+    0,
+  );
+
   return {
     manualDisputeRate,
     disputesAwayFromRestricted: disputesTo40,
@@ -141,6 +153,7 @@ export async function getDashboardMetrics(
     convertingCount,
     nonConvertingCount,
     conversionRate,
+    totalViews,
   };
 }
 

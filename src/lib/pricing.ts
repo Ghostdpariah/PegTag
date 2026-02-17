@@ -152,7 +152,7 @@ export async function scrapeBinanceAndOfficial(
           transAmount: "50000",
         }),
         timeoutMs: 8000,
-        maxRetries: 1,
+        maxRetries: 2,
         next: { revalidate: 0 },
       },
     );
@@ -176,7 +176,7 @@ export async function scrapeBinanceAndOfficial(
       }
     }
   } catch (e) {
-    console.warn("Oracle: Binance P2P Failed", e);
+    console.warn("[Oracle] Binance P2P failed", { currency, error: e instanceof Error ? e.message : String(e) });
   }
 
   // B. BINANCE SPOT — USDT/NGN ≈ USD/NGN; used when P2P fails
@@ -186,9 +186,9 @@ export async function scrapeBinanceAndOfficial(
       const spotRes = await fetchWithRetry(
         "https://api.binance.com/api/v3/ticker/price?symbol=USDTNGN",
         {
-          timeoutMs: 8000,
-          maxRetries: 1,
-          next: { revalidate: 0 },
+        timeoutMs: 8000,
+        maxRetries: 2,
+        next: { revalidate: 0 },
         },
       );
       if (spotRes.ok) {
@@ -202,7 +202,29 @@ export async function scrapeBinanceAndOfficial(
         }
       }
     } catch (e) {
-      console.warn("Oracle: Binance Spot Failed", e);
+      console.warn("[Oracle] Binance Spot failed", { currency, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  // C. EXCHANGERATE-API (Open Access) — fallback when both Binance sources fail
+  let exchangerateNgnPerUsd = 0;
+  if (streetRate === 0 && spotRateUsdNgn === 0) {
+    try {
+      const erRes = await fetchWithRetry(
+        "https://open.er-api.com/v6/latest/USD",
+        { timeoutMs: 6000, maxRetries: 2, next: { revalidate: 0 } },
+      );
+      if (erRes.ok) {
+        const data = await erRes.json();
+        const rates = data?.rates;
+        const ngn = rates?.NGN;
+        if (ngn != null) {
+          const num = parseFloat(String(ngn));
+          if (!Number.isNaN(num) && num > 0) exchangerateNgnPerUsd = num;
+        }
+      }
+    } catch (e) {
+      console.warn("[Oracle] ExchangeRate-API fallback failed", { currency, error: e instanceof Error ? e.message : String(e) });
     }
   }
 
@@ -228,8 +250,24 @@ export async function scrapeBinanceAndOfficial(
     };
   }
 
+  // ExchangeRate-API fallback when both Binance sources fail
+  const exchangerateForCurrency =
+    exchangerateNgnPerUsd > 0
+      ? exchangerateNgnPerUsd * (USD_PER_CURRENCY[currency] ?? 1)
+      : 0;
+
+  if (exchangerateForCurrency > 0) {
+    console.info("[Oracle] Using ExchangeRate-API fallback", { currency, source: "open.er-api.com" });
+    return {
+      rate: Math.floor(exchangerateForCurrency * markup),
+      status: "LIVE_SINGLE",
+      bufferBps: 300,
+      source: "ExchangeRate-API (Binance Failed)",
+    };
+  }
+
   // D. ALL FAILED — use last cached if fresh, else static fallback
-  if (streetRate === 0 && officialRate === 0) {
+  if (streetRate === 0 && spotRateUsdNgn === 0 && exchangerateNgnPerUsd === 0) {
     const lastCached = options?.lastCached;
     const maxAgeMs = 24 * 60 * 60 * 1000; // 24h
     if (
@@ -237,6 +275,7 @@ export async function scrapeBinanceAndOfficial(
       lastCached.rate > 0 &&
       Date.now() - new Date(lastCached.updatedAt).getTime() < maxAgeMs
     ) {
+      console.info("[Oracle] Using last cached rate", { currency, ageMs: Date.now() - new Date(lastCached.updatedAt).getTime() });
       return {
         rate: Math.floor(lastCached.rate),
         status: "STALE",
@@ -244,6 +283,7 @@ export async function scrapeBinanceAndOfficial(
         source: "Last Cached (Scrape Failed)",
       };
     }
+    console.warn("[Oracle] All sources failed, using static fallback", { currency, rate: STATIC_FALLBACKS[currency] ?? STATIC_FALLBACKS["USD"] });
     return {
       rate: STATIC_FALLBACKS[currency] ?? STATIC_FALLBACKS["USD"],
       status: "STALE",

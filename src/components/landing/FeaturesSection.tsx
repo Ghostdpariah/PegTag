@@ -5,7 +5,6 @@ import {
   Shield,
   TrendingUp,
   BarChart3,
-  Zap,
   FileText,
   Bell,
 } from "lucide-react";
@@ -15,43 +14,37 @@ const features = [
     icon: Bell,
     title: "Rate Change Alerts",
     description:
-      "We notify you when FX rates move so you can create fresh tags and show accurate prices. Part of FX protection.",
+      "We notify you when foreign exchange rates move so you can update your tags and maintain profit margins.",
   },
   {
     icon: Activity,
-    title: "Live Oracle Engine",
+    title: "Pricing Model",
     description:
-      "Real-time FX rates with a secret buffer formula. Your prices always reflect the true cost of replacement.",
+      "Our pricing model is built so you price right and protect replacement cost. Live rates and layers of logic keep your margin safe.",
   },
   {
     icon: Shield,
     title: "Anti-Griefing System",
     description:
-      "Risk scoring, CAPTCHA challenges, and duplicate proof detection. Fraudsters don't stand a chance.",
+      "Risk scoring, CAPTCHA challenges, and duplicate proof detection. Merchant protection built in.",
   },
   {
     icon: TrendingUp,
     title: "Trust Performance Score",
     description:
-      "A 0–100 score that tracks your dispute history. Better scores unlock premium features automatically.",
+      "Integrity and buyer protection at the heart of your standing. Good standing keeps your account in good shape.",
   },
   {
     icon: BarChart3,
     title: "Intelligence Dashboard",
     description:
-      "Conversion analytics, Paystack vs manual comparison, and revenue protection metrics in real-time.",
-  },
-  {
-    icon: Zap,
-    title: "Instant Paystack Verification",
-    description:
-      "Webhook-driven payment confirmation. No more waiting for screenshots or manual bank checks.",
+      "See what converts, what needs attention, and how you're performing. Trends, payment mix, and revenue protection in one place.",
   },
   {
     icon: FileText,
     title: "Immutable Audit Trail",
     description:
-      "Every scan, lock, payment, and dispute is permanently recorded. Full compliance, zero disputes.",
+      "A full trail of events and metrics—from creation and buyer views to payment outcomes and performance. Export it to see what converts, where to improve, and how to make better pricing and growth decisions.",
   },
 ];
 

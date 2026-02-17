@@ -4,6 +4,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PricingTable } from "@/components/PricingTable";
 import { usePaystackPayment } from "react-paystack";
@@ -43,7 +44,7 @@ export function UpgradeModal({
     const tier = PRICING_TIERS[tierKey];
     return {
       reference: generateSubscriptionReference(),
-      email: userEmail || "merchant@pegtag.com.ng",
+      email: userEmail || "merchant@pegtag.io",
       amount: tier.price * 100, // Amount in Kobo
       publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY as string,
       metadata: {
@@ -65,7 +66,7 @@ export function UpgradeModal({
     // 1. Handle Business / Contact Sales
     if (key === "business") {
       window.open(
-        "mailto:sales@pegtag.com.ng?subject=PegTag%20Business%20Inquiry",
+        "mailto:sales@pegtag.io?subject=PegTag%20Business%20Inquiry",
         "_blank",
       );
       return;
@@ -83,6 +84,7 @@ export function UpgradeModal({
 
   // Paystack Hook Wrapper
   const PaystackTrigger = ({ tierKey }: { tierKey: SubscriptionTier }) => {
+    const router = useRouter();
     const config = getPaystackConfig(tierKey);
     const initializePayment = usePaystackPayment(config);
 
@@ -99,15 +101,14 @@ export function UpgradeModal({
           toast.dismiss(toastId);
           toast.success(`Success! Upgraded to ${PRICING_TIERS[tierKey].name}.`);
           onClose();
-          // Reload to refresh limits and UI
-          setTimeout(() => window.location.reload(), 1000);
+          router.refresh();
         } else {
           toast.dismiss(toastId);
           toast.error("Activation failed: " + result.message);
         }
       } catch (err) {
         toast.dismiss(toastId);
-        toast.error("System error during activation.");
+        toast.error("Something went wrong. Please try again.");
       }
     };
 
@@ -146,7 +147,7 @@ export function UpgradeModal({
         <div className="bg-white p-6 border-t border-slate-200 text-center">
           <Button
             variant="ghost"
-            onClick={() => window.open("mailto:support@pegtag.com.ng")}
+            onClick={() => window.open("mailto:support@pegtag.io")}
             className="text-slate-500 hover:text-orange-600 hover:bg-orange-50 text-xs font-bold uppercase tracking-widest gap-2 transition-colors duration-200"
           >
             <Mail className="w-4 h-4" /> Need a Custom Enterprise Solution?

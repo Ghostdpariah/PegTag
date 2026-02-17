@@ -36,7 +36,7 @@ export function HeroSection() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter leading-[0.9] text-foreground"
           >
-            The Inflation-Proof
+            The Volatility-Proof
             <br />
             <span className="text-gradient-brand">Price Tag</span>
           </motion.h1>
@@ -48,8 +48,9 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
           >
-            Lock your prices to live FX rates. Generate QR-verified price tags
-            that protect both you and your buyers from currency volatility.
+            Our pricing model helps you price right and never miss profit. PegTag
+            protects your margins with layers of features so you can replace what
+            you sell while earning buyers&apos; trust.
           </motion.p>
 
           {/* Animated CTA Actions */}
@@ -96,9 +97,9 @@ export function HeroSection() {
             className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 pt-4"
           >
             {[
-              { icon: Shield, text: "Anti-Griefing Protection" },
-              { icon: Zap, text: "Instant Paystack Verification" },
-              { icon: Tag, text: "Immutable Price Locks" },
+              { icon: Shield, text: "Trust & Integrity" },
+              { icon: Zap, text: "Verified Price Tags" },
+              { icon: Tag, text: "Analytics & Reporting" },
             ].map(({ icon: Icon, text }) => (
               <div
                 key={text}

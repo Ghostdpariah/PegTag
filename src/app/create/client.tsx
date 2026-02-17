@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Calculator } from "@/components/Calculator";
 import { type SubscriptionTier } from "@/lib/tiers";
 import dynamic from "next/dynamic";
@@ -17,6 +18,12 @@ interface CreateClientProps {
   brandColor?: string;
   customLogo?: string | null;
   businessName?: string | null;
+  hasBankDetails?: boolean;
+  currentBank?: {
+    bank_name?: string | null;
+    bank_account_number?: string | null;
+    bank_account_name?: string | null;
+  };
 }
 
 export default function CreateClient({
@@ -25,7 +32,10 @@ export default function CreateClient({
   brandColor = "#ea580c",
   customLogo = null,
   businessName = null,
+  hasBankDetails = true,
+  currentBank = {},
 }: CreateClientProps) {
+  const router = useRouter();
   const [showUpgrade, setShowUpgrade] = useState(false);
 
   return (
@@ -39,9 +49,13 @@ export default function CreateClient({
       <Calculator
         merchantTier={tier}
         onUpgradeTrigger={() => setShowUpgrade(true)}
+        onSessionExpired={() => router.push("/auth")}
         customLogo={customLogo}
         customColor={brandColor}
         businessName={businessName}
+        hasBankDetails={hasBankDetails}
+        currentBank={currentBank}
+        onBankDetailsSaved={() => router.refresh()}
       />
     </>
   );

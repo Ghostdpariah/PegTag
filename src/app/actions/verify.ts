@@ -22,7 +22,15 @@ export async function startLockValidityAction(lockId: string): Promise<
   });
 
   if (error) return { success: false, message: "Failed to start validity." };
-  if (rpcData?.success === false) return { success: false, message: rpcData?.message ?? "Failed." };
+  if (rpcData?.success === false) {
+    const msg = rpcData?.message ?? "Failed.";
+    return {
+      success: false,
+      message: msg === "LIMIT_REACHED"
+        ? "This merchant has reached their lock limit. Please ask them for a new price tag."
+        : msg,
+    };
+  }
 
   if (rpcData?.started) {
     const { cookies } = await import("next/headers");

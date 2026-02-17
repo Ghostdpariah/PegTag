@@ -35,6 +35,7 @@ export async function createPegTagAction(data: {
   productName: string;
   costInput: number;
   margin: number;
+  marginMode?: "on_cost" | "on_price";
   validityMinutes: number;
   uiMode: "protected" | "manual";
   currentRate: number;
@@ -56,7 +57,7 @@ export async function createPegTagAction(data: {
     } = await supabase.auth.getUser();
     if (!user) {
       await logSecurityEvent({ eventType: "create_tag", outcome: "denied", metadata: { reason: "unauthorized" } });
-      throw new Error("Unauthorized");
+      return { success: false, message: "Session expired. Please sign in again." };
     }
 
     const limiter = getCreateTagLimiter();
@@ -70,6 +71,7 @@ export async function createPegTagAction(data: {
       productName: data.productName,
       costInput: data.costInput,
       margin: data.margin,
+      marginMode: data.marginMode ?? "on_cost",
       validityMinutes: data.validityMinutes,
       uiMode: data.uiMode,
       currentRate: data.currentRate,
@@ -87,10 +89,28 @@ export async function createPegTagAction(data: {
     const { productName, costInput, margin, validityMinutes } = parsed.data;
     const { data: merchant } = await supabaseAdmin
       .from("merchants")
-      .select("subscription_tier")
+      .select("subscription_tier, bank_name, bank_account_number, bank_account_name")
       .eq("id", user.id)
       .single();
     const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+    const tierAllowsPaystack = tier === "starter" || tier === "growth" || tier === "business";
+    const paymentMethod =
+      tierAllowsPaystack && parsed.data.uiMode === "protected" ? "PAYSTACK" : "MANUAL";
+
+    // Manual tags require bank details for buyers to send payment
+    if (paymentMethod === "MANUAL") {
+      const hasBankDetails = !!(
+        merchant?.bank_name &&
+        merchant?.bank_account_number &&
+        merchant?.bank_account_name
+      );
+      if (!hasBankDetails) {
+        return {
+          success: false,
+          message: "Add bank details to receive manual payments.",
+        };
+      }
+    }
     const maxValidity = PRICING_TIERS[tier].durationMax;
     if (validityMinutes > maxValidity) {
       return {
@@ -120,6 +140,7 @@ export async function createPegTagAction(data: {
       validatedRate,
       parsed.data.uiMode === "protected",
       parsed.data.includeVat ?? false,
+      parsed.data.marginMode ?? "on_cost",
     );
 
     const tagId = `TAG-${generateShortId()}`;
@@ -153,20 +174,11 @@ export async function createPegTagAction(data: {
 
     if (rpcError) throw new Error("Transaction Enclosure Failed");
 
-    // 3a. Handle limit reached — return before UPDATE (lock was never created)
-    if (rpcData?.success === false && rpcData?.message === "LIMIT_REACHED") {
-      return {
-        success: false,
-        message: "No Lock Credits Remaining.",
-        limitReached: true,
-      };
+    if (rpcData?.success === false) {
+      return { success: false, message: rpcData?.message ?? "Failed to create tag." };
     }
 
-    // 3b. Persist VAT status, payment method, and branding choice for customer-facing tag
-    // Free tier: restricted to MANUAL only (server-side enforcement)
-    const tierAllowsPaystack = tier === "starter" || tier === "growth" || tier === "business";
-    const paymentMethod =
-      tierAllowsPaystack && parsed.data.uiMode === "protected" ? "PAYSTACK" : "MANUAL";
+    // 3a. Persist VAT status, payment method, and branding choice for customer-facing tag
     const useBrandedTag = tier === "free" ? false : (parsed.data.useBrandedTag ?? true);
     await supabaseAdmin
       .from("price_locks")
@@ -209,7 +221,7 @@ export async function createPegTagAction(data: {
     };
   } catch (err) {
     console.error("Create Tag Action Failed:", err);
-    return { success: false, message: "System Error. Transaction Aborted." };
+    return { success: false, message: "Something went wrong. Please try again." };
   }
 }
 
@@ -228,7 +240,7 @@ export async function deletePegTagAction(lockId: string) {
       { cookies: { getAll: () => cookieStore.getAll() } },
     );
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, message: "Unauthorized" };
+    if (!user) return { success: false, message: "Session expired. Please sign in again." };
 
     const { data: lock } = await supabaseAdmin
       .from("price_locks")
@@ -252,5 +264,117 @@ export async function deletePegTagAction(lockId: string) {
     return { success: true };
   } catch (err) {
     return { success: false, message: "Could not modify ledger." };
+  }
+}
+
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
+/**
+ * Update tag price to current market rate. Only when validity has not started
+ * (buyer has not opened verify link). Recalculates from stored cost/margin.
+ */
+export async function updatePegTagPriceAction(lockId: string) {
+  try {
+    const parsed = deleteLockSchema.safeParse({ lockId: String(lockId || "").trim() });
+    if (!parsed.success) {
+      await logSecurityEvent({
+        eventType: "update_tag_price",
+        outcome: "blocked",
+        resource: lockId,
+        metadata: { reason: "invalid_format" },
+      });
+      return { success: false, message: "Invalid lock ID." };
+    }
+    const id = parsed.data.lockId;
+
+    const cookieStore = await cookies();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: { getAll: () => cookieStore.getAll() } },
+    );
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Session expired. Please sign in again." };
+
+    const { data: lock, error: lockError } = await supabaseAdmin
+      .from("price_locks")
+      .select(
+        `
+        merchant_id,
+        valid_until,
+        status,
+        tag_id,
+        includes_vat,
+        payment_method,
+        tags (
+          input_cost,
+          margin,
+          peg_currency
+        )
+      `,
+      )
+      .eq("id", id)
+      .single();
+
+    if (lockError || !lock || lock.merchant_id !== user.id) {
+      await logSecurityEvent({
+        eventType: "update_tag_price",
+        userId: user.id,
+        resource: id,
+        outcome: "denied",
+        metadata: { reason: "ownership" },
+      });
+      return { success: false, message: "Lock not found or access denied." };
+    }
+
+    const tagsRow = lock.tags;
+    const tag = Array.isArray(tagsRow) ? tagsRow[0] : tagsRow;
+    const tagData = tag as { input_cost: number; margin: number; peg_currency: string } | null;
+    if (!tagData) return { success: false, message: "Tag data missing." };
+
+    const validUntil = new Date(lock.valid_until);
+    const isNotStarted = validUntil.getTime() - Date.now() > ONE_YEAR_MS;
+    if (!isNotStarted) {
+      return {
+        success: false,
+        message: "Cannot refresh: buyer has already opened this link. Create a new tag instead.",
+      };
+    }
+
+    if (lock.status !== "ACTIVE") {
+      return { success: false, message: "Cannot refresh: lock is no longer active." };
+    }
+
+    const pegCurrency = tagData.peg_currency;
+    const oracleResult = await fetchLiveRate(pegCurrency);
+    const serverRate = oracleResult.rate;
+    if (!serverRate || serverRate <= 0) {
+      return { success: false, message: "Exchange rate unavailable. Please try again." };
+    }
+
+    const isProtected = lock.payment_method === "PAYSTACK";
+    const includeVat = lock.includes_vat ?? false;
+    const { finalPrice } = await calculateSecurePrice(
+      Number(tagData.input_cost),
+      Number(tagData.margin),
+      serverRate,
+      isProtected,
+      includeVat,
+      "on_cost",
+    );
+
+    const { error: updateError } = await supabaseAdmin
+      .from("price_locks")
+      .update({ final_price: finalPrice, fx_rate_snapshot: serverRate })
+      .eq("id", id);
+
+    if (updateError) throw updateError;
+
+    revalidatePath("/dashboard");
+    revalidatePath("/history");
+    return { success: true, message: "Price refreshed." };
+  } catch (err) {
+    console.error("Update Tag Price Failed:", err);
+    return { success: false, message: "Could not refresh price. Please try again." };
   }
 }

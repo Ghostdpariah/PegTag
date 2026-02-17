@@ -72,13 +72,13 @@ export function Footer() {
                 Blog
               </a>
               <a
-                href="mailto:support@pegtag.com.ng"
+                href="mailto:support@pegtag.io"
                 className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Support
               </a>
               <a
-                href="mailto:sales@pegtag.com.ng"
+                href="mailto:sales@pegtag.io"
                 className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
                 Contact Sales

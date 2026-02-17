@@ -1,4 +1,4 @@
-// Dev-only: Navigate to verify page with a lock ID. Blocked in production by middleware.
+// Dev-only: Navigate to verify page with a lock ID. Blocked in production by proxy.
 "use client";
 
 import { useState } from "react";

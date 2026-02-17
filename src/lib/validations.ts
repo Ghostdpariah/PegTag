@@ -39,8 +39,8 @@ export const createTagSchema = z.object({
   margin: z
     .number()
     .finite()
-    .min(0, "Margin cannot be negative")
-    .max(100, "Margin cannot exceed 100%"),
+    .min(0, "Margin cannot be negative"),
+  marginMode: z.enum(["on_cost", "on_price"]).optional().default("on_cost"),
   validityMinutes: z
     .number()
     .int("Validity must be a whole number")
@@ -52,6 +52,13 @@ export const createTagSchema = z.object({
   riskScore: z.number().finite().min(0).max(100),
   includeVat: z.boolean().optional(),
   useBrandedTag: z.boolean().optional(), // Starter+: true = branded, false = PegTag. Free tier always PegTag.
+}).superRefine((data, ctx) => {
+  if (data.marginMode === "on_price" && data.margin >= 100) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Margin on price must be less than 100%", path: ["margin"] });
+  }
+  if (data.marginMode === "on_cost" && data.margin > 100) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Margin on cost cannot exceed 100%", path: ["margin"] });
+  }
 });
 
 export const proofUploadSchema = z.object({
@@ -69,6 +76,10 @@ export const approveRejectSchema = z.object({
   lockId: lockIdSchema,
   merchantId: z.string().uuid("Invalid merchant ID"),
 });
+
+/** Reason for rejecting proof. INVALID_PROOF = buyer uploaded fake/invalid proof; no penalty. OTHER = counts as dispute. */
+export const rejectProofReasonSchema = z.enum(["INVALID_PROOF", "OTHER"]);
+export type RejectProofReason = z.infer<typeof rejectProofReasonSchema>;
 
 export type CreateTagInput = z.infer<typeof createTagSchema>;
 export type ProofUploadInput = z.infer<typeof proofUploadSchema>;

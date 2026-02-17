@@ -1,4 +1,4 @@
-// Dev-only: Calculator without auth. Blocked in production by middleware.
+// Dev-only: Calculator without auth. Blocked in production by proxy.
 "use client";
 
 import { Calculator } from "@/components/Calculator";

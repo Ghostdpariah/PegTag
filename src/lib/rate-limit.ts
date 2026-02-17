@@ -4,10 +4,8 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
-/** In-memory fallback when Upstash is unavailable. Per-process only; use Redis in production. */
-function createInMemoryWebhookLimiter(): Ratelimit {
-  const limit = 200;
-  const windowMs = 60_000;
+/** Create in-memory sliding-window limiter. Per-process only; use Redis in production. */
+function createInMemoryLimiter(limit: number, windowMs = 60_000): Ratelimit {
   const store = new Map<string, { count: number; resetAt: number }>();
 
   return {
@@ -28,6 +26,9 @@ function createInMemoryWebhookLimiter(): Ratelimit {
 }
 
 let inMemoryWebhookLimiter: Ratelimit | null = null;
+let inMemoryOracleLimiter: Ratelimit | null = null;
+let inMemoryCreateTagLimiter: Ratelimit | null = null;
+let inMemoryProofLimiter: Ratelimit | null = null;
 
 function getRedis() {
   const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -38,30 +39,38 @@ function getRedis() {
 
 /**
  * Proof upload: 5 per minute per IP (public, unauthenticated)
+ * Falls back to in-memory limiter when Redis is unavailable.
  */
-export function getProofUploadLimiter(): Ratelimit | null {
+export function getProofUploadLimiter(): Ratelimit {
   const redis = getRedis();
-  if (!redis) return null;
-  return new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(5, "1 m"),
-    analytics: true,
-    prefix: "ratelimit:proof",
-  });
+  if (redis) {
+    return new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(5, "1 m"),
+      analytics: true,
+      prefix: "ratelimit:proof",
+    });
+  }
+  if (!inMemoryProofLimiter) inMemoryProofLimiter = createInMemoryLimiter(5);
+  return inMemoryProofLimiter;
 }
 
 /**
  * Oracle API: 60 per minute per IP (public, cost-sensitive)
+ * Falls back to in-memory limiter when Redis is unavailable.
  */
-export function getOracleLimiter(): Ratelimit | null {
+export function getOracleLimiter(): Ratelimit {
   const redis = getRedis();
-  if (!redis) return null;
-  return new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(60, "1 m"),
-    analytics: true,
-    prefix: "ratelimit:oracle",
-  });
+  if (redis) {
+    return new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(60, "1 m"),
+      analytics: true,
+      prefix: "ratelimit:oracle",
+    });
+  }
+  if (!inMemoryOracleLimiter) inMemoryOracleLimiter = createInMemoryLimiter(60);
+  return inMemoryOracleLimiter;
 }
 
 /**
@@ -78,22 +87,26 @@ export function getWebhookLimiter(): Ratelimit {
       prefix: "ratelimit:webhook",
     });
   }
-  if (!inMemoryWebhookLimiter) inMemoryWebhookLimiter = createInMemoryWebhookLimiter();
+  if (!inMemoryWebhookLimiter) inMemoryWebhookLimiter = createInMemoryLimiter(200);
   return inMemoryWebhookLimiter;
 }
 
 /**
  * Create tag: 10 per minute per user (authenticated)
+ * Falls back to in-memory limiter when Redis is unavailable.
  */
-export function getCreateTagLimiter(): Ratelimit | null {
+export function getCreateTagLimiter(): Ratelimit {
   const redis = getRedis();
-  if (!redis) return null;
-  return new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(10, "1 m"),
-    analytics: true,
-    prefix: "ratelimit:createtag",
-  });
+  if (redis) {
+    return new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(10, "1 m"),
+      analytics: true,
+      prefix: "ratelimit:createtag",
+    });
+  }
+  if (!inMemoryCreateTagLimiter) inMemoryCreateTagLimiter = createInMemoryLimiter(10);
+  return inMemoryCreateTagLimiter;
 }
 
 /** Get a stable identifier for rate limiting (IP from headers or fallback). */
@@ -110,11 +123,11 @@ export async function checkRateLimit(
   limiter: Ratelimit | null,
   identifier: string,
 ): Promise<{ success: true } | { success: false; message: string }> {
-  if (!limiter) return { success: true }; // No limiter configured = allow
+  if (!limiter) return { success: true };
   const { success, limit, remaining, reset } = await limiter.limit(identifier);
   if (success) return { success: true };
   return {
     success: false,
-    message: "Too many requests. Please try again later.",
+    message: "Too many requests. Please wait a minute and try again.",
   };
 }

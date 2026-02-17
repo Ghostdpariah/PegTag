@@ -6,7 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { logSecurityEvent } from "@/lib/security-log";
-import { approveRejectSchema } from "@/lib/validations";
+import { approveRejectSchema, rejectProofReasonSchema } from "@/lib/validations";
 import {
   TRUST_BONUS_APPROVE,
   TRUST_PENALTY_REJECT,
@@ -28,10 +28,13 @@ async function getAuthUserId(): Promise<string | null> {
 /**
  * Executes the Dispute Logic & Trust Score Penalties (Reject)
  * Manifesto Rule III.1 & III.2
+ * When rejectionReason === "INVALID_PROOF" (buyer uploaded fake proof): no penalty.
+ * When "OTHER" or unspecified: counts as dispute, trust score reduced.
  */
 export async function rejectManualProofAction(
   lockId: string,
   merchantId: string,
+  rejectionReason?: "INVALID_PROOF" | "OTHER",
 ) {
   try {
     const parsed = approveRejectSchema.safeParse({
@@ -42,6 +45,10 @@ export async function rejectManualProofAction(
       await logSecurityEvent({ eventType: "reject_proof", outcome: "blocked", resource: lockId, metadata: { reason: "invalid_input" } });
       return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid input." };
     }
+    const reasonParsed = rejectionReason
+      ? rejectProofReasonSchema.safeParse(rejectionReason)
+      : { success: true, data: "OTHER" as const };
+    const reason = reasonParsed.success ? reasonParsed.data : "OTHER";
     const id = parsed.data.lockId;
     const userId = await getAuthUserId();
     if (!userId || userId !== merchantId) {
@@ -73,29 +80,42 @@ export async function rejectManualProofAction(
     const { data: merchant } = await supabaseAdmin
       .from("merchants")
       .select(
-        "manual_proofs_count, manual_disputes_count, trust_score, integrity_status",
+        "manual_proofs_count, manual_disputes_count, invalid_proof_rejections_count, trust_score, integrity_status",
       )
       .eq("id", merchantId)
       .single();
 
     if (!merchant) throw new Error("Merchant not found");
 
-    const newDisputeCount = merchant.manual_disputes_count + 1;
-    const newTrustScore = Math.max(TRUST_MIN, merchant.trust_score - TRUST_PENALTY_REJECT);
+    const invalidCount = (merchant as { invalid_proof_rejections_count?: number }).invalid_proof_rejections_count ?? 0;
+
+    // Medium approach: cap no-penalty INVALID_PROOF claims. If >50% of rejections are INVALID_PROOF, treat new claims as OTHER.
+    const totalRejections = merchant.manual_disputes_count + invalidCount;
+    const ratioIfAccepted = (invalidCount + 1) / (totalRejections + 1);
+    const abuseThreshold = 0.5;
+
+    const isInvalidProof =
+      reason === "INVALID_PROOF" && ratioIfAccepted <= abuseThreshold;
+    const newDisputeCount = isInvalidProof
+      ? merchant.manual_disputes_count
+      : merchant.manual_disputes_count + 1;
+    const newTrustScore = isInvalidProof
+      ? merchant.trust_score
+      : Math.max(TRUST_MIN, merchant.trust_score - TRUST_PENALTY_REJECT);
     const disputeRate =
       (newDisputeCount / Math.max(1, merchant.manual_proofs_count)) * 100;
 
     let newStatus = merchant.integrity_status;
-    let reason = "Standard Dispute";
+    let enforcerReason = "Standard Dispute";
 
-    // 3. The Enforcer Logic (Tiered Penalties)
-    if (merchant.manual_proofs_count >= 10) {
+    // 3. The Enforcer Logic (Tiered Penalties) — only when reason is OTHER
+    if (!isInvalidProof && merchant.manual_proofs_count >= 10) {
       if (disputeRate > 40 && merchant.integrity_status !== "RESTRICTED") {
         newStatus = "RESTRICTED";
-        reason = "Dispute rate exceeded 40%. Forced Paystack enabled.";
+        enforcerReason = "Dispute rate exceeded 40%. Forced Paystack enabled.";
       } else if (disputeRate > 25 && merchant.integrity_status === "GOOD") {
         newStatus = "WARNING";
-        reason = "Dispute rate exceeded 25%. Warning issued.";
+        enforcerReason = "Dispute rate exceeded 25%. Warning issued.";
       }
     }
 
@@ -106,6 +126,7 @@ export async function rejectManualProofAction(
         manual_disputes_count: newDisputeCount,
         trust_score: newTrustScore,
         integrity_status: newStatus,
+        ...(isInvalidProof ? { invalid_proof_rejections_count: invalidCount + 1 } : {}),
         ...(newStatus === "RESTRICTED" &&
         merchant.integrity_status !== "RESTRICTED"
           ? { restricted_at: new Date().toISOString() }
@@ -118,21 +139,32 @@ export async function rejectManualProofAction(
         merchant_id: merchantId,
         previous_status: merchant.integrity_status,
         new_status: newStatus,
-        reason: reason,
+        reason: enforcerReason,
       });
     }
 
-    // 5. Telemetry
+    // 5. Telemetry (log override when INVALID_PROOF was selected but treated as OTHER due to abuse)
     await supabaseAdmin
       .from("lock_events")
-      .insert({ lock_id: id, event_type: "DISPUTED" });
+      .insert({
+        lock_id: id,
+        event_type: "DISPUTED",
+        metadata:
+          reason === "INVALID_PROOF"
+            ? isInvalidProof
+              ? { rejection_reason: "INVALID_PROOF" }
+              : { rejection_reason: "INVALID_PROOF", overridden_to_other: true }
+            : undefined,
+      });
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/disputes");
-    return { success: true };
+    const overriddenToOther =
+      reason === "INVALID_PROOF" && !isInvalidProof;
+    return { success: true, overriddenToOther };
   } catch (error) {
     console.error("Reject Error:", error);
-    return { success: false, message: "System Error" };
+    return { success: false, message: "Something went wrong. Please try again." };
   }
 }
 
@@ -204,6 +236,6 @@ export async function approveManualProofAction(
     return { success: true };
   } catch (error) {
     console.error("Approve Error:", error);
-    return { success: false, message: "System Error" };
+    return { success: false, message: "Something went wrong. Please try again." };
   }
 }

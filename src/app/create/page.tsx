@@ -18,10 +18,10 @@ export default async function CreateTagPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth");
 
-  // Fetch Merchant Tier + Branding (Layer 1)
+  // Fetch Merchant Tier + Branding + Bank Details (Layer 1)
   const { data: merchant } = await supabaseAdmin
     .from("merchants")
-    .select("subscription_tier, brand_color, logo_url, business_name")
+    .select("subscription_tier, brand_color, logo_url, business_name, bank_name, bank_account_number, bank_account_name")
     .eq("id", user.id)
     .single();
 
@@ -29,11 +29,21 @@ export default async function CreateTagPage() {
   const brandColor = merchant?.brand_color || "#ea580c";
   const logoUrl = merchant?.logo_url || null;
   const businessName = merchant?.business_name ?? null;
+  const hasBankDetails = !!(
+    merchant?.bank_name &&
+    merchant?.bank_account_number &&
+    merchant?.bank_account_name
+  );
+  const currentBank = {
+    bank_name: merchant?.bank_name ?? null,
+    bank_account_number: merchant?.bank_account_number ?? null,
+    bank_account_name: merchant?.bank_account_name ?? null,
+  };
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-300">
-      <div className="mb-6">
-        <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
+      <div className="mb-6 lg:mb-8">
+        <h1 className="text-2xl md:text-3xl font-black text-slate-900 uppercase tracking-tight">
           Create Price Tag
         </h1>
         <p className="text-sm text-slate-500 font-medium">
@@ -47,6 +57,8 @@ export default async function CreateTagPage() {
         brandColor={brandColor}
         customLogo={logoUrl}
         businessName={businessName}
+        hasBankDetails={hasBankDetails}
+        currentBank={currentBank}
       />
     </div>
   );

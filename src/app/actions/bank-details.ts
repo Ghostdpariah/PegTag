@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 
 /**
  * Update bank account details for manual payments.
- * FREE TIER ONLY. Starter+ use Paystack and do not display bank details.
+ * Free, Starter, Growth, and Business can set bank details. Shown on verify page when lock uses manual payment.
  */
 export async function updateBankDetailsAction(formData: FormData) {
   const cookieStore = await cookies();

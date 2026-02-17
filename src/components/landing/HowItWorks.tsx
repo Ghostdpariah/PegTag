@@ -1,32 +1,32 @@
 "use client";
 import { motion } from "framer-motion";
-import { QrCode, Lock, CreditCard, ShieldCheck } from "lucide-react";
+import { QrCode, Share2, CreditCard, ShieldCheck } from "lucide-react";
 
 const steps = [
   {
     icon: QrCode,
     title: "Create a Tag",
     description:
-      "Enter your product cost in any currency. Our Oracle engine calculates the real-time Naira price with your margin built in.",
+      "Enter your inputs. Our calculator does the rest. Create your verified tag.",
     step: "01",
   },
   {
-    icon: Lock,
-    title: "Lock the Price",
+    icon: Share2,
+    title: "Share the Tag",
     description:
-      "The FX rate and final price are locked as an immutable snapshot. A QR-verified price tag is generated instantly.",
+      "Share tags and look professional. Use branded tags or add the tag to your product images.",
     step: "02",
   },
   {
     icon: CreditCard,
-    title: "Buyer Pays",
+    title: "Buyer Locks & Pays",
     description:
-      "Share the tag via WhatsApp. Buyers scan, see the verified price, and pay via Paystack or manual transfer.",
+      "Buyer opens the link or scans tag, shows payment intent (locks), and pays within lock validity period.",
     step: "03",
   },
   {
     icon: ShieldCheck,
-    title: "Auto-Verified",
+    title: "Verified",
     description:
       "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.",
     step: "04",

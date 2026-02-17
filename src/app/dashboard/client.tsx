@@ -31,6 +31,7 @@ import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { ConversionAnalyticsCard } from "@/components/dashboard/ConversionAnalyticsCard";
 import { TrendCharts } from "@/components/dashboard/TrendCharts";
+import { VolatilityReportCard } from "@/components/dashboard/VolatilityReportCard";
 import { AlertsIconPopover } from "@/components/dashboard/AlertsIconPopover";
 import { TagList } from "@/components/dashboard/TagList";
 
@@ -71,6 +72,7 @@ interface DashboardClientProps {
     convertingCount: number;
     nonConvertingCount: number;
     conversionRate: number;
+    totalViews: number;
   };
   trends?: Array<{ date: string; created: number; paid: number }>;
   currentRatesByCurrency?: Record<string, number>;
@@ -127,7 +129,7 @@ export default function DashboardClient({
         );
       }
     } catch {
-      toast.error("Export failed");
+      toast.error("Export failed. Please try again.");
     } finally {
       setIsExporting(false);
     }
@@ -140,9 +142,7 @@ export default function DashboardClient({
     : merchantData.monthly_locks_used || 0;
   const usageLimit = currentTier.locks;
   const hasOverage = merchantData.overage_bill > 0;
-  const isBlocked = isFreeTier
-    ? (merchantData.lock_credits ?? 5) <= 0
-    : usageCount >= usageLimit;
+  const isBlocked = isFreeTier && (merchantData.lock_credits ?? 5) <= 0;
 
   const handleTagSelect = (tagId: string) => {
     router.push(`/verify/${tagId}`);
@@ -161,9 +161,16 @@ export default function DashboardClient({
       if (result.success) {
         setTags((prev) => prev.filter((t) => t.id !== tagId));
         toast.success("Liability removed");
-      } else toast.error("Could not modify ledger");
+      } else {
+        if (result.message?.includes("Session expired")) {
+          toast.error("Session expired. Please sign in again.");
+          router.push("/auth");
+        } else {
+          toast.error("Couldn't remove. Please try again.");
+        }
+      }
     } catch {
-      toast.error("System error");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setIsDeleting(null);
     }
@@ -261,7 +268,11 @@ export default function DashboardClient({
                 estimatedSavings={formatNaira(metrics.estimatedMonthlySavings)}
                 onUpgradeClick={() => setShowUpgrade(true)}
                 buyerLockedNotifications={notifications.filter((n) => n.type === "BUYER_LOCKED")}
-                staleRateCount={staleRateCount}
+                staleRateCount={isFreeTier ? 0 : staleRateCount}
+                hideStaleRatesInPopover={
+                  merchantData.subscription_tier === "growth" ||
+                  merchantData.subscription_tier === "business"
+                }
               />
               {(merchantData.subscription_tier === "growth" ||
                 merchantData.subscription_tier === "business") && (
@@ -422,11 +433,23 @@ export default function DashboardClient({
                     convertingCount={metrics.convertingCount}
                     nonConvertingCount={metrics.nonConvertingCount}
                     conversionRate={metrics.conversionRate}
+                    totalViews={metrics.totalViews}
                   />
                 </div>
               </div>
             )}
           </div>
+
+          {(merchantData.subscription_tier === "growth" ||
+            merchantData.subscription_tier === "business") &&
+            staleRateCount > 0 && (
+            <div
+              className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+              style={{ animationDelay: "100ms", animationFillMode: "both" }}
+            >
+              <VolatilityReportCard staleRateCount={staleRateCount} />
+            </div>
+          )}
 
           {merchantData.subscription_tier !== "free" && (
             <div
@@ -437,6 +460,24 @@ export default function DashboardClient({
                 data={trends}
                 tier={merchantData.subscription_tier}
               />
+            </div>
+          )}
+
+          {merchantData.subscription_tier === "free" && (
+            <div
+              className="animate-in fade-in slide-in-from-bottom-4 duration-500 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-8 text-center"
+              style={{ animationDelay: "80ms", animationFillMode: "both" }}
+            >
+              <p className="text-sm font-semibold text-slate-600">
+                Upgrade to unlock Intelligence: views, conversion analytics, trends, volatility report, and export.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => setShowUpgrade(true)}
+                className="mt-4 border-orange-200 text-orange-700 hover:bg-orange-50"
+              >
+                Upgrade to see analytics →
+              </Button>
             </div>
           )}
         </section>
@@ -450,6 +491,7 @@ export default function DashboardClient({
           businessName={merchantData.business_name ?? null}
           brandColor={merchantData.brand_color ?? null}
           currentRatesByCurrency={currentRatesByCurrency}
+          showPriceChangeNotification={!isFreeTier}
           conversionStats={
             merchantData.subscription_tier !== "free"
               ? {

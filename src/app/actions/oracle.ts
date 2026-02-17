@@ -12,7 +12,7 @@ const ORACLE_CONFIG = {
 /**
  * The Core Logic.
  * Shared by the Preview (Calculator) and the Commit (Create Tag).
- * @param includeVat - If true, applies 7.5% VAT on top of margin-inclusive price. Only for VAT-registered businesses.
+ * @param marginMode - "on_cost": add % to cost. "on_price": % of sale price is profit.
  */
 export async function calculateSecurePrice(
   cost: number,
@@ -20,26 +20,28 @@ export async function calculateSecurePrice(
   rate: number,
   isProtected: boolean,
   includeVat = false,
+  marginMode: "on_cost" | "on_price" = "on_cost",
 ) {
   let effectiveRate = rate;
 
   if (isProtected) {
-    // Apply the "Secret Sauce"
     effectiveRate = rate * ORACLE_CONFIG.SAFETY_BUFFER;
   }
 
-  // 1. Convert to Naira base
   const baseCostNaira = cost * effectiveRate;
 
-  // 2. Apply User Margin
-  let priceBeforeVat = baseCostNaira * (1 + margin / 100);
+  let priceBeforeVat: number;
+  if (marginMode === "on_cost") {
+    priceBeforeVat = baseCostNaira * (1 + margin / 100);
+  } else {
+    if (margin >= 100) throw new Error("Margin on price must be less than 100%");
+    priceBeforeVat = baseCostNaira / (1 - margin / 100);
+  }
 
-  // 3. Apply VAT (Nigeria: 7.5%) — only if merchant is VAT-registered
   if (includeVat) {
     priceBeforeVat = priceBeforeVat * (1 + ORACLE_CONFIG.VAT_RATE);
   }
 
-  // 4. Rounding Strategy (Nearest 100 for clean pricing)
   const finalPrice = Math.ceil(priceBeforeVat / 100) * 100;
 
   return {
@@ -58,6 +60,7 @@ export async function consultOracleAction(
   rate: number,
   uiMode: "protected" | "manual",
   includeVat = false,
+  marginMode: "on_cost" | "on_price" = "on_cost",
 ) {
   try {
     const { finalPrice } = await calculateSecurePrice(
@@ -66,6 +69,7 @@ export async function consultOracleAction(
       rate,
       uiMode === "protected",
       includeVat,
+      marginMode,
     );
 
     return { success: true, price: finalPrice };

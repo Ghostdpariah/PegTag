@@ -138,7 +138,7 @@ export async function GET(req: NextRequest) {
           >
             <div style={{ fontSize: 24, color: "#64748b" }}>{date}</div>
             <div style={{ fontSize: 28, color: "#94a3b8", fontWeight: 600 }}>
-              pegtag.com.ng
+              pegtag.io
             </div>
           </div>
         </div>,
@@ -270,7 +270,7 @@ export async function GET(req: NextRequest) {
               {breadcrumbParam || "Price for replacement, not yesterday"}
             </div>
             <div style={{ fontSize: 28, color: "#ea580c", fontWeight: 700 }}>
-              pegtag.com.ng
+              pegtag.io
             </div>
           </div>
         </div>

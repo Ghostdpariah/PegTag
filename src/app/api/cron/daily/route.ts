@@ -258,7 +258,7 @@ export async function GET(req: Request) {
 
         const { data: merchant } = await supabaseAdmin
           .from("merchants")
-          .select("manual_proofs_count, manual_disputes_count, integrity_status")
+          .select("manual_proofs_count, manual_disputes_count, integrity_status, subscription_tier")
           .eq("id", mid)
           .single();
 
@@ -270,12 +270,13 @@ export async function GET(req: Request) {
           if (away > 0 && away <= 2) disputesAway = away;
         }
 
+        const isFreeTier = merchant?.subscription_tier === "free";
         const sections = {
           coach: created > 0 && coachRecipientIds.includes(mid)
             ? { locksCreated: created, locksPaid: paid, blockedPercent: blocked }
             : undefined,
           disputeWarning: disputesAway,
-          staleRateCount: staleByMerchant[mid] ?? undefined,
+          staleRateCount: isFreeTier ? undefined : (staleByMerchant[mid] ?? undefined),
         };
 
         const r = await sendMerchantDailyDigestEmail(email, sections);

@@ -1,10 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ShieldCheck, AlertTriangle, Trash2, Loader2, Eye, TrendingDown, Copy } from "lucide-react";
+import { ShieldCheck, AlertTriangle, Trash2, Loader2, Eye, TrendingDown, Copy, RefreshCw } from "lucide-react";
 import { formatNaira, getValidityStatus, getVolatilityInfo, VOLATILITY_THRESHOLD_PCT, type PegTagData } from "@/lib/pegtag";
 import { cn } from "@/lib/utils";
+import { updatePegTagPriceAction } from "@/app/actions/tags";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface TagListItemProps {
   tag: PegTagData;
@@ -14,6 +26,8 @@ interface TagListItemProps {
   businessName?: string | null;
   brandColor?: string | null;
   currentRatesByCurrency?: Record<string, number>;
+  /** Show stale rate badge (Starter+). Free tier: false. */
+  showPriceChangeNotification?: boolean;
 }
 
 export function TagListItem({
@@ -24,8 +38,12 @@ export function TagListItem({
   businessName,
   brandColor,
   currentRatesByCurrency = {},
+  showPriceChangeNotification = true,
 }: TagListItemProps) {
+  const router = useRouter();
   const [isCopying, setIsCopying] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [showUpdateConfirm, setShowUpdateConfirm] = useState(false);
   const verifyUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/verify/${tag.id}`
@@ -39,19 +57,41 @@ export function TagListItem({
       await navigator.clipboard.writeText(verifyUrl);
       toast.success("Link copied");
     } catch {
-      toast.error("Failed to copy");
+      toast.error("Couldn't copy link. Try again.");
     } finally {
       setIsCopying(false);
     }
   };
 
+  const handleUpdatePrice = async () => {
+    if (isUpdating) return;
+    setIsUpdating(true);
+    setShowUpdateConfirm(false);
+    try {
+      const result = await updatePegTagPriceAction(tag.id);
+      if (result.success) {
+        toast.success(result.message ?? "Price refreshed");
+        router.refresh();
+      } else {
+        toast.error(result.message ?? "Couldn't refresh price. Try again.");
+      }
+    } catch {
+      toast.error("Couldn't refresh price. Try again.");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   const status = getValidityStatus(tag.validUntil);
+  const canUpdatePrice = status.isNotStarted;
   const currentRate = currentRatesByCurrency[tag.pegCurrency] ?? 0;
   const volatility = getVolatilityInfo(tag.fxRateSnapshot, currentRate, tag.pegCurrency);
-  const isStaleRate = status.isValid && volatility != null && volatility.pct >= VOLATILITY_THRESHOLD_PCT;
-  const accentColor = status.isValid
-    ? brandColor || "#10b981"
-    : "#94a3b8";
+  const isStaleRate =
+    showPriceChangeNotification &&
+    status.isValid &&
+    volatility != null &&
+    volatility.pct >= VOLATILITY_THRESHOLD_PCT;
+  const accentColor = status.variant === "expired" ? "#ef4444" : "#10b981";
 
   return (
     <div
@@ -85,9 +125,13 @@ export function TagListItem({
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200"
               title={
-                volatility.direction === "up"
-                  ? `Market is ${volatility.pct.toFixed(1)}% above your tag rate. Consider creating a new tag.`
-                  : `Market is ${volatility.pct.toFixed(1)}% below your tag rate. Consider creating a new tag.`
+                canUpdatePrice
+                  ? volatility.direction === "up"
+                    ? `Market is ${volatility.pct.toFixed(1)}% above your tag rate. Refresh price or create a new tag.`
+                    : `Market is ${volatility.pct.toFixed(1)}% below your tag rate. Refresh price or create a new tag.`
+                  : volatility.direction === "up"
+                    ? `Market is ${volatility.pct.toFixed(1)}% above your tag rate. Consider creating a new tag.`
+                    : `Market is ${volatility.pct.toFixed(1)}% below your tag rate. Consider creating a new tag.`
               }
             >
               <TrendingDown className="w-3 h-3" />
@@ -127,10 +171,52 @@ export function TagListItem({
           <p className="text-xl font-black tabular-nums tracking-tight text-slate-900">
             {formatNaira(tag.finalPrice)}
           </p>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-            {status.label}
-          </p>
+          <span
+            className={cn(
+              "inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-widest",
+              status.variant === "expired" ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700",
+            )}
+          >
+            {status.variant === "expired" ? "Expired" : "Active"}
+          </span>
         </div>
+        {canUpdatePrice && (
+          <>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowUpdateConfirm(true);
+              }}
+              disabled={isUpdating}
+              title="Refresh price with current market rate"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-medium text-xs text-slate-600 hover:text-slate-800 hover:bg-slate-100 border border-slate-200/80 hover:border-slate-300 transition-all duration-200"
+            >
+              {isUpdating ? (
+                <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+              ) : (
+                <RefreshCw className="h-4 w-4 shrink-0" />
+              )}
+              Refresh price
+            </button>
+            <AlertDialog open={showUpdateConfirm} onOpenChange={setShowUpdateConfirm}>
+              <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Refresh price?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Recalculate this tag&apos;s price using the current market rate. Your cost and margin stay the same.
+                    The new price will apply when you share the link.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleUpdatePrice} disabled={isUpdating}>
+                    {isUpdating ? "Refreshing…" : "Refresh price"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
+        )}
         <button
           onClick={handleCopyLink}
           disabled={isCopying}

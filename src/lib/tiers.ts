@@ -17,6 +17,7 @@ export interface TierConfig {
   paymentMethod: "manual" | "paystack" | "api";
   branding: "pegtag" | "custom_logo" | "logo_colors" | "white_label";
   analytics: false | "views" | "volatility" | "full_export";
+  priceChangeNotifications: boolean; // Stale rate alerts, in-app + email (Free: no, paid: yes)
   canExportAudit?: boolean; // Growth+ can export audit logs
   seats: "single" | "multiple";
   support: string;
@@ -39,8 +40,9 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     paymentMethod: "manual",
     branding: "pegtag",
     analytics: false,
+    priceChangeNotifications: false,
     seats: "single",
-    support: "Community Support",
+    support: "No support",
     ctaText: "Start Free",
   },
   starter: {
@@ -57,6 +59,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     paymentMethod: "paystack",
     branding: "custom_logo",
     analytics: "views",
+    priceChangeNotifications: true,
     seats: "single",
     support: "Email Support",
     ctaText: "Get Starter",
@@ -65,7 +68,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
   growth: {
     key: "growth",
     name: "Growth",
-    tagline: "For volume importers.",
+    tagline: "Best value above 100 locks/mo.",
     price: 20000,
     priceLabel: "mo",
     locks: 250,
@@ -76,6 +79,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     paymentMethod: "paystack",
     branding: "logo_colors",
     analytics: "volatility",
+    priceChangeNotifications: true,
     canExportAudit: true,
     seats: "single",
     support: "Priority Support",
@@ -95,6 +99,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     paymentMethod: "api",
     branding: "white_label",
     analytics: "full_export",
+    priceChangeNotifications: true,
     canExportAudit: true,
     seats: "multiple",
     support: "Dedicated Manager",

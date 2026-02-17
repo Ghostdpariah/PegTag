@@ -17,59 +17,44 @@ import { cn } from "@/lib/utils";
 
 const FEATURES_BY_TIER: Record<
   SubscriptionTier,
-  { text: string; included: boolean }[]
+  { text: string; included: boolean; comingSoon?: boolean }[]
 > = {
   free: [
     { text: "Unlimited Tag Creation", included: true },
     { text: "Anti-Griefing Logic", included: true },
-    { text: "Rate Change Alerts", included: true },
+    { text: "Volatility Report", included: false },
     { text: "5 Active Locks", included: true },
     { text: "10 Minute Duration", included: true },
-    { text: "No Auto-Verification", included: true },
-    { text: "No Custom Branding", included: true },
-    { text: "No Analytics", included: true },
-    { text: "No API Access", included: true },
-    { text: "Community", included: true },
+    { text: "Auto-Verify (Paystack)", included: false },
+    { text: "Logo", included: false },
+    { text: "Analytics", included: false },
+    { text: "API Access", included: false },
   ],
   starter: [
     { text: "Everything in Free Trial, plus:", included: true },
-    { text: "Unlimited Tag Creation", included: true },
-    { text: "Anti-Griefing Logic", included: true },
-    { text: "Rate Change Alerts", included: true },
+    { text: "Volatility Report", included: true },
     { text: "50 Active Locks", included: true },
+    { text: "Overage: ₦150/lock", included: true },
     { text: "20 Minute Duration", included: true },
     { text: "Auto-Verify (Paystack)", included: true },
-    { text: "Custom Branding", included: true },
-    { text: "View Count Analytics", included: true },
-    { text: "No API Access", included: true },
+    { text: "Logo", included: true },
+    { text: "Dashboard Analytics (no export)", included: true },
+    { text: "Full Data Export", included: false },
+    { text: "API Access", included: false },
     { text: "Email Support", included: true },
   ],
   growth: [
     { text: "Everything in Starter, plus:", included: true },
-    { text: "Unlimited Tag Creation", included: true },
-    { text: "Anti-Griefing Logic", included: true },
-    { text: "Rate Change Alerts", included: true },
-    { text: "250 Active Locks", included: true },
-    { text: "45 Minute Duration", included: true },
-    { text: "Auto-Verify (Paystack)", included: true },
     { text: "Custom Branding", included: true },
-    { text: "Volatility Reports", included: true },
-    { text: "No API Access", included: true },
+    { text: "250 Active Locks", included: true },
+    { text: "Overage: ₦100/lock", included: true },
+    { text: "45 Minute Duration", included: true },
+    { text: "Analytics + Audit Export", included: true },
+    { text: "Full Data Export", included: false },
+    { text: "API Access", included: false },
     { text: "Priority Support", included: true },
   ],
-  business: [
-    { text: "Everything in Growth, plus:", included: true },
-    { text: "Unlimited Tag Creation", included: true },
-    { text: "Anti-Griefing Logic", included: true },
-    { text: "Rate Change Alerts", included: true },
-    { text: "Unlimited Active Locks", included: true },
-    { text: "60 Minute Duration", included: true },
-    { text: "Auto-Verify (Paystack)", included: true },
-    { text: "Custom Branding", included: true },
-    { text: "Full Data Export", included: true },
-    { text: "API & Webhooks", included: true },
-    { text: "Dedicated Manager", included: true },
-  ],
+  business: [{ text: "Coming soon", included: true, comingSoon: true }],
 };
 
 export default function PricingPage() {
@@ -115,18 +100,23 @@ export default function PricingPage() {
               included,
               text,
               isHeader = false,
+              comingSoon = false,
             }: {
               included: boolean;
               text: string;
               isHeader?: boolean;
+              comingSoon?: boolean;
             }) => (
               <li
                 className={cn(
                   "flex items-start gap-3 text-sm font-medium",
                   isHeader && "font-bold text-slate-500 pt-1",
+                  comingSoon && "text-slate-500 italic",
                 )}
               >
-                {!isHeader && (
+                {comingSoon ? (
+                  <span className="w-4 shrink-0" />
+                ) : !isHeader ? (
                   included ? (
                     <Check
                       className={cn(
@@ -137,12 +127,14 @@ export default function PricingPage() {
                   ) : (
                     <X className="w-4 h-4 shrink-0 mt-0.5 text-slate-300" />
                   )
+                ) : (
+                  <span className="w-4 shrink-0" />
                 )}
-                {isHeader && <span className="w-4 shrink-0" />}
                 <span
                   className={cn(
                     included ? "text-slate-700" : "text-slate-400",
                     isHeader && "text-orange-600",
+                    comingSoon && "text-slate-500",
                   )}
                 >
                   {text}
@@ -214,6 +206,7 @@ export default function PricingPage() {
                       included={f.included}
                       text={f.text}
                       isHeader={f.text.startsWith("Everything in")}
+                      comingSoon={f.comingSoon}
                     />
                   ))}
                 </ul>

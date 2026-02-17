@@ -1,6 +1,6 @@
 "use client";
 
-import { Receipt, CreditCard, TrendingUp, Shield, CheckCircle2, XCircle } from "lucide-react";
+import { Receipt, CreditCard, TrendingUp, CheckCircle2, XCircle, Eye } from "lucide-react";
 
 type SubscriptionTier = "free" | "starter" | "growth" | "business";
 
@@ -16,6 +16,8 @@ interface ConversionAnalyticsCardProps {
   convertingCount?: number;
   nonConvertingCount?: number;
   conversionRate?: number;
+  /** Total verify page opens (Starter: views) */
+  totalViews?: number;
 }
 
 export function ConversionAnalyticsCard({
@@ -29,6 +31,7 @@ export function ConversionAnalyticsCard({
   convertingCount = 0,
   nonConvertingCount = 0,
   conversionRate = 0,
+  totalViews = 0,
 }: ConversionAnalyticsCardProps) {
   const total = manualPaidCount + paystackPaidCount;
   const manualPct = total > 0 ? (manualPaidCount / total) * 100 : 50;
@@ -45,6 +48,12 @@ export function ConversionAnalyticsCard({
             <TrendingUp className="w-4 h-4 text-orange-500" />
             Conversion Analytics
           </h3>
+          {totalViews > 0 && (
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <Eye className="w-3.5 h-3.5" />
+              {totalViews.toLocaleString()} view{totalViews !== 1 ? "s" : ""}
+            </div>
+          )}
         </div>
 
         {/* Progressive/regressive bar: Non-converted | Converted (full funnel) */}
@@ -112,15 +121,6 @@ export function ConversionAnalyticsCard({
           </div>
         </div>
 
-        {/* Volatility badge for Growth/Business (per pricing: Volatility Reports) */}
-        {(tier === "growth" || tier === "business") && (
-          <div className="mt-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200/80">
-            <Shield className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">
-              FX volatility protection: Active on all locks
-            </span>
-          </div>
-        )}
 
         {/* Revenue protected inline */}
         <div className="mt-5 pt-4 border-t border-dashed border-slate-200 flex items-center justify-between">

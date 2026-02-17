@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ export function SettingsDialog({
   const canEditBrandColor = tier === "growth" || tier === "business"; // Logo & Brand Colors
   const canEditBusinessName = true; // All tiers can configure store name
   const canEditPaystackKey = tier === "starter" || tier === "growth" || tier === "business";
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -54,7 +56,7 @@ export function SettingsDialog({
     if (result.success) {
       toast.success("Branding Updated");
       onClose();
-      window.location.reload();
+      router.refresh();
     } else {
       toast.error(result.message);
     }
@@ -150,15 +152,15 @@ export function SettingsDialog({
               )}
             </div>
 
-            {/* Paystack Keys - Starter+ (required for FX Protected / lock payments) */}
+            {/* Paystack Keys - Starter+ (optional; enables FX Protected / Paystack tags) */}
             {canEditPaystackKey && (
               <div className="space-y-3 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
                 <div>
                   <Label className="text-xs font-bold uppercase text-slate-500">
-                    Connect Paystack (Lock Payments)
+                    Connect Paystack (Optional)
                   </Label>
                   <p className="text-[10px] text-slate-400 mt-0.5">
-                    Required for FX Protected tags. Payments go to your Paystack account. Set webhook URL in Paystack Dashboard to your PegTag endpoint.
+                    Enable instant Paystack verification for FX Protected tags. Leave blank to use manual bank transfer only — add bank details in the dashboard.
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -180,7 +182,7 @@ export function SettingsDialog({
                   />
                   <p className="text-[10px] text-slate-400 space-y-1">
                     <span className="block">Provide both keys from Paystack Dashboard → Settings → API Keys. In Paystack, set webhook URL to:</span>
-                    <span className="font-mono bg-slate-200 px-1 rounded text-[9px] block mt-0.5">https://pegtag.com.ng/api/webhooks/paystack</span>
+                    <span className="font-mono bg-slate-200 px-1 rounded text-[9px] block mt-0.5">https://pegtag.io/api/webhooks/paystack</span>
                     <span className="block mt-1.5 text-amber-700/90">Test keys (pk_test_/sk_test_) are for testing only. Use live keys (pk_live_/sk_live_) for actual payments.</span>
                   </p>
                 </div>

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
-import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal } from "lucide-react";
+import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,11 +19,12 @@ import { ModeToggle } from "./ModeToggle";
 import { PegTagCard } from "./PegTagCard";
 import { DownloadReceiptButton } from "./DownloadReceiptButton";
 import { AddTagToImageButton } from "./AddTagToImageButton";
-import { type CurrencyCode, type PegTagData, formatNaira } from "@/lib/pegtag";
+import { type CurrencyCode, type PegTagData, formatNaira, VOLATILITY_THRESHOLD_PCT } from "@/lib/pegtag";
 import { createPegTagAction } from "../app/actions/tags";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
+import { BankDetailsDialog } from "./BankDetailsDialog";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -36,33 +37,49 @@ import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/u
 const SAFETY_BUFFER = 1.015;
 const VAT_RATE = 0.075;
 
+type MarginMode = "on_cost" | "on_price";
+
+/** on_cost: price = cost × (1 + margin%). on_price: price = cost / (1 - margin%). */
 function computeFinalPrice(
-  cost: number,
+  totalCost: number,
   margin: number,
   rate: number,
   isProtected: boolean,
   includeVat: boolean,
+  marginMode: MarginMode,
 ): number {
   const effRate = isProtected ? rate * SAFETY_BUFFER : rate;
-  const baseCostNaira = cost * effRate;
-  let price = baseCostNaira * (1 + margin / 100);
+  const baseCostNaira = totalCost * effRate;
+  let price: number;
+  if (marginMode === "on_cost") {
+    price = baseCostNaira * (1 + margin / 100);
+  } else {
+    if (margin >= 100) return 0;
+    price = baseCostNaira / (1 - margin / 100);
+  }
   if (includeVat) price *= 1 + VAT_RATE;
   return Math.ceil(price / 100) * 100;
 }
 
+/** Reverse: derive margin from final price. costBase = cost portion in price formula (cost × vatMult when includeVat). */
 function computeMarginFromFinalPrice(
   finalPrice: number,
-  cost: number,
+  totalCost: number,
   rate: number,
   isProtected: boolean,
   includeVat: boolean,
+  marginMode: MarginMode,
 ): number {
   const effRate = isProtected ? rate * SAFETY_BUFFER : rate;
-  const baseCostNaira = cost * effRate;
+  const baseCostNaira = totalCost * effRate;
   const vatMult = includeVat ? 1 + VAT_RATE : 1;
-  if (baseCostNaira <= 0) return 0;
-  const margin = (finalPrice / (baseCostNaira * vatMult) - 1) * 100;
-  return Math.max(0, Math.min(100, margin));
+  const costBase = baseCostNaira * vatMult; // cost portion; vatMult=1 when no VAT
+  if (costBase <= 0) return 0;
+  if (finalPrice <= 0) return 0;
+  if (marginMode === "on_cost") {
+    return (finalPrice / costBase - 1) * 100;
+  }
+  return (1 - costBase / finalPrice) * 100;
 }
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -193,19 +210,6 @@ const CalculatorBrandingSection = memo(function CalculatorBrandingSection({
       <div className="flex gap-3">
         <button
           type="button"
-          onClick={() => setUseBrandedTag(true)}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg border-2 text-sm font-semibold transition-all",
-            useBrandedTag
-              ? "border-orange-500 bg-orange-50 text-orange-700"
-              : "border-slate-200 bg-white text-slate-500 hover:border-slate-300",
-          )}
-        >
-          <Crown className="h-4 w-4 shrink-0" />
-          Branded
-        </button>
-        <button
-          type="button"
           onClick={() => setUseBrandedTag(false)}
           className={cn(
             "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg border-2 text-sm font-semibold transition-all",
@@ -216,6 +220,19 @@ const CalculatorBrandingSection = memo(function CalculatorBrandingSection({
         >
           <Tag className="h-4 w-4 shrink-0" />
           PegTag
+        </button>
+        <button
+          type="button"
+          onClick={() => setUseBrandedTag(true)}
+          className={cn(
+            "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg border-2 text-sm font-semibold transition-all",
+            useBrandedTag
+              ? "border-orange-500 bg-orange-50 text-orange-700"
+              : "border-slate-200 bg-white text-slate-500 hover:border-slate-300",
+          )}
+        >
+          <Crown className="h-4 w-4 shrink-0" />
+          Branded
         </button>
       </div>
       <p className="text-[10px] text-slate-500 font-medium">
@@ -259,25 +276,37 @@ const CalculatorProductSection = memo(function CalculatorProductSection({
   setProductName,
   costInput,
   setCostInput,
+  shippingInput,
+  setShippingInput,
   margin,
   setMargin,
+  marginMode,
+  setMarginMode,
   pegCurrency,
 }: {
   productName: string;
   setProductName: (s: string) => void;
   costInput: string;
   setCostInput: (s: string) => void;
+  shippingInput: string;
+  setShippingInput: (s: string) => void;
   margin: string;
   setMargin: (s: string) => void;
+  marginMode: "on_cost" | "on_price";
+  setMarginMode: (m: "on_cost" | "on_price") => void;
   pegCurrency: CurrencyCode;
 }) {
   const handleCostChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
     if (v === "" || /^\d*\.?\d*$/.test(v)) setCostInput(v);
   }, [setCostInput]);
+  const handleShippingChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value;
+    if (v === "" || /^\d*\.?\d*$/.test(v)) setShippingInput(v);
+  }, [setShippingInput]);
   const handleMarginChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
-    if (v === "" || /^\d*\.?\d*$/.test(v)) setMargin(v);
+    if (v === "" || /^-?\d*\.?\d*$/.test(v)) setMargin(v);
   }, [setMargin]);
   return (
     <>
@@ -290,26 +319,26 @@ const CalculatorProductSection = memo(function CalculatorProductSection({
           placeholder="e.g. iPhone 15 Pro"
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
             <Label className="text-[9px] font-black uppercase text-slate-400">
-              Replacement Cost ({CURRENCY_SYMBOLS[pegCurrency]})
+              Item Cost ({CURRENCY_SYMBOLS[pegCurrency]})
             </Label>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
                   className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-1"
-                  aria-label="What is replacement cost"
+                  aria-label="What is item cost"
                 >
                   <Info className="h-3.5 w-3.5" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent id="replacement-cost-desc" side="top" className="max-w-[220px] text-xs">
-                <p className="font-semibold mb-1">Replacement Cost</p>
+              <TooltipContent id="item-cost-desc" side="top" className="max-w-[220px] text-xs">
+                <p className="font-semibold mb-1">Item Cost</p>
                 <p className="text-slate-600">
-                  What it costs you to put that item back on your shelf—what you pay to source or replace it.
+                  What you pay to source or replace the item. Replacement cost = item cost + shipping.
                 </p>
               </TooltipContent>
             </Tooltip>
@@ -320,14 +349,50 @@ const CalculatorProductSection = memo(function CalculatorProductSection({
             min={0}
             value={costInput}
             onChange={handleCostChange}
-            aria-describedby="replacement-cost-desc"
+            aria-describedby="item-cost-desc"
             className="h-10 font-bold"
             placeholder="e.g. 1199"
           />
         </div>
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
-            <Label className="text-[9px] font-black uppercase text-slate-400">Profit Margin %</Label>
+            <Label className="text-[9px] font-black uppercase text-slate-400">
+              Shipping / Delivery ({CURRENCY_SYMBOLS[pegCurrency]})
+            </Label>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-1"
+                  aria-label="What is shipping fee"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent id="shipping-desc" side="top" className="max-w-[220px] text-xs">
+                <p className="font-semibold mb-1">Shipping / Delivery</p>
+                <p className="text-slate-600">
+                  Delivery or shipping cost in same currency. Added to item cost for replacement cost.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            value={shippingInput}
+            onChange={handleShippingChange}
+            aria-describedby="shipping-desc"
+            className="h-10 font-bold"
+            placeholder="0"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-3 pt-2 sm:pt-4 sm:border-t sm:border-slate-100">
+        <div className="flex items-center gap-1.5">
+          <Label className="text-[9px] font-black uppercase text-slate-400">Profit Margin %</Label>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -338,26 +403,49 @@ const CalculatorProductSection = memo(function CalculatorProductSection({
                   <Info className="h-3.5 w-3.5" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent id="profit-margin-desc" side="top" className="max-w-[220px] text-xs">
-                <p className="font-semibold mb-1">Profit Margin</p>
+              <TooltipContent id="profit-margin-desc" side="top" className="max-w-[280px] text-xs">
+                <p className="font-semibold mb-1">How your profit is calculated</p>
                 <p className="text-slate-600">
-                  The percentage you add on top of your replacement cost. e.g. 15% means you earn 15% above what you pay.
+                  <strong>On cost</strong>: Add X% of cost price as profit. ₦100 cost + 15% → ₦15 profit, ₦115 price. <strong>On price</strong>: X% of the final price is your profit. ₦115 price with 15% margin → ₦17.25 profit.
                 </p>
               </TooltipContent>
             </Tooltip>
           </div>
+          <div className="flex gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-2">
+            <button
+              type="button"
+              onClick={() => setMarginMode("on_cost")}
+              className={cn(
+                "flex-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-left transition-colors",
+                marginMode === "on_cost" ? "bg-white shadow-sm text-slate-900 border border-slate-200" : "text-slate-600 hover:bg-slate-100",
+              )}
+            >
+              <span className="block font-bold">On cost</span>
+              <span className="text-[9px] text-slate-500 font-normal">Add X% of cost price as profit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMarginMode("on_price")}
+              className={cn(
+                "flex-1 rounded-md px-2 py-1.5 text-[10px] font-semibold text-left transition-colors",
+                marginMode === "on_price" ? "bg-white shadow-sm text-slate-900 border border-slate-200" : "text-slate-600 hover:bg-slate-100",
+              )}
+            >
+              <span className="block font-bold">On price</span>
+              <span className="text-[9px] text-slate-500 font-normal">X% of final price is your profit</span>
+            </button>
+          </div>
           <Input
             type="number"
             inputMode="decimal"
-            min={0}
-            max={100}
+            min={marginMode === "on_price" ? -100 : -100}
+            max={marginMode === "on_price" ? 99.99 : 200}
             value={margin}
             onChange={handleMarginChange}
             aria-describedby="profit-margin-desc"
             className="h-10 font-bold"
-            placeholder="e.g. 15"
+            placeholder={marginMode === "on_cost" ? "e.g. 15" : "e.g. 13"}
           />
-        </div>
       </div>
     </>
   );
@@ -426,17 +514,29 @@ const CalculatorValiditySection = memo(function CalculatorValiditySection({
 interface CalculatorProps {
   merchantTier?: SubscriptionTier;
   onUpgradeTrigger?: () => void;
+  onSessionExpired?: () => void;
   customLogo?: string | null;
   customColor?: string;
   businessName?: string | null;
+  hasBankDetails?: boolean;
+  currentBank?: {
+    bank_name?: string | null;
+    bank_account_number?: string | null;
+    bank_account_name?: string | null;
+  };
+  onBankDetailsSaved?: () => void;
 }
 
 export function Calculator({
   merchantTier = "free",
   onUpgradeTrigger,
+  onSessionExpired,
   customLogo = null,
   customColor = "#ea580c",
   businessName = null,
+  hasBankDetails = true,
+  currentBank = {},
+  onBankDetailsSaved,
 }: CalculatorProps) {
   const tierConfig = PRICING_TIERS[merchantTier];
 
@@ -455,6 +555,8 @@ export function Calculator({
   );
   const [productName, setProductName] = useState("");
   const [costInput, setCostInput] = useState("");
+  const [shippingInput, setShippingInput] = useState("");
+  const [marginMode, setMarginMode] = useState<"on_cost" | "on_price">("on_cost");
   const [margin, setMargin] = useState("15");
   const [validityDuration, setValidityDuration] = useState(
     tierConfig.durationMax.toString(),
@@ -462,7 +564,7 @@ export function Calculator({
 
   const [manualRate, setManualRate] = useState<string>("");
   const [includeVat, setIncludeVat] = useState(false);
-  const [useBrandedTag, setUseBrandedTag] = useState(true); // Starter+: branded by default
+  const [useBrandedTag, setUseBrandedTag] = useState(false); // Default to PegTag branding
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
   const [finalPriceOverride, setFinalPriceOverride] = useState<number | null>(null);
   const [finalPriceInput, setFinalPriceInput] = useState("");
@@ -478,6 +580,7 @@ export function Calculator({
   const [isGenerating, setIsGenerating] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [confirmedPaymentMode, setConfirmedPaymentMode] = useState<"protected" | "manual" | null>(null);
+  const [showBankDetailsRequired, setShowBankDetailsRequired] = useState(false);
 
   // 🔒 SECURITY: Anti-Bot State
   const [showCaptcha, setShowCaptcha] = useState(false);
@@ -575,19 +678,22 @@ export function Calculator({
     }
   }, [oracle.rate, uiMode, manualRate, pegCurrency]);
 
+  const totalCost = useMemo(() => (parseFloat(costInput) || 0) + (parseFloat(shippingInput) || 0), [costInput, shippingInput]);
+
   const computedFinalPrice = useMemo(() => {
-    const costValue = parseFloat(costInput) || 0;
-    const marginVal = parseFloat(margin) || 0;
-    if (costValue === 0 || marginVal < 0 || marginVal > 100 || Number.isNaN(marginVal))
+    const marginVal = parseFloat(margin);
+    if (totalCost === 0 || Number.isNaN(marginVal))
       return 0;
+    if (marginMode === "on_price" && marginVal >= 100) return 0;
     return computeFinalPrice(
-      costValue,
+      totalCost,
       marginVal,
       effectiveRate,
       uiMode === "protected",
       includeVat,
+      marginMode,
     );
-  }, [costInput, margin, effectiveRate, uiMode, includeVat]);
+  }, [totalCost, margin, effectiveRate, uiMode, includeVat, marginMode]);
 
   const basePrice = finalPriceOverride ?? computedFinalPrice;
 
@@ -604,7 +710,15 @@ export function Calculator({
       setCostInput(v);
       setFinalPriceOverride(null);
     },
-    [setCostInput],
+    [],
+  );
+
+  const setShippingInputAndClearOverride = useCallback(
+    (v: string) => {
+      setShippingInput(v);
+      setFinalPriceOverride(null);
+    },
+    [],
   );
 
   const handleFinalPriceFocus = useCallback(() => {
@@ -621,19 +735,19 @@ export function Calculator({
       }
       const rounded = Math.max(0, Math.ceil(parsed / 100) * 100);
       setFinalPriceOverride(rounded);
-      const costValue = parseFloat(costInput) || 0;
-      if (costValue > 0 && effectiveRate > 0) {
+      if (totalCost > 0 && effectiveRate > 0) {
         const newMargin = computeMarginFromFinalPrice(
           rounded,
-          costValue,
+          totalCost,
           effectiveRate,
           uiMode === "protected",
           includeVat,
+          marginMode,
         );
         setMargin(String(Math.round(newMargin * 100) / 100));
       }
     },
-    [costInput, effectiveRate, uiMode, includeVat, setMargin],
+    [totalCost, effectiveRate, uiMode, includeVat, marginMode],
   );
 
   const handleFinalPriceChange = useCallback(
@@ -659,20 +773,18 @@ export function Calculator({
   }, [finalPriceInput, updateMarginFromFinalPrice]);
 
   useEffect(() => {
-    if (finalPriceOverride != null && effectiveRate > 0) {
-      const costValue = parseFloat(costInput) || 0;
-      if (costValue > 0) {
-        const newMargin = computeMarginFromFinalPrice(
-          finalPriceOverride,
-          costValue,
-          effectiveRate,
-          uiMode === "protected",
-          includeVat,
-        );
-        setMargin(String(Math.round(newMargin * 100) / 100));
-      }
+    if (finalPriceOverride != null && effectiveRate > 0 && totalCost > 0) {
+      const newMargin = computeMarginFromFinalPrice(
+        finalPriceOverride,
+        totalCost,
+        effectiveRate,
+        uiMode === "protected",
+        includeVat,
+        marginMode,
+      );
+      setMargin(String(Math.round(newMargin * 100) / 100));
     }
-  }, [finalPriceOverride, costInput, effectiveRate, uiMode, includeVat]);
+  }, [finalPriceOverride, totalCost, effectiveRate, uiMode, includeVat, marginMode]);
 
   // --- BLUEPRINT COMPLIANCE: RISK & CAPTCHA ---
   const initCaptcha = useCallback(() => {
@@ -692,19 +804,24 @@ export function Calculator({
   const handleGenerate = useCallback(async (paymentModeOverride?: "protected" | "manual") => {
     const modeForCreate = paymentModeOverride ?? confirmedPaymentMode ?? uiMode;
     const rateForCreate = getRateForMode(modeForCreate);
-    const costVal = parseFloat(costInput);
+    const costVal = parseFloat(costInput) || 0;
+    const shippingVal = parseFloat(shippingInput) || 0;
+    const totalCostVal = costVal + shippingVal;
     const marginVal = parseFloat(margin);
-    if (!productName || costVal <= 0)
-      return toast.error("Complete product details");
-    if (costVal < 0)
-      return toast.error("Replacement cost cannot be negative.");
-    if (Number.isNaN(marginVal) || marginVal < 0 || marginVal > 100)
-      return toast.error("Profit margin must be between 0 and 100%.");
+    if (!productName || totalCostVal <= 0)
+      return toast.error("Add product name and at least item cost or shipping.");
+    if (costVal < 0 || shippingVal < 0)
+      return toast.error("Cost and shipping cannot be negative.");
+    const marginMax = marginMode === "on_price" ? 99.99 : 100;
+    if (Number.isNaN(marginVal) || marginVal < 0 || marginVal > marginMax)
+      return toast.error(marginMode === "on_price"
+        ? "Margin on price must be 0–99%. Increase price to meet your target margin."
+        : "Profit margin must be 0–100% to create a tag. Increase price to meet your target margin.");
 
     // 1. Calculate Risk (Bot detection + high value)
     let riskScore = 10;
     if (typeof navigator !== "undefined" && navigator.webdriver) riskScore += 50;
-    if (costVal > 5000000) riskScore += 30;
+    if (totalCostVal > 5000000) riskScore += 30;
 
     // 2. Blueprint Rule: "Silently add Challenge if Risk is High"
     if (riskScore > 30 && !showCaptcha) {
@@ -716,7 +833,7 @@ export function Calculator({
     // 3. Verify Captcha if active
     if (showCaptcha) {
       if (parseInt(captchaAnswer) !== captchaProblem.a) {
-        toast.error("Incorrect Security Answer");
+        toast.error("Incorrect answer. Please try again.");
         initCaptcha(); // Reset problem
         return;
       }
@@ -724,6 +841,13 @@ export function Calculator({
 
     if (rateForCreate <= 0) {
       return toast.error("Exchange rate is loading or invalid. Please wait or enter a rate.");
+    }
+
+    // Manual tags require bank details for buyers to send payment
+    if (modeForCreate === "manual" && !hasBankDetails) {
+      toast.info("Add bank details to receive manual payments.");
+      setShowBankDetailsRequired(true);
+      return;
     }
 
     const validityMins = parseInt(validityDuration, 10) || tierConfig.durationMax;
@@ -736,8 +860,9 @@ export function Calculator({
     try {
       const result = await createPegTagAction({
         productName,
-        costInput: parseFloat(costInput),
+        costInput: totalCostVal,
         margin: parseFloat(margin),
+        marginMode,
         validityMinutes: clampedValidity,
         uiMode: modeForCreate,
         currentRate: rateForCreate as number,
@@ -751,6 +876,9 @@ export function Calculator({
         if (result.limitReached) {
           toast.error("Lock limit reached. Upgrade to continue.");
           onUpgradeTrigger?.();
+        } else if (result.message === "Session expired. Please sign in again.") {
+          toast.error("Session expired. Please sign in again.");
+          onSessionExpired?.();
         } else {
           toast.error(result.message);
         }
@@ -761,14 +889,16 @@ export function Calculator({
         setShowCaptcha(false); // Reset state
       }
     } catch (err) {
-      toast.error("System Error");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setIsGenerating(false);
     }
   }, [
     productName,
     costInput,
+    shippingInput,
     margin,
+    marginMode,
     validityDuration,
     tierConfig,
     pegCurrency,
@@ -783,6 +913,7 @@ export function Calculator({
     getRateForMode,
     onUpgradeTrigger,
     initCaptcha,
+    hasBankDetails,
   ]);
 
   if (generatedTag) {
@@ -835,10 +966,25 @@ export function Calculator({
   }
 
   if (!mounted)
-    return <div className="h-[400px] bg-slate-50 animate-pulse rounded-3xl" />;
+    return (
+      <div className="space-y-4" aria-live="polite" aria-busy="true">
+        <div className="h-[400px] bg-slate-50 animate-pulse rounded-3xl" />
+        <p className="text-xs text-slate-400 text-center sr-only">Loading calculator</p>
+      </div>
+    );
 
   return (
-    <div className="space-y-4 relative">
+    <div className="space-y-4 relative" aria-busy={isGenerating} aria-live="polite">
+      <BankDetailsDialog
+        isOpen={showBankDetailsRequired}
+        onClose={() => setShowBankDetailsRequired(false)}
+        currentBank={currentBank}
+        onSuccess={() => {
+          onBankDetailsSaved?.();
+          setShowBankDetailsRequired(false);
+        }}
+      />
+
       {/* CAPTCHA OVERLAY (Blueprint Requirement) */}
       {showCaptcha && (
         <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center rounded-2xl animate-in fade-in p-6 text-center border-2 border-orange-100">
@@ -906,7 +1052,7 @@ export function Calculator({
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 flex items-start gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-emerald-800 font-medium leading-relaxed">
-              FX Protected locks your replacement cost—what it actually takes to put that item back on your shelf. {pegCurrency === "NGN" ? "Your Naira price is locked as-is." : `We convert your ${pegCurrency} cost to Naira at live rates, so you're never under-covered when the market moves.`} One tap to pay, one scan to verify.
+              FX Protected keeps you covered when the market moves. We use live market rates so your cost stays locked and your margin stays safe. Choose how you earn, set your safe price, and share. When rates move enough to matter, we'll let you know so you can adjust price on your active tags if movement is unfavorable.
             </p>
           </div>
         )}
@@ -914,7 +1060,7 @@ export function Calculator({
           <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2">
             <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-amber-800 font-medium leading-relaxed">
-              Unprotected: you set the FX rate. Your Naira price reflects that rate — it is not protected by live market rates. Use FX Protected for automatic rate locking.
+              Unprotected: The FX rate is used at creation but not locked to live market rates. Your Naira price can move with the market. Use FX Protected for automatic rate locking.
             </p>
           </div>
         )}
@@ -940,13 +1086,33 @@ export function Calculator({
           setManualRate={setManualRate}
         />
 
+        {pctChange != null &&
+          Math.abs(pctChange) >= VOLATILITY_THRESHOLD_PCT &&
+          totalCost > 0 &&
+          effectiveRate > 0 &&
+          pegCurrency !== "NGN" && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-[11px] text-amber-800">
+                <p className="font-semibold">Rate moved {pctChange > 0 ? "+" : ""}{pctChange.toFixed(1)}%</p>
+                <p className="mt-0.5 text-amber-700">
+                  Replacement cost is now {formatNaira(totalCost * effectiveRate)} NGN. Safe price is {formatNaira(computedFinalPrice)} NGN. Consider updating.
+                </p>
+              </div>
+            </div>
+          )}
+
         <CalculatorProductSection
           productName={productName}
           setProductName={setProductName}
           costInput={costInput}
           setCostInput={setCostInputAndClearOverride}
+          shippingInput={shippingInput}
+          setShippingInput={setShippingInputAndClearOverride}
           margin={margin}
           setMargin={setMarginAndClearOverride}
+          marginMode={marginMode}
+          setMarginMode={setMarginMode}
           pegCurrency={pegCurrency}
         />
 
@@ -958,6 +1124,11 @@ export function Calculator({
           merchantTier={merchantTier}
         />
 
+        {totalCost > 0 && effectiveRate > 0 && (
+          <p className="text-[10px] text-slate-500">
+            It will cost you <span className="text-sm font-bold text-slate-700">{formatNaira(pegCurrency === "NGN" ? totalCost : totalCost * effectiveRate)}</span> to replace this item right now.
+          </p>
+        )}
         <CalculatorValiditySection
           validityDuration={validityDuration}
           setValidityDuration={setValidityDuration}
@@ -966,14 +1137,14 @@ export function Calculator({
         />
         </TooltipProvider>
 
-        <div className="pt-4 border-t border-slate-100 py-2">
-          <div className="flex justify-between items-center gap-4">
+        <div className="pt-4 border-t border-slate-100 py-2 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
             <div className="space-y-0.5 shrink-0">
-              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                Est. Final Price{includeVat ? " (incl. VAT)" : ""}
+              <span className="block text-[10px] font-black text-slate-700 uppercase tracking-widest">
+                Your safe price{includeVat ? " (incl. VAT)" : ""}
               </span>
               <p className="text-[10px] text-slate-400 font-normal">
-                Editable — profit margin recalculates automatically
+                Recommended selling price — edit to tweak; margin updates live
               </p>
             </div>
             <Input
@@ -990,23 +1161,58 @@ export function Calculator({
               onChange={handleFinalPriceChange}
               onBlur={handleFinalPriceBlur}
               placeholder="—"
-              className="h-14 min-h-14 w-auto min-w-0 flex-1 max-w-[14rem] p-0 border-0 shadow-none text-right text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tabular-nums leading-none focus-visible:ring-0 focus-visible:ring-offset-0 [appearance:textfield]"
+              className={cn(
+                "h-14 min-h-14 w-full sm:max-w-[14rem] sm:flex-1 p-0 border-0 shadow-none text-center sm:text-right text-2xl sm:text-2xl md:text-3xl font-black tabular-nums leading-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent [appearance:textfield] min-w-0",
+                finalPriceOverride != null && basePrice < computedFinalPrice
+                  ? "text-amber-600"
+                  : ""
+              )}
+              style={finalPriceOverride == null || basePrice >= computedFinalPrice ? { color: customColor } : undefined}
             />
           </div>
+          {finalPriceOverride != null && basePrice > 0 && (
+            <p className="text-[10px] text-slate-500">
+              If you sell at {formatNaira(basePrice)}, margin = {parseFloat(margin).toFixed(1)}%
+            </p>
+          )}
+          {finalPriceOverride != null && basePrice < computedFinalPrice && basePrice > 0 && (
+            <p className="text-[10px] font-medium text-amber-600 flex items-center gap-1">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              Below safe price. Increase to meet your margin target.
+            </p>
+          )}
+          {totalCost > 0 && (() => {
+            const m = parseFloat(margin);
+            if (!Number.isNaN(m) && m >= 0 && m < 5) {
+              return (
+                <p className="text-[10px] text-amber-600 flex items-center gap-1">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  Low margin (under 5%). Double-check your numbers.
+                </p>
+              );
+            }
+            return null;
+          })()}
         </div>
       </div>
 
       <Button
         onClick={() => {
-          const costVal = parseFloat(costInput);
+          const costVal = parseFloat(costInput) || 0;
+          const shippingVal = parseFloat(shippingInput) || 0;
+          const totalCostVal = costVal + shippingVal;
           const marginVal = parseFloat(margin);
-          if (!productName || costVal <= 0) return toast.error("Complete product details");
-          if (costVal < 0) return toast.error("Replacement cost cannot be negative.");
-          if (Number.isNaN(marginVal) || marginVal < 0 || marginVal > 100) return toast.error("Profit margin must be between 0 and 100%.");
-          if (effectiveRate <= 0) return toast.error("Exchange rate is loading or invalid. Please wait.");
+          if (!productName || totalCostVal <= 0) return toast.error("Add product name and at least item cost or shipping.");
+          if (costVal < 0 || shippingVal < 0) return toast.error("Cost and shipping cannot be negative.");
+          const marginMax = marginMode === "on_price" ? 99.99 : 100;
+          if (Number.isNaN(marginVal) || marginVal < 0 || marginVal > marginMax) {
+            if (marginVal < 0) return toast.error("Price below cost. Increase price to create tag.");
+            return toast.error(marginMode === "on_price" ? "Margin on price must be 0–99%." : "Profit margin must be 0–100%.");
+          }
+          if (effectiveRate <= 0) return toast.error("Waiting for exchange rate. Please try again in a moment.");
           setShowPaymentModal(true);
         }}
-        disabled={isGenerating}
+        disabled={isGenerating || (totalCost > 0 && !Number.isNaN(parseFloat(margin)) && parseFloat(margin) < 0)}
         aria-busy={isGenerating}
         aria-label={isGenerating ? "Creating price tag..." : "Create Price Tag"}
         className="w-full h-14 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-black uppercase shadow-lg shadow-orange-500/20"
@@ -1020,14 +1226,14 @@ export function Calculator({
 
       {/* Payment method choice modal — shown before creating tag */}
       <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
-        <DialogContent className="sm:max-w-md bg-white rounded-2xl border border-slate-200 p-6">
+        <DialogContent className="sm:max-w-md bg-white rounded-2xl border border-slate-200 p-6" aria-describedby="payment-method-desc">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-slate-900">
+            <DialogTitle className="text-lg font-bold text-slate-900" id="payment-method-title">
               How will you get paid?
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-slate-500 mt-1 mb-4">
-            Choose how the buyer will pay for this tag. This is used when creating the tag.
+          <p id="payment-method-desc" className="text-sm text-slate-500 mt-1 mb-4">
+            Choose how the buyer will pay for this tag.
           </p>
           <div className="space-y-3">
             <button
@@ -1042,6 +1248,7 @@ export function Calculator({
                 handleGenerate();
               }}
               disabled={tierConfig.paymentMethod === "manual"}
+              aria-label="Pay with Paystack - buyer pays instantly, one tap to verify"
               className={cn(
                 "w-full flex items-start gap-3 p-4 rounded-xl border-2 text-left transition-all",
                 tierConfig.paymentMethod === "manual"
@@ -1064,6 +1271,7 @@ export function Calculator({
                 setShowPaymentModal(false);
                 handleGenerate();
               }}
+              aria-label="Manual transfer - buyer pays to your bank and uploads proof"
               className="w-full flex items-start gap-3 p-4 rounded-xl border-2 border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50 text-left transition-all"
             >
               <SlidersHorizontal className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />

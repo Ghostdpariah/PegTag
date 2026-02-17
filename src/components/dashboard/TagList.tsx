@@ -24,6 +24,8 @@ interface TagListProps {
   brandColor?: string | null;
   /** Current oracle rates by peg_currency (for volatility badge) */
   currentRatesByCurrency?: Record<string, number>;
+  /** Show stale rate / price change notification (Starter+). Free tier: false. */
+  showPriceChangeNotification?: boolean;
   /** Conversion funnel stats (Starter+); surfaced in section header */
   conversionStats?: ConversionStats;
 }
@@ -36,6 +38,7 @@ export function TagList({
   businessName,
   brandColor,
   currentRatesByCurrency = {},
+  showPriceChangeNotification = true,
   conversionStats,
 }: TagListProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -58,6 +61,7 @@ export function TagList({
   }, [tags, searchQuery, statusFilter]);
 
   const isEmpty = tags.length === 0;
+  const hasNoResults = !isEmpty && filteredTags.length === 0;
 
   return (
     <section className="space-y-6">
@@ -98,6 +102,7 @@ export function TagList({
             placeholder="Search product or lock ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search tags by product name or lock ID"
             className="pl-10 sm:pl-11 h-11 sm:h-12 bg-white rounded-xl border-slate-200 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 font-medium text-sm"
           />
         </div>
@@ -106,6 +111,8 @@ export function TagList({
             <button
               key={f}
               onClick={() => setStatusFilter(f)}
+              aria-pressed={statusFilter === f}
+              aria-label={`Filter by ${f} tags`}
               className={cn(
                 "px-3 sm:px-5 h-11 sm:h-12 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all duration-200 flex-1 sm:flex-initial",
                 statusFilter === f
@@ -123,6 +130,31 @@ export function TagList({
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
           <EmptyState />
         </div>
+      ) : hasNoResults ? (
+        <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-12 text-center animate-in fade-in duration-300">
+          <Search className="h-12 w-12 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-lg font-bold text-slate-700 mb-1">
+            No tags match
+            {searchQuery ? (
+              <span className="font-mono text-slate-500"> &quot;{searchQuery}&quot;</span>
+            ) : statusFilter !== "all" ? (
+              <span className="font-normal text-slate-500"> your filters</span>
+            ) : null}
+          </h3>
+          <p className="text-sm text-slate-500 mb-4">
+            {searchQuery ? "Try a different search term." : `No ${statusFilter} tags. Try another filter.`}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setStatusFilter("all");
+            }}
+            className="text-sm font-bold text-orange-600 hover:text-orange-700"
+          >
+            Clear {searchQuery && statusFilter !== "all" ? "search and filters" : searchQuery ? "search" : "filter"}
+          </button>
+        </div>
       ) : (
         <div className="space-y-3">
           {filteredTags.map((tag, i) => (
@@ -139,6 +171,7 @@ export function TagList({
                 businessName={businessName}
                 brandColor={brandColor}
                 currentRatesByCurrency={currentRatesByCurrency}
+                showPriceChangeNotification={showPriceChangeNotification}
               />
             </div>
           ))}

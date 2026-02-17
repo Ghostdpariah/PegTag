@@ -3,45 +3,56 @@
 import { motion } from "framer-motion";
 import {
   ShieldAlert,
-  Zap,
   Globe,
   Lock,
   BarChart3,
   Database,
   ShieldCheck,
+  Bell,
+  Palette,
 } from "lucide-react";
 
 export default function FeaturesPage() {
   const coreFeatures = [
     {
       icon: Globe,
-      title: "Consensus Oracle Network",
-      desc: "Our engine doesn't rely on a single source. It aggregates data from multiple independent FX providers to create a consensus 'True Rate', filtering out market noise and flash crashes.",
+      title: "Pricing Engine",
+      desc: "Multiple FX rate sources feed a robust pricing model built around replacement cost and your profit model. You price right from the start—cost, margin, and currency—and the engine keeps your margin protected against volatility.",
+    },
+    {
+      icon: Bell,
+      title: "Rate Change Alerts",
+      desc: "When FX moves enough to affect your tag’s rate, we flag it in the dashboard and notify you (in-app and email on paid tiers). Update tags before your margin erodes.",
     },
     {
       icon: ShieldAlert,
-      title: "Integrity-Based Griefing Protection",
-      desc: "An intelligent security layer that monitors intent. High-value locks trigger a dynamic integrity check to prevent malicious inventory tie-ups without capital commitment.",
+      title: "Anti-Griefing System",
+      desc: "When a buyer locks a price for a duration, we assess risk. High-value locks trigger a math challenge before the lock completes. Proof-of-payment uploads are hashed so the same proof can’t be reused across locks. Merchant protection built in.",
     },
     {
-      icon: Zap,
-      title: "Atomic Settlement Verification",
-      desc: "Integration with Paystack webhooks ensures payment verification is atomic. Once confirmed, the tag state flips instantly in our ledger, preventing double-verification errors.",
+      icon: ShieldCheck,
+      title: "Trust Performance Score",
+      desc: "Your standing reflects integrity. Approving proofs and clean Paystack payments improve it; rejecting proofs without cause hurts it. High dispute rates trigger warnings or forced Paystack-only mode.",
     },
     {
       icon: BarChart3,
-      title: "Tiered Intelligence",
-      desc: "From basic view counts to complex volatility reports and full CSV data exports, we provide the accounting tools needed to manage a business in a fluctuating economy.",
+      title: "Intelligence Dashboard",
+      desc: "Trust Score, integrity status, success and dispute rates. Total views, conversion funnel, payment mix, revenue protected, and 30-day trends. When rates move enough to matter, we surface a volatility report.",
     },
     {
       icon: Database,
-      title: "Immutable Trade Ledger",
-      desc: "Every generated tag is etched into a secure, non-tamperable record. You get a perfect audit trail of every replacement value calculated and every naira collected.",
+      title: "Immutable Audit Trail",
+      desc: "Every lock is logged through its lifecycle. Records are append-only and tamper-proof. Export a CSV with the full event history for deeper analysis.",
     },
     {
       icon: Lock,
-      title: "Circuit-Breaker Protection",
-      desc: "A built-in slippage buffer accounts for micro-fluctuations. If market volatility exceeds your safety threshold during checkout, the system auto-pauses to save your margin.",
+      title: "Margin Protection",
+      desc: "When markets move, tags with stale rates show a volatility badge in the dashboard. Refresh or create a new tag; we don’t auto-pause checkout—you stay in control.",
+    },
+    {
+      icon: Palette,
+      title: "Brand & Customization",
+      desc: "Add your logo, custom colors, and white-label options. Tags can be embedded in product images or shared via QR and link.",
     },
   ];
 

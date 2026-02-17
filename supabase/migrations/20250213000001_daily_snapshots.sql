@@ -21,6 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_daily_snapshots_merchant_date
 -- RLS: Merchants can read their own snapshots
 ALTER TABLE daily_snapshots ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Merchants can read own snapshots" ON daily_snapshots;
 CREATE POLICY "Merchants can read own snapshots"
   ON daily_snapshots FOR SELECT
   USING (auth.uid() = merchant_id);

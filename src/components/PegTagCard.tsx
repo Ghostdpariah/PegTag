@@ -22,7 +22,7 @@ interface PegTagCardProps {
   customColor?: string;
   businessName?: string | null;
   useBrandedTag?: boolean; // Override: false = force PegTag branding
-  /** Base URL for verify link (default: current origin or pegtag.com.ng) */
+  /** Base URL for verify link (default: current origin or pegtag.io) */
   verifyBaseUrl?: string;
   /** Hide Copy link (e.g. for landing page demo where lock doesn't exist) */
   hideCopyLink?: boolean;
@@ -37,7 +37,7 @@ function buildLogoUrl(path: string): string {
 }
 
 function getVerifyUrl(lockId: string, baseUrl?: string): string {
-  const base = baseUrl ?? (typeof window !== "undefined" ? window.location.origin : "https://pegtag.com.ng");
+  const base = baseUrl ?? (typeof window !== "undefined" ? window.location.origin : "https://pegtag.io");
   return `${base.replace(/\/$/, "")}/verify/${lockId}`;
 }
 
@@ -63,7 +63,7 @@ export function PegTagCard({
       await navigator.clipboard.writeText(verifyUrl);
       toast.success("Link copied");
     } catch {
-      toast.error("Failed to copy");
+      toast.error("Couldn't copy link. Try again.");
     } finally {
       setIsCopying(false);
     }

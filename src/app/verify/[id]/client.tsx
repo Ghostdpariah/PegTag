@@ -167,7 +167,9 @@ export default function VerifyClient({
   }, [withinProofGracePeriod]);
 
   const buyerRiskScore = typeof window !== "undefined" ? generateBuyerRiskScore() : 10;
-  const needsBuyerCaptcha = buyerRiskScore > 30 && !buyerCaptchaPassed;
+  const lockRiskSnapshot = Number(lockData.risk_score_snapshot ?? 10);
+  const isHighValueLock = lockRiskSnapshot > 30;
+  const needsBuyerCaptcha = (buyerRiskScore > 30 || isHighValueLock) && !buyerCaptchaPassed;
 
   const initBuyerCaptcha = () => {
     const n1 = Math.floor(Math.random() * 10) + 1;
@@ -178,15 +180,17 @@ export default function VerifyClient({
   };
 
   useEffect(() => {
-    if (typeof window !== "undefined" && generateBuyerRiskScore() > 30) initBuyerCaptcha();
-  }, []);
+    if (typeof window !== "undefined" && (generateBuyerRiskScore() > 30 || lockRiskSnapshot > 30)) {
+      initBuyerCaptcha();
+    }
+  }, [lockRiskSnapshot]);
 
   const verifyBuyerCaptcha = () => {
     if (parseInt(captchaAnswer) === captchaProblem.a) {
       setBuyerCaptchaPassed(true);
       setShowBuyerCaptcha(false);
     } else {
-      toast.error("Incorrect answer");
+      toast.error("Incorrect. Please try again.");
       initBuyerCaptcha();
     }
   };
@@ -249,7 +253,7 @@ export default function VerifyClient({
         toast.error(result.message); // Will trigger if duplicate hash found
       }
     } catch (err) {
-      toast.error("System Error during secure upload.");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setIsUploading(false);
     }
@@ -266,7 +270,7 @@ export default function VerifyClient({
         toast.error(result.message || "Verification in progress. Refresh shortly.");
       }
     } catch {
-      toast.error("Verification failed. Refresh the page to check status.");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setIsVerifyingPayment(false);
     }
@@ -287,7 +291,7 @@ export default function VerifyClient({
       toast.error(result.message);
       return false;
     } catch {
-      toast.error("Could not start validity window.");
+      toast.error("Something went wrong. Please try again.");
       return false;
     } finally {
       setIsStartingValidity(false);
@@ -296,7 +300,7 @@ export default function VerifyClient({
 
   if (currentStatus === "PENDING_VERIFICATION" || currentStatus === "PAID") {
     return (
-      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans">
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans" aria-live="polite">
         <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-10 text-center border border-slate-200/80">
           <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="w-10 h-10" />
@@ -464,10 +468,8 @@ export default function VerifyClient({
               <div className="space-y-4">
                 <p className="text-sm text-slate-500 text-center leading-relaxed">
                   {showManualUpload
-                    ? "Lock to start your payment window. The timer begins when you click. Account details will appear above — you'll have " +
-                      `${lockData.validity_minutes ?? "X"} minutes from then to transfer and upload receipt.`
-                    : "Lock to start your payment window. The timer begins when you click — you have " +
-                      `${lockData.validity_minutes ?? "X"} minutes to complete payment.`}
+                    ? `Click below to start your ${lockData.validity_minutes ?? "X"}-minute payment window. Account details will appear above. Transfer, then upload your receipt.`
+                    : `Click below to start your ${lockData.validity_minutes ?? "X"}-minute payment window. Complete payment before time runs out.`}
                 </p>
                 <Button
                   onClick={handleStartValidity}
@@ -493,39 +495,48 @@ export default function VerifyClient({
             {expectsPaystackButNotConnected && (
               <div className="flex items-start gap-3 p-5 rounded-xl bg-amber-50 border border-amber-100">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                <p className="text-sm text-amber-800 leading-relaxed">This tag requires Paystack, but the merchant has not connected their Paystack account yet. Please contact the merchant.</p>
+                <p className="text-sm text-amber-800 leading-relaxed">This tag requires Paystack, but the merchant hasn&apos;t connected it yet. Ask them to connect Paystack in their PegTag settings.</p>
               </div>
             )}
             {showManualUpload && !validityNotStarted && (
               <div className="space-y-4">
-                {withinProofGracePeriod && isExpired ? (
-                  <p className="text-sm text-amber-700 font-medium leading-relaxed">
-                    Payment window expired. You have {proofGraceHoursLeft} hour{proofGraceHoursLeft !== 1 ? "s" : ""} left to upload proof.
-                  </p>
-                ) : (
-                  <p className="text-sm text-slate-500 leading-relaxed">Transfer to the account above, then upload your receipt.</p>
-                )}
-                <input
-                  type="file"
-                  id="proof-upload"
-                  accept="image/*,.pdf"
-                  onChange={handleFileUpload}
-                  disabled={!canUploadProof || isUploading || needsBuyerCaptcha}
-                  className="hidden"
-                />
-                <Label htmlFor="proof-upload">
-                  <div
-                    className={cn(
-                      "w-full h-14 rounded-xl flex items-center justify-center gap-2 border-2 border-slate-200 font-bold cursor-pointer transition-colors",
-                      !canUploadProof || needsBuyerCaptcha
-                        ? "opacity-50 pointer-events-none"
-                        : "hover:bg-slate-50 hover:border-slate-300",
-                    )}
-                  >
-                    {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <UploadCloud className="w-5 h-5" />}
-                    {isUploading ? "Securing proof..." : "Upload receipt"}
+                {!hasBankDetails ? (
+                  <div className="flex items-start gap-3 p-5 rounded-xl bg-amber-50 border border-amber-100">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    <p className="text-sm text-amber-800 leading-relaxed">The merchant hasn&apos;t set up bank details yet. Ask them to add their account in PegTag.</p>
                   </div>
-                </Label>
+                ) : (
+                  <>
+                    {withinProofGracePeriod && isExpired ? (
+                      <p className="text-sm text-amber-700 font-medium leading-relaxed">
+                        Payment window expired. You have {proofGraceHoursLeft} hour{proofGraceHoursLeft !== 1 ? "s" : ""} left to upload proof.
+                      </p>
+                    ) : (
+                      <p className="text-sm text-slate-500 leading-relaxed">Transfer to the account above, then upload your receipt.</p>
+                    )}
+                    <input
+                      type="file"
+                      id="proof-upload"
+                      accept="image/*,.pdf"
+                      onChange={handleFileUpload}
+                      disabled={!canUploadProof || isUploading || needsBuyerCaptcha}
+                      className="hidden"
+                    />
+                    <Label htmlFor="proof-upload">
+                      <div
+                        className={cn(
+                          "w-full h-14 rounded-xl flex items-center justify-center gap-2 border-2 border-slate-200 font-bold cursor-pointer transition-colors",
+                          !canUploadProof || needsBuyerCaptcha
+                            ? "opacity-50 pointer-events-none"
+                            : "hover:bg-slate-50 hover:border-slate-300",
+                        )}
+                      >
+                        {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <UploadCloud className="w-5 h-5" />}
+                        {isUploading ? "Securing proof..." : "Upload receipt"}
+                      </div>
+                    </Label>
+                  </>
+                )}
               </div>
             )}
 

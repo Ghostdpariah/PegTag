@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS merchants (
   overage_bill numeric NOT NULL DEFAULT 0,
   manual_proofs_count int NOT NULL DEFAULT 0,
   manual_disputes_count int NOT NULL DEFAULT 0,
+  invalid_proof_rejections_count int NOT NULL DEFAULT 0,
   paystack_success_count int NOT NULL DEFAULT 0,
   restricted_at timestamptz,
   billing_cycle_reset timestamptz,

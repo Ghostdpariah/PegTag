@@ -21,7 +21,7 @@
 
 4. **Env vars**:
    - `CRON_SECRET` — required for cron auth
-   - `NEXT_PUBLIC_APP_URL` — production URL (e.g. `https://pegtag.com.ng`)
+   - `NEXT_PUBLIC_APP_URL` — production URL (e.g. `https://pegtag.io`)
    - `FX_SINGLE_SOURCE_MARKUP_PCT` — optional; markup when only Binance Spot works (default 10)
    - `FALLBACK_RATE_USD`, `FALLBACK_RATE_GBP`, etc. — optional; override static fallbacks
 

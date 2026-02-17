@@ -42,7 +42,7 @@ export function AddTagPreviewClient() {
             onClick={() =>
               window.open(
                 `https://wa.me/?text=${encodeURIComponent(
-                  `*${MOCK_TAG.productName}*\nPrice: ${formatNaira(MOCK_TAG.finalPrice)}\nVerify: https://pegtag.com.ng/verify/${MOCK_TAG.id}`
+                  `*${MOCK_TAG.productName}*\nPrice: ${formatNaira(MOCK_TAG.finalPrice)}\nVerify: https://pegtag.io/verify/${MOCK_TAG.id}`
                 )}`,
                 "_blank"
               )

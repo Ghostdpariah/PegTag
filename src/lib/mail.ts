@@ -4,9 +4,9 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // ✅ CONFIG: Professional Sender Addresses
 const SENDERS = {
-  SUPPORT: "PegTag Support <support@pegtag.com.ng>",
-  AUTH: "PegTag Security <auth@pegtag.com.ng>", // Use this in Supabase SMTP settings
-  ALERTS: "PegTag Alerts <noreply@pegtag.com.ng>",
+  SUPPORT: "PegTag Support <support@pegtag.io>",
+  AUTH: "PegTag Security <auth@pegtag.io>", // Use this in Supabase SMTP settings
+  ALERTS: "PegTag Alerts <noreply@pegtag.io>",
 };
 
 // ✅ HELPER: The Logo as pure HTML (Since emails can't read React components)
@@ -26,7 +26,7 @@ const HTML_LOGO = `
 export async function sendWelcomeEmail(userEmail: string, userName: string) {
   try {
     const { data, error } = await resend.emails.send({
-      from: SENDERS.SUPPORT, // ✅ Uses support@pegtag.com.ng
+      from: SENDERS.SUPPORT, // ✅ Uses support@pegtag.io
       to: [userEmail],
       subject: "Welcome to PegTag! 🚀",
       // ✅ Professional HTML Template
@@ -48,7 +48,7 @@ export async function sendWelcomeEmail(userEmail: string, userName: string) {
             </p>
 
             <div style="margin: 30px 0;">
-              <a href="https://pegtag.com.ng/dashboard" style="background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+              <a href="${(process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io")}/dashboard" style="background-color: #ea580c; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
                 Go to Dashboard
               </a>
             </div>
@@ -111,7 +111,7 @@ export async function sendMerchantDailyDigestEmail(
       ? `📉 PegTag Daily: ${sections.staleRateCount} tag${sections.staleRateCount === 1 ? "" : "s"} with stale rates`
       : `PegTag Daily: You captured ${captureRate}% of lock intent yesterday`;
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.com.ng";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
 
   const coachHtml = hasCoach
     ? `
@@ -197,6 +197,7 @@ export async function sendCoachDigestEmail(
   const captureRate = data.locksCreated > 0
     ? Math.round((data.locksPaid / data.locksCreated) * 100)
     : 100;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
   try {
     const { data: res, error } = await resend.emails.send({
       from: SENDERS.ALERTS,
@@ -214,7 +215,7 @@ export async function sendCoachDigestEmail(
               <li>Locks created: ${data.locksCreated}</li>
               <li>Locks paid: ${data.locksPaid}</li>
             </ul>
-            <a href="https://pegtag.com.ng/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>
+            <a href="${baseUrl}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>
             <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
           </div>
         </div>
@@ -236,6 +237,7 @@ export async function sendDisputeWarningEmail(
   userEmail: string,
   disputesAway: number,
 ) {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
   try {
     const { data: res, error } = await resend.emails.send({
       from: SENDERS.ALERTS,
@@ -249,7 +251,7 @@ export async function sendDisputeWarningEmail(
             <p style="color: #475569; line-height: 1.6;">
               You are <strong>${disputesAway} dispute${disputesAway === 1 ? "" : "s"}</strong> away from RESTRICTED status. At 40% manual dispute rate, manual verification will be disabled and Paystack will be required.
             </p>
-            <a href="https://pegtag.com.ng/dashboard/disputes" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">Review Disputes</a>
+            <a href="${baseUrl}/dashboard/disputes" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">Review Disputes</a>
             <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
           </div>
         </div>
@@ -271,7 +273,7 @@ export async function sendStaleRateEmail(
   userEmail: string,
   staleRateCount: number,
 ) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.com.ng";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
   const dashboardUrl = `${baseUrl}/dashboard`;
 
   try {
@@ -315,7 +317,7 @@ export async function sendBuyerLockedPriceEmail(
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(finalPrice);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.com.ng";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
   const dashboardUrl = `${baseUrl}/dashboard`;
 
   try {

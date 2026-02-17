@@ -25,8 +25,8 @@ export function PricingTable({
       business: "✓",
     },
     {
-      name: "Rate Change Alerts",
-      free: "✓",
+      name: "Volatility Report",
+      free: "—",
       starter: "✓",
       growth: "✓",
       business: "✓",
@@ -37,6 +37,13 @@ export function PricingTable({
       starter: "50",
       growth: "250",
       business: "Unlimited",
+    },
+    {
+      name: "Overage",
+      free: "Stops at limit",
+      starter: "₦150/lock",
+      growth: "₦100/lock",
+      business: "Negotiated",
     },
     {
       name: "Duration",
@@ -54,16 +61,16 @@ export function PricingTable({
     },
     {
       name: "Branding",
-      free: "No Custom Branding",
-      starter: "Custom Branding",
+      free: "—",
+      starter: "Logo",
       growth: "Custom Branding",
       business: "Custom Branding",
     },
     {
       name: "Analytics",
-      free: "No Analytics",
-      starter: "View Count Analytics",
-      growth: "Volatility + Audit Export",
+      free: "—",
+      starter: "Dashboard only",
+      growth: "Dashboard + Export",
       business: "Full Data Export",
     },
     {
@@ -75,7 +82,7 @@ export function PricingTable({
     },
     {
       name: "Support",
-      free: "Community",
+      free: "—",
       starter: "Email Support",
       growth: "Priority Support",
       business: "Dedicated Manager",
@@ -116,6 +123,11 @@ export function PricingTable({
                     </span>
                   )}
                 </p>
+                {tier.tagline && (
+                  <p className="text-[10px] text-slate-500 font-medium mt-1 leading-tight">
+                    {tier.tagline}
+                  </p>
+                )}
                 <Button
                   onClick={() => onSelectTier(key)}
                   variant={key === "starter" ? "default" : "outline"}

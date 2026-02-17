@@ -18,6 +18,16 @@ import {
   approveManualProofAction,
 } from "@/app/actions/integrity";
 import { TRUST_BONUS_APPROVE, TRUST_PENALTY_REJECT } from "@/lib/trust-score";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function DisputesClient({
   locks,
@@ -29,29 +39,32 @@ export default function DisputesClient({
   disputesAwayFromRestricted?: number;
 }) {
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [rejectDialogLockId, setRejectDialogLockId] = useState<string | null>(null);
 
-  const handleAction = async (lockId: string, action: "APPROVE" | "REJECT") => {
-    if (
-      action === "REJECT" &&
-      !confirm(
-        `WARNING: Rejecting this proof will reduce your Trust Score by ${TRUST_PENALTY_REJECT} points. Are you sure no payment was received?`,
-      )
-    ) {
-      return;
-    }
+  const handleAction = async (
+    lockId: string,
+    action: "APPROVE" | "REJECT",
+    rejectionReason?: "INVALID_PROOF" | "OTHER",
+  ) => {
+    if (action === "REJECT") setRejectDialogLockId(null);
 
     setProcessingId(lockId);
     try {
       const result =
         action === "APPROVE"
           ? await approveManualProofAction(lockId, merchantId)
-          : await rejectManualProofAction(lockId, merchantId);
+          : await rejectManualProofAction(lockId, merchantId, rejectionReason ?? "OTHER");
 
       if (result.success) {
+        const overridden = "overriddenToOther" in result && result.overriddenToOther;
         toast.success(
           action === "APPROVE"
             ? `Payment Verified (+${TRUST_BONUS_APPROVE} Trust)`
-            : `Proof Rejected (-${TRUST_PENALTY_REJECT} Trust). Credit Refunded.`,
+            : overridden
+              ? `Proof Rejected (-${TRUST_PENALTY_REJECT} Trust). Credit Refunded. Counts as dispute — high invalid-proof rate.`
+              : rejectionReason === "INVALID_PROOF"
+                ? "Proof Rejected (invalid/fraudulent). Credit Refunded. No penalty."
+                : `Proof Rejected (-${TRUST_PENALTY_REJECT} Trust). Credit Refunded.`,
         );
       } else {
         toast.error(result.message);
@@ -151,7 +164,7 @@ export default function DisputesClient({
                   Confirm Payment
                 </Button>
                 <Button
-                  onClick={() => handleAction(lock.id, "REJECT")}
+                  onClick={() => setRejectDialogLockId(lock.id)}
                   disabled={processingId === lock.id}
                   variant="outline"
                   className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300 font-bold h-12 px-6 rounded-xl flex items-center gap-2 transition-all duration-200"
@@ -168,6 +181,41 @@ export default function DisputesClient({
           ))}
         </div>
       )}
+
+      <AlertDialog
+        open={!!rejectDialogLockId}
+        onOpenChange={(open) => !open && setRejectDialogLockId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Why are you rejecting this proof?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Choose the reason so we can treat it fairly. If the buyer uploaded an invalid or fraudulent proof, you will not be penalized.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogAction
+              onClick={() =>
+                rejectDialogLockId &&
+                handleAction(rejectDialogLockId, "REJECT", "INVALID_PROOF")
+              }
+              className="bg-emerald-600 hover:bg-emerald-700 w-full sm:w-auto"
+            >
+              Proof is invalid or fraudulent
+            </AlertDialogAction>
+            <AlertDialogAction
+              onClick={() =>
+                rejectDialogLockId &&
+                handleAction(rejectDialogLockId, "REJECT", "OTHER")
+              }
+              className="bg-red-600 hover:bg-red-700 w-full sm:w-auto"
+            >
+              Payment not received / Other
+            </AlertDialogAction>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

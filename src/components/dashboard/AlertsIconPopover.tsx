@@ -27,6 +27,8 @@ interface AlertsIconPopoverProps {
   onUpgradeClick?: () => void;
   buyerLockedNotifications?: BuyerLockedNotification[];
   staleRateCount?: number;
+  /** Growth/Business have VolatilityReportCard—skip stale rates in popover */
+  hideStaleRatesInPopover?: boolean;
   className?: string;
 }
 
@@ -37,12 +39,14 @@ export function AlertsIconPopover({
   onUpgradeClick,
   buyerLockedNotifications = [],
   staleRateCount = 0,
+  hideStaleRatesInPopover = false,
   className,
 }: AlertsIconPopoverProps) {
-  const hasDisputesAlert = disputesAway > 0 && disputesAway <= 5;
-  const hasUpgradeAlert = manualDisputeRate > 0 && estimatedSavings;
-  const hasBuyerLocked = buyerLockedNotifications.length > 0;
-  const hasStaleRates = staleRateCount > 0;
+  const hasDisputesAlert = disputesAway > 0 && disputesAway <= 2;
+  const hasUpgradeAlert = manualDisputeRate >= 20 && estimatedSavings;
+  const buyerLocked = buyerLockedNotifications.slice(0, 3);
+  const hasBuyerLocked = buyerLocked.length > 0;
+  const hasStaleRates = !hideStaleRatesInPopover && staleRateCount > 0;
   const hasAnyAlert = hasDisputesAlert || hasUpgradeAlert || hasBuyerLocked || hasStaleRates;
 
   return (
@@ -71,7 +75,7 @@ export function AlertsIconPopover({
           </span>
         </div>
         <div className="max-h-64 overflow-y-auto">
-          {hasBuyerLocked && buyerLockedNotifications.map((n) => (
+          {hasBuyerLocked && buyerLocked.map((n) => (
             <Link
               key={n.id}
               href={`/verify/${n.lock_id}`}

@@ -10,6 +10,9 @@ import { SlidersHorizontal } from "lucide-react";
 
 const TIERS: SubscriptionTier[] = ["free", "starter", "growth", "business"];
 
+/** Sentinel: validUntil in 2099 = validity not started (buyer hasn't opened link) — tag is editable */
+const VALIDITY_NOT_STARTED = "2099-12-31T23:59:59.000Z";
+
 const MOCK_TAGS: PegTagData[] = [
   {
     id: "LOCK-A1B2C3",
@@ -20,7 +23,7 @@ const MOCK_TAGS: PegTagData[] = [
     margin: 15,
     pegCurrency: "USD",
     protectionMode: "protected",
-    validUntil: new Date(Date.now() + 15 * 60000).toISOString(),
+    validUntil: VALIDITY_NOT_STARTED, // Awaiting buyer — Update price button visible
     createdAt: new Date().toISOString(),
     riskScoreSnapshot: 10,
     fxRateSnapshot: 1620,
@@ -174,7 +177,7 @@ export default function DevDashboardClient() {
           USD: 1680,
           GBP: 2150,
         }}
-        staleRateCount={1}
+        staleRateCount={tier === "free" ? 0 : 1}
         userEmail="dev@pegtag.local"
       />
     </div>

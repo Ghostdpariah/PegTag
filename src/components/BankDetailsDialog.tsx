@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,13 +19,17 @@ interface BankDetailsDialogProps {
     bank_account_number?: string | null;
     bank_account_name?: string | null;
   };
+  /** Called after successful save. Use instead of reload when embedded in create flow. */
+  onSuccess?: () => void;
 }
 
 export function BankDetailsDialog({
   isOpen,
   onClose,
   currentBank = {},
+  onSuccess,
 }: BankDetailsDialogProps) {
+  const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -34,8 +39,11 @@ export function BankDetailsDialog({
     const result = await updateBankDetailsAction(formData);
     if (result.success) {
       toast.success("Bank details saved");
+      onSuccess?.();
       onClose();
-      window.location.reload();
+      if (!onSuccess) {
+        router.refresh();
+      }
     } else {
       toast.error(result.message);
     }

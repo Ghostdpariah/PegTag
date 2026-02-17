@@ -83,6 +83,9 @@ CREATE INDEX IF NOT EXISTS idx_price_locks_merchant ON price_locks(merchant_id);
 CREATE INDEX IF NOT EXISTS idx_price_locks_status ON price_locks(status);
 CREATE INDEX IF NOT EXISTS idx_price_locks_valid_until ON price_locks(valid_until);
 
+-- Ensure column exists (handles DBs created before use_branded_tag was added)
+ALTER TABLE price_locks ADD COLUMN IF NOT EXISTS use_branded_tag boolean NOT NULL DEFAULT true;
+
 COMMENT ON COLUMN price_locks.payment_method IS 'MANUAL = bank transfer; PAYSTACK = automated';
 COMMENT ON COLUMN price_locks.includes_vat IS 'True = Nigeria VAT 7.5% inclusive';
 COMMENT ON COLUMN price_locks.use_branded_tag IS 'True = show merchant branding; False = PegTag branding. Starter+ only.';

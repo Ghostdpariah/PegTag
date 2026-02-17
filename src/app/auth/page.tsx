@@ -43,7 +43,7 @@ export default function AuthPage() {
       toast.success("Magic Link Sent!");
     } catch (error) {
       console.error(error);
-      toast.error("Could not send login link. Please try again.");
+      toast.error("Couldn't send login link. Check your email or try again.");
     } finally {
       setIsLoading(false);
     }

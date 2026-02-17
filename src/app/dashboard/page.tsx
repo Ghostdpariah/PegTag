@@ -119,6 +119,7 @@ export default async function DashboardPage() {
       convertingCount: 0,
       nonConvertingCount: 0,
       conversionRate: 0,
+      totalViews: 0,
     };
   }
 
@@ -138,6 +139,7 @@ export default async function DashboardPage() {
     convertingCount: 0,
     nonConvertingCount: 0,
     conversionRate: 0,
+    totalViews: 0,
   };
   const safeMerchantData = merchant || {
     id: user.id,

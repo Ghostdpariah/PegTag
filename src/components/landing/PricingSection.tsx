@@ -2,82 +2,98 @@
 
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Check, Zap, Crown, Building2 } from "lucide-react";
+import { Check, X, Zap, Crown, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link"; // ✅ Optimized for Next.js navigation
 
-const plans = [
+type FeatureItem = string | { text: string; included: false };
+
+const plans: Array<{
+  tierKey: "free" | "starter" | "growth" | "business";
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  cta: string;
+  ctaVariant: "outline" | "default";
+  popular: boolean;
+  features: FeatureItem[];
+  icon: typeof Zap;
+}> = [
   {
-    tierKey: "free" as const,
+    tierKey: "free",
     name: "Free Trial",
     price: "₦0",
     period: "",
     description: "For testing the waters.",
     cta: "Start Free",
-    ctaVariant: "outline" as const,
+    ctaVariant: "outline",
     popular: false,
     features: [
-      "Unlimited Tag Creation",
-      "Anti-Griefing Logic",
-      "Rate Change Alerts",
       "5 Active Locks",
       "10 Minute Duration",
-      "No Auto-Verification",
-      "No Custom Branding",
-      "No Analytics",
-      "No API Access",
-      "Community",
+      "Trust & Integrity",
+      "Manual transfer only (you approve proofs)",
+      { text: "Auto-Verify (Paystack)", included: false },
+      { text: "Logo", included: false },
+      { text: "Analytics", included: false },
+      { text: "Audit Export", included: false },
+      { text: "API Access", included: false },
     ],
     icon: Zap,
   },
   {
-    tierKey: "starter" as const,
+    tierKey: "starter",
     name: "Starter",
     price: "₦5,000",
     period: "/mo",
     description: "For instagram vendors.",
     cta: "Get Starter",
-    ctaVariant: "default" as const,
+    ctaVariant: "default",
     popular: true,
     features: [
       "Everything in Free Trial, plus:",
+      "Volatility Report",
       "50 Active Locks",
+      "Overage: ₦150/lock",
       "20 Minute Duration",
-      "Auto-Verify (Paystack)",
-      "Custom Branding",
-      "View Count Analytics",
-      "No API Access",
+      "Optional Paystack (instant) or manual",
+      "Logo",
+      "Dashboard Analytics (no export)",
+      { text: "API Access", included: false },
       "Email Support",
     ],
     icon: Zap,
   },
   {
-    tierKey: "growth" as const,
+    tierKey: "growth",
     name: "Growth",
     price: "₦20,000",
     period: "/mo",
-    description: "For volume importers.",
+    description: "Best value above 100 locks/mo. ₦50 less per extra lock.",
     cta: "Get Growth",
-    ctaVariant: "default" as const,
+    ctaVariant: "default",
     popular: false,
     features: [
       "Everything in Starter, plus:",
+      "Custom Branding",
       "250 Active Locks",
+      "Overage: ₦100/lock",
       "45 Minute Duration",
-      "Volatility Reports",
-      "No API Access",
+      "Analytics + Audit Export",
+      { text: "API Access", included: false },
       "Priority Support",
     ],
     icon: Crown,
   },
   {
-    tierKey: "business" as const,
+    tierKey: "business",
     name: "Business",
     price: "Custom",
     period: "",
     description: "For enterprise teams.",
     cta: "Contact Sales",
-    ctaVariant: "outline" as const,
+    ctaVariant: "outline",
     popular: false,
     features: [
       "Everything in Growth, plus:",
@@ -159,26 +175,32 @@ export function PricingSection() {
 
                 {/* Features */}
                 <div className="space-y-3 flex-1">
-                  {plan.features.map((feature) => (
-                    <div key={feature} className="flex items-start gap-2.5">
-                      {feature.startsWith("Everything in") ? (
-                        <span className="text-xs font-bold text-primary shrink-0">
-                          +
-                        </span>
-                      ) : (
-                        <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                      )}
-                      <span
-                        className={cn(
-                          "text-sm text-foreground/80",
-                          feature.startsWith("Everything in") &&
-                            "font-semibold text-primary/90",
+                  {plan.features.map((feature, idx) => {
+                    const text = typeof feature === "string" ? feature : feature.text;
+                    const included = typeof feature === "string" ? true : feature.included !== false;
+                    const isHeader = typeof feature === "string" && feature.startsWith("Everything in");
+                    return (
+                      <div key={typeof feature === "string" ? feature : `${idx}-${text}`} className="flex items-start gap-2.5">
+                        {isHeader ? (
+                          <span className="text-xs font-bold text-primary shrink-0">+</span>
+                        ) : included ? (
+                          <Check className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                        ) : (
+                          <X className="w-4 h-4 text-slate-300 mt-0.5 shrink-0" />
                         )}
-                      >
-                        {feature}
-                      </span>
-                    </div>
-                  ))}
+                        <span
+                          className={cn(
+                            "text-sm",
+                            isHeader && "font-semibold text-primary/90",
+                            !isHeader && included && "text-foreground/80",
+                            !isHeader && !included && "text-slate-400",
+                          )}
+                        >
+                          {text}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* CTA */}
