@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "vitest",
+    "test:run": "vitest run",
     "lint": "eslint",
     "db:reset": "node --env-file=.env.local scripts/reset-supabase.mjs",
     "db:rotate-encryption": "node --env-file=.env.local scripts/rotate-encryption-key.mjs"

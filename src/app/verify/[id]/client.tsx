@@ -40,6 +40,7 @@ import { submitPriceRequestAction, getNegotiationStatusAction } from "@/app/acti
 import { logPaymentStartAction } from "@/app/actions/analytics";
 import { PegTagLogo } from "@/components/PegTagLogo";
 import { PEGTAG_BRAND_COLOR } from "@/lib/brand";
+import { getVerifyPaymentFlags, normalizeLockPaymentMethod } from "@/lib/verify-payment-flags";
 
 // RULE: Lock payments use MERCHANT Paystack only. Platform key is NEVER used here.
 // @see PAYMENT_ARCHITECTURE.md
@@ -161,29 +162,25 @@ export default function VerifyClient({
     );
   }
 
-  const isRestricted = merchant.integrity_status === "RESTRICTED";
   const priceNegotiable = lockData.price_negotiable ?? true;
-
-  // Lock's payment method (set by merchant when creating): MANUAL or PAYSTACK
-  const lockPaymentMethod = (lockData.payment_method || "MANUAL").toUpperCase();
-
-  // Show bank details when lock expects manual payment and merchant has configured them
-  const hasBankDetails =
-    lockPaymentMethod === "MANUAL" &&
-    !isRestricted &&
-    merchant.bank_name &&
-    merchant.bank_account_number &&
-    merchant.bank_account_name;
-
-  // Show Paystack: when lock expects Paystack (or restricted) AND merchant has connected their account
-  const merchantHasPaystack = !!(merchant.paystack_public_key || "").trim();
-  const showPaystack =
-    (lockPaymentMethod === "PAYSTACK" || isRestricted) && merchantHasPaystack;
-  const expectsPaystackButNotConnected =
-    (lockPaymentMethod === "PAYSTACK" || isRestricted) && !merchantHasPaystack;
-
-  // Show manual upload: when lock expects manual and merchant is not restricted
-  const showManualUpload = lockPaymentMethod === "MANUAL" && !isRestricted;
+  const lockPaymentMethod = normalizeLockPaymentMethod(lockData.payment_method);
+  const paymentFlags = getVerifyPaymentFlags({
+    lockPaymentMethod,
+    merchant: {
+      integrity_status: merchant.integrity_status,
+      paystack_public_key: merchant.paystack_public_key,
+      bank_name: merchant.bank_name,
+      bank_account_number: merchant.bank_account_number,
+      bank_account_name: merchant.bank_account_name,
+    },
+  });
+  const {
+    showManualUpload,
+    showPaystack,
+    expectsPaystackButNotConnected,
+    hasBankDetails,
+    isRestricted,
+  } = paymentFlags;
 
   // Allow proof upload for 24h after payment window expires (buyer paid but forgot to upload)
   const [tick, setTick] = useState(0);

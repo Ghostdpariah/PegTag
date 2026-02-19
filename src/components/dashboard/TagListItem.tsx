@@ -170,9 +170,9 @@ export function TagListItem({
         </div>
       </div>
 
-      <div className="flex items-center gap-4 text-right px-5 pb-5 sm:pb-0 sm:py-0">
-        <div>
-          <p className="text-xl font-black tabular-nums tracking-tight text-slate-900">
+      <div className="flex items-center gap-4 text-right px-5 pb-5 sm:pb-0 sm:py-0 flex-shrink-0 flex-nowrap">
+        <div className="shrink-0">
+          <p className="text-xl font-black tabular-nums tracking-tight text-slate-900 whitespace-nowrap">
             {formatNaira(tag.finalPrice)}
           </p>
           <span

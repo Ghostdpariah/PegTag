@@ -123,14 +123,16 @@ export interface PegTagData {
 }
 
 export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
+  const tag = tagRow == null ? null : Array.isArray(tagRow) ? tagRow[0] : tagRow;
+  if (!tag) throw new Error("mapDatabaseToPegTag: tag row is required");
   return {
     id: lockRow.id,
     tagId: lockRow.tag_id,
-    productName: tagRow.product_name,
+    productName: tag.product_name,
     finalPrice: Number(lockRow.final_price),
-    costInput: Number(tagRow.input_cost),
-    margin: Number(tagRow.margin),
-    pegCurrency: tagRow.peg_currency as CurrencyCode,
+    costInput: Number(tag.input_cost),
+    margin: Number(tag.margin),
+    pegCurrency: tag.peg_currency as CurrencyCode,
     protectionMode:
       lockRow.payment_method === "PAYSTACK" ? "protected" : "manual",
     validUntil: lockRow.valid_until,
@@ -149,3 +151,12 @@ export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
     status: lockRow.status as LockStatus | undefined,
   };
 }
+
+/**
+ * Tag creation & verify flow (for review):
+ * - Create: Calculator uiMode (protected|manual) → createPegTagAction → paymentMethod = PAYSTACK iff tier allows and uiMode===protected, else MANUAL. Bank details required for MANUAL.
+ * - Lock is stored with payment_method; verify page reads it and shows Paystack vs manual (bank + upload) accordingly. Manual tags always show manual flow; "requires Paystack" only when lock is PAYSTACK and merchant not connected.
+ * - updatePegTagPriceAction: preserves payment_method (only updates final_price, fx_rate_snapshot). Refresh only when validity not started.
+ * - uploadManualProofAction: sets status PENDING_VERIFICATION and payment_method MANUAL (idempotent for already-MANUAL locks).
+ * - verifyLockPaymentAction: on Paystack success sets status PAID and payment_method PAYSTACK.
+ */

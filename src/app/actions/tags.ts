@@ -13,6 +13,7 @@ import { fetchLiveRate } from "@/lib/pricing";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { logSecurityEvent } from "@/lib/security-log";
 import { createTagSchema, deleteLockSchema } from "@/lib/validations";
+import { getCreateTagBlockers, getPaymentMethod } from "@/lib/create-tag-rules";
 
 type CreateTagResponse =
   | { success: true; tag: PegTagData }
@@ -91,10 +92,17 @@ export async function createPegTagAction(data: {
     const { productName, costInput, margin, validityMinutes } = parsed.data;
     const { data: merchant } = await supabaseAdmin
       .from("merchants")
-      .select("subscription_tier, bank_name, bank_account_number, bank_account_name, logo_url, business_name")
+      .select("subscription_tier, bank_name, bank_account_number, bank_account_name, logo_url, business_name, integrity_status, paystack_public_key")
       .eq("id", user.id)
       .single();
     const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+
+    const blocker = getCreateTagBlockers(merchant ?? null, parsed.data.uiMode);
+    if (blocker.blocked) {
+      return { success: false, message: blocker.message };
+    }
+
+    const paymentMethod = getPaymentMethod(tier, parsed.data.uiMode);
 
     // Branded tag requires logo or business name — don't fallback to PegTag silently
     const useBrandedTagRequested = tier !== "free" && (parsed.data.useBrandedTag ?? true);
@@ -104,24 +112,6 @@ export async function createPegTagAction(data: {
         return {
           success: false,
           message: "Set your logo or business name in Brand Settings to use a branded tag, or switch to PegTag branding.",
-        };
-      }
-    }
-    const tierAllowsPaystack = tier === "starter" || tier === "growth" || tier === "business";
-    const paymentMethod =
-      tierAllowsPaystack && parsed.data.uiMode === "protected" ? "PAYSTACK" : "MANUAL";
-
-    // Manual tags require bank details for buyers to send payment
-    if (paymentMethod === "MANUAL") {
-      const hasBankDetails = !!(
-        merchant?.bank_name &&
-        merchant?.bank_account_number &&
-        merchant?.bank_account_name
-      );
-      if (!hasBankDetails) {
-        return {
-          success: false,
-          message: "Add bank details to receive manual payments.",
         };
       }
     }

@@ -54,10 +54,14 @@ export default async function DashboardPage() {
 
   if (locksError) console.error("Dashboard Fetch Error:", locksError);
 
-  // 4. Transform Data
+  // 4. Transform Data (normalize tags: Supabase join can return object or array)
   const formattedTags: PegTagData[] = (rawLocks || [])
     .filter((lock) => lock.tags)
-    .map((lock) => mapDatabaseToPegTag(lock, lock.tags));
+    .map((lock) => {
+      const tag = Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
+      return tag ? mapDatabaseToPegTag(lock, tag) : null;
+    })
+    .filter((t): t is PegTagData => t != null);
 
   // 4a. Current oracle rates for volatility (active tags only)
   const activeLocks = (rawLocks || []).filter(
