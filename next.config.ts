@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      // Serve PegTag icon for favicon.ico so desktop/mobile don't show default (e.g. Vercel)
+      { source: "/favicon.ico", destination: "/icon" },
       // Serve help content from /support so /help works even when app/help segment is not picked up
       { source: "/help", destination: "/support" },
       { source: "/help/", destination: "/support" },
