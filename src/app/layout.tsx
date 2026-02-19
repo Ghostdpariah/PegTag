@@ -14,7 +14,10 @@ const jetbrains = JetBrains_Mono({
   variable: "--font-mono",
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: "PegTag | Market-Verified Price Tags",
   description: "Secure pricing for volatile markets.",
   icons: {

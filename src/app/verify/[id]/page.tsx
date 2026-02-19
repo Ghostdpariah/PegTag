@@ -35,6 +35,7 @@ export async function generateMetadata({
   const title = `${productName} | PegTag`;
   const description = price ? `Locked price: ${price} · Verify and pay securely.` : "Verify this price tag and pay securely.";
 
+  const imageUrl = `/verify/${id}/opengraph-image`;
   return {
     title,
     description,
@@ -42,11 +43,13 @@ export async function generateMetadata({
       title,
       description,
       type: "website",
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: "PegTag Verified Price" }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [imageUrl],
     },
   };
 }

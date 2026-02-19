@@ -103,6 +103,10 @@ export async function createPegTagAction(data: {
     }
 
     const paymentMethod = getPaymentMethod(tier, parsed.data.uiMode);
+    // Never persist PAYSTACK if merchant has no key (all tiers): verify page would show "requires Paystack" otherwise.
+    const merchantHasPaystack = !!((merchant?.paystack_public_key ?? "") as string).trim();
+    const effectivePaymentMethod =
+      paymentMethod === "PAYSTACK" && !merchantHasPaystack ? "MANUAL" : paymentMethod;
 
     // Branded tag requires logo or business name — don't fallback to PegTag silently
     const useBrandedTagRequested = tier !== "free" && (parsed.data.useBrandedTag ?? true);
@@ -189,7 +193,7 @@ export async function createPegTagAction(data: {
       .from("price_locks")
       .update({
         includes_vat: parsed.data.includeVat ?? false,
-        payment_method: paymentMethod,
+        payment_method: effectivePaymentMethod,
         use_branded_tag: useBrandedTag,
         price_negotiable: priceNegotiable,
       })
@@ -218,7 +222,7 @@ export async function createPegTagAction(data: {
         costInput,
         margin,
         pegCurrency: parsed.data.pegCurrency,
-        protectionMode: paymentMethod === "PAYSTACK" ? "protected" : "manual",
+        protectionMode: effectivePaymentMethod === "PAYSTACK" ? "protected" : "manual",
         validUntil: validUntilSentinel,
         validityMinutes,
         createdAt: new Date().toISOString(),

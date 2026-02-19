@@ -86,7 +86,7 @@ describe("getVerifyPaymentFlags", () => {
       expect(flags.expectsPaystackButNotConnected).toBe(false);
     });
 
-    it("shows expectsPaystackButNotConnected when merchant has not connected", () => {
+    it("shows expectsPaystackButNotConnected when merchant has not connected and no bank details", () => {
       const flags = getVerifyPaymentFlags({
         lockPaymentMethod: "PAYSTACK",
         merchant: merchant(),
@@ -94,6 +94,35 @@ describe("getVerifyPaymentFlags", () => {
       expect(flags.showPaystack).toBe(false);
       expect(flags.expectsPaystackButNotConnected).toBe(true);
       expect(flags.showManualUpload).toBe(false);
+    });
+
+    it("treats as manual when lock is PAYSTACK but merchant has no Paystack and has bank details (defensive; all tiers)", () => {
+      const flags = getVerifyPaymentFlags({
+        lockPaymentMethod: "PAYSTACK",
+        merchant: merchant({
+          bank_name: "GTBank",
+          bank_account_number: "0123456789",
+          bank_account_name: "Acme Ltd",
+        }),
+      });
+      expect(flags.showManualUpload).toBe(true);
+      expect(flags.expectsPaystackButNotConnected).toBe(false);
+      expect(flags.hasBankDetails).toBe(true);
+      expect(flags.showPaystack).toBe(false);
+    });
+
+    it("never shows requires Paystack when merchant has bank details (manual tag from any tier)", () => {
+      // MANUAL lock + bank -> no "requires Paystack"
+      expect(
+        getVerifyPaymentFlags({
+          lockPaymentMethod: "MANUAL",
+          merchant: merchant({
+            bank_name: "GTBank",
+            bank_account_number: "0123456789",
+            bank_account_name: "Acme",
+          }),
+        }).expectsPaystackButNotConnected,
+      ).toBe(false);
     });
 
     it("RESTRICTED merchant with Paystack: shows Paystack", () => {
