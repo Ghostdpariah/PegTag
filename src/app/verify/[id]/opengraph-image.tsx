@@ -8,6 +8,24 @@ export const alt = "PegTag Verified Price";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+const FALLBACK_IMAGE = (
+  <div
+    style={{
+      width: "100%",
+      height: "100%",
+      background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontFamily: "system-ui, sans-serif",
+    }}
+  >
+    <div style={{ fontSize: 28, fontWeight: 600, color: "#64748b" }}>
+      PegTag · Verify Price
+    </div>
+  </div>
+);
+
 interface Props {
   params: Promise<{ id: string }>;
 }
@@ -15,54 +33,42 @@ interface Props {
 export default async function Image(props: Props) {
   const { id } = await props.params;
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceRoleKey) {
+      return new ImageResponse(FALLBACK_IMAGE, { ...size });
+    }
 
-  const { data: lock } = await supabase
-    .from("price_locks")
-    .select("final_price, tags ( product_name, peg_currency )")
-    .eq("id", id)
-    .single();
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-  if (!lock || !lock.tags) {
+    const { data: lock, error } = await supabase
+      .from("price_locks")
+      .select("final_price, tags ( product_name, peg_currency )")
+      .eq("id", id)
+      .single();
+
+    if (error || !lock || !lock.tags) {
+      return new ImageResponse(FALLBACK_IMAGE, { ...size });
+    }
+
+    const tagData = Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
+    const productName = (tagData as { product_name?: string })?.product_name ?? "Price Tag";
+    const priceNum = Number(lock.final_price);
+    const formattedPrice =
+      Number.isFinite(priceNum) && priceNum >= 0
+        ? new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            maximumFractionDigits: 0,
+            minimumFractionDigits: 0,
+          })
+            .format(priceNum)
+            .replace(/₦/, "₦ ")
+        : "₦ —";
+
+    // Clean single-card OG: white card on subtle gradient, clear hierarchy
     return new ImageResponse(
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        <div
-          style={{
-            fontSize: 28,
-            fontWeight: 600,
-            color: "#64748b",
-          }}
-        >
-          PegTag · Verify Price
-        </div>
-      </div>,
-      { ...size },
-    );
-  }
-
-  const tagData = Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
-  const productName = (tagData as { product_name?: string })?.product_name ?? "Price Tag";
-  const formattedPrice = new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 0,
-  }).format(Number(lock.final_price));
-
-  // Clean single-card OG: white card on subtle gradient, clear hierarchy
-  return new ImageResponse(
     <div
       style={{
         height: "100%",
@@ -153,6 +159,9 @@ export default async function Image(props: Props) {
         </div>
       </div>
     </div>,
-    { ...size },
-  );
+      { ...size },
+    );
+  } catch {
+    return new ImageResponse(FALLBACK_IMAGE, { ...size });
+  }
 }
