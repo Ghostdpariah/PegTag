@@ -64,7 +64,7 @@ export default async function DashboardPage() {
     (l: { status: string; tags?: { peg_currency?: string } }) =>
       l.status === "ACTIVE" && l.tags?.peg_currency && l.tags.peg_currency !== "NGN",
   );
-  const uniqueCurrencies = [...new Set(activeLocks.map((l: { tags: { peg_currency: string } }) => l.tags.peg_currency))];
+  const uniqueCurrencies = [...new Set(activeLocks.map((l: { tags?: { peg_currency?: string } }) => l.tags?.peg_currency).filter(Boolean))] as string[];
   const currentRatesByCurrency: Record<string, number> = {};
   await Promise.all(
     uniqueCurrencies.map(async (c) => {
@@ -75,7 +75,8 @@ export default async function DashboardPage() {
   const getVolatilityPct = (snapshot: number, current: number) =>
     snapshot > 0 && current > 0 ? (Math.abs(current - snapshot) / snapshot) * 100 : 0;
   const staleRateCount = activeLocks.filter(
-    (l: { fx_rate_snapshot: number; tags: { peg_currency: string } }) =>
+    (l: { fx_rate_snapshot: number; tags?: { peg_currency?: string } }) =>
+      l.tags?.peg_currency != null &&
       getVolatilityPct(l.fx_rate_snapshot, currentRatesByCurrency[l.tags.peg_currency] ?? 0) >= VOLATILITY_THRESHOLD_PCT,
   ).length;
 
@@ -89,6 +90,42 @@ export default async function DashboardPage() {
       .order("created_at", { ascending: false })
       .limit(10);
     if (!error) notifications = data ?? [];
+  } catch {
+    // Table may not exist before migration
+  }
+
+  // 4c. Fetch pending price negotiation requests
+  let priceRequests: Array<{
+    id: string;
+    lock_id: string;
+    proposed_price: number;
+    note: string | null;
+    product_name: string | null;
+    created_at: string;
+  }> = [];
+  try {
+    const { data, error } = await supabase
+      .from("price_negotiations")
+      .select("id, lock_id, proposed_price, note, created_at")
+      .eq("merchant_id", user.id)
+      .eq("status", "PENDING")
+      .order("created_at", { ascending: false });
+    if (!error && data?.length) {
+      const lockIds = [...new Set(data.map((r) => r.lock_id))];
+      const { data: locks } = await supabase
+        .from("price_locks")
+        .select("id, tags(product_name)")
+        .in("id", lockIds);
+      const productByLock: Record<string, string | null> = {};
+      for (const l of locks ?? []) {
+        const tag = Array.isArray(l.tags) ? l.tags[0] : l.tags;
+        productByLock[l.id] = (tag as { product_name?: string } | null)?.product_name ?? null;
+      }
+      priceRequests = (data ?? []).map((r) => ({
+        ...r,
+        product_name: productByLock[r.lock_id] ?? null,
+      }));
+    }
   } catch {
     // Table may not exist before migration
   }
@@ -171,6 +208,7 @@ export default async function DashboardPage() {
       staleRateCount={staleRateCount}
       userEmail={user.email || ""}
       notifications={notifications || []}
+      priceRequests={priceRequests}
     />
   );
 }

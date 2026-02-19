@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
-import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal, AlertTriangle, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,14 +26,9 @@ import { cn } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
 import { BankDetailsDialog } from "./BankDetailsDialog";
 import { Switch } from "@/components/ui/switch";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 const SAFETY_BUFFER = 1.015;
 const VAT_RATE = 0.075;
@@ -248,53 +243,6 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
                 </motion.span>
               )}
             </div>
-            <AnimatePresence mode="wait">
-              <motion.span
-                key={pctChange != null ? pctChange.toFixed(2) : "waiting"}
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                aria-live="polite"
-                className={cn(
-                  "inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full tabular-nums shrink-0",
-                  pctChange != null
-                    ? pctChange > 0
-                      ? "bg-red-500/15 text-red-600 border border-red-300/50"
-                      : pctChange < 0
-                        ? "bg-emerald-500/15 text-emerald-600 border border-emerald-300/50"
-                        : "bg-slate-200/50 text-slate-600 border border-slate-200"
-                    : "bg-slate-200/40 text-slate-500 border border-slate-200",
-                )}
-                title={
-                  pctChange != null
-                    ? pctChange > 0
-                      ? "Rate increased vs last refresh"
-                      : pctChange < 0
-                        ? "Rate decreased vs last refresh"
-                        : "No change"
-                    : "Waiting for next refresh to show trend"
-                }
-              >
-                {pctChange != null ? (
-                  <>
-                    {pctChange > 0 ? <TrendingUp className="h-3 w-3" /> : pctChange < 0 ? <TrendingDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
-                    {pctChange > 0 ? "+" : ""}
-                    {pctChange.toFixed(2)}%
-                  </>
-                ) : (
-                  <>
-                    <motion.span
-                      animate={{ opacity: [0.5, 1, 0.5] }}
-                      transition={{ duration: 2, repeat: Infinity }}
-                    >
-                      <Minus className="h-3 w-3 inline" />
-                    </motion.span>
-                    —
-                  </>
-                )}
-              </motion.span>
-            </AnimatePresence>
           </div>
           <div className="relative flex items-end justify-between gap-2">
             <div className="min-h-[2.5rem] flex flex-col justify-center">
@@ -320,7 +268,7 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
                   }}
                   transition={{ duration: 0.4 }}
                   className={cn(
-                    "flex items-baseline gap-1 rounded-lg px-1 -mx-1",
+                    "relative flex items-baseline gap-1 rounded-lg px-1 -mx-1 pr-12",
                     isLive && pctChange != null && "animate-pulse",
                     isLive && pctChange != null && pctChange > 0 && "text-red-600",
                     isLive && pctChange != null && pctChange < 0 && "text-emerald-600",
@@ -332,6 +280,31 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
                     ₦{rateValue}
                   </span>
                   <span className="text-xs font-bold text-slate-500">/{pegCurrency}</span>
+                  {isLive && pctChange != null && (
+                    <motion.span
+                      key={pctChange.toFixed(2)}
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      className={cn(
+                        "absolute -top-0.5 right-0 text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums",
+                        pctChange > 0
+                          ? "bg-red-500/20 text-red-600"
+                          : pctChange < 0
+                            ? "bg-emerald-500/20 text-emerald-600"
+                            : "bg-slate-200/60 text-slate-600",
+                      )}
+                      title={
+                        pctChange > 0
+                          ? "Rate increased vs last refresh"
+                          : pctChange < 0
+                            ? "Rate decreased vs last refresh"
+                            : "No change"
+                      }
+                    >
+                      {pctChange > 0 ? "+" : ""}
+                      {pctChange.toFixed(2)}%
+                    </motion.span>
+                  )}
                 </motion.div>
               )}
             </div>
@@ -353,10 +326,12 @@ const CalculatorBrandingSection = memo(function CalculatorBrandingSection({
   useBrandedTag,
   setUseBrandedTag,
   merchantTier,
+  hasBranding,
 }: {
   useBrandedTag: boolean;
   setUseBrandedTag: (v: boolean) => void;
   merchantTier: SubscriptionTier;
+  hasBranding: boolean;
 }) {
   if (!canChooseBranding(merchantTier)) return null;
   return (
@@ -390,8 +365,45 @@ const CalculatorBrandingSection = memo(function CalculatorBrandingSection({
           Branded
         </button>
       </div>
-      <p className="text-[10px] text-slate-500 font-medium">
-        {useBrandedTag ? "Shows your logo and business name" : "Shows PegTag branding"}
+      {useBrandedTag && !hasBranding ? (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/80 p-3">
+          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-[11px] text-amber-800 font-medium">
+            Set your logo or business name in{" "}
+            <a href="/dashboard" className="underline font-semibold hover:text-amber-900">
+              Brand Settings
+            </a>{" "}
+            to use a branded tag, or switch to PegTag branding.
+          </p>
+        </div>
+      ) : (
+        <p className="text-[10px] text-slate-500 font-medium">
+          {useBrandedTag ? "Shows your logo and business name" : "Shows PegTag branding"}
+        </p>
+      )}
+    </div>
+  );
+});
+
+const CalculatorPriceNegotiableSection = memo(function CalculatorPriceNegotiableSection({
+  priceNegotiable,
+  setPriceNegotiable,
+}: {
+  priceNegotiable: boolean;
+  setPriceNegotiable: (v: boolean) => void;
+}) {
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+      <div className="flex items-center justify-between">
+        <Label htmlFor="negotiable-toggle" className="text-xs font-bold uppercase text-slate-700 cursor-pointer">
+          Price negotiable
+        </Label>
+        <Switch id="negotiable-toggle" checked={priceNegotiable} onCheckedChange={setPriceNegotiable} />
+      </div>
+      <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
+        {priceNegotiable
+          ? "Buyers can request a different price before locking. You can accept or reject in your dashboard."
+          : "Final price only. Buyers must lock and pay at the displayed price."}
       </p>
     </div>
   );
@@ -480,23 +492,9 @@ const CalculatorProductSection = memo(function CalculatorProductSection({
             <Label className="text-[9px] font-black uppercase text-slate-400">
               Item Cost ({CURRENCY_SYMBOLS[pegCurrency]})
             </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-1"
-                  aria-label="What is item cost"
-                >
-                  <Info className="h-3.5 w-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent id="item-cost-desc" side="top" className="max-w-[220px] text-xs">
-                <p className="font-semibold mb-1">Item Cost</p>
-                <p className="text-slate-600">
-                  What you pay to source or replace the item. Replacement cost = item cost + shipping.
-                </p>
-              </TooltipContent>
-            </Tooltip>
+            <InfoPopover ariaLabel="What is item cost" title="Item Cost" id="item-cost-desc" iconSize="sm">
+              What you pay to source or replace the item. Replacement cost = item cost + shipping.
+            </InfoPopover>
           </div>
           <Input
             type="number"
@@ -514,23 +512,9 @@ const CalculatorProductSection = memo(function CalculatorProductSection({
             <Label className="text-[9px] font-black uppercase text-slate-400">
               Shipping / Delivery ({CURRENCY_SYMBOLS[pegCurrency]})
             </Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-1"
-                  aria-label="What is shipping fee"
-                >
-                  <Info className="h-3.5 w-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent id="shipping-desc" side="top" className="max-w-[220px] text-xs">
-                <p className="font-semibold mb-1">Shipping / Delivery</p>
-                <p className="text-slate-600">
-                  Delivery or shipping cost in same currency. Added to item cost for replacement cost.
-                </p>
-              </TooltipContent>
-            </Tooltip>
+            <InfoPopover ariaLabel="What is shipping fee" title="Shipping / Delivery" id="shipping-desc" iconSize="sm">
+              Delivery or shipping cost in same currency. Added to item cost for replacement cost.
+            </InfoPopover>
           </div>
           <Input
             type="number"
@@ -548,23 +532,9 @@ const CalculatorProductSection = memo(function CalculatorProductSection({
       <div className="space-y-3 pt-2 sm:pt-4 sm:border-t sm:border-slate-100">
         <div className="flex items-center gap-1.5">
           <Label className="text-[9px] font-black uppercase text-slate-400">Profit Margin %</Label>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-1"
-                  aria-label="What is profit margin"
-                >
-                  <Info className="h-3.5 w-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent id="profit-margin-desc" side="top" className="max-w-[280px] text-xs">
-                <p className="font-semibold mb-1">How your profit is calculated</p>
-                <p className="text-slate-600">
-                  <strong>On cost</strong>: Add X% of cost price as profit. ₦100 cost + 15% → ₦15 profit, ₦115 price. <strong>On price</strong>: X% of the final price is your profit. ₦115 price with 15% margin → ₦17.25 profit.
-                </p>
-              </TooltipContent>
-            </Tooltip>
+            <InfoPopover ariaLabel="What is profit margin" title="How your profit is calculated" id="profit-margin-desc" iconSize="sm" contentClassName="max-w-[280px]">
+              <strong>On cost</strong>: Add X% of cost price as profit. ₦100 cost + 15% → ₦15 profit, ₦115 price. <strong>On price</strong>: X% of the final price is your profit. ₦115 price with 15% margin → ₦17.25 profit.
+            </InfoPopover>
           </div>
           <div className="flex gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-2">
             <button
@@ -624,23 +594,9 @@ const CalculatorValiditySection = memo(function CalculatorValiditySection({
           <Label className="text-[9px] font-black uppercase text-slate-400 tracking-widest">
             Lock Duration
           </Label>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                className="rounded-full p-0.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-1"
-                aria-label="What is lock duration"
-              >
-                <Info className="h-3.5 w-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent id="lock-duration-desc" side="top" className="max-w-[280px] text-xs">
-              <p className="font-semibold mb-1">Lock Duration</p>
-              <p className="text-slate-600">
-                Buyer must complete payment within this many minutes after agreeing to pay. Manual: +24h to upload proof after the window. Upgrade for longer windows.
-              </p>
-            </TooltipContent>
-          </Tooltip>
+          <InfoPopover ariaLabel="What is lock duration" title="Lock Duration" id="lock-duration-desc" iconSize="sm" contentClassName="max-w-[280px]">
+            Buyer must complete payment within this many minutes after agreeing to pay. Manual: +24h to upload proof after the window. Upgrade for longer windows.
+          </InfoPopover>
         </div>
         {durationMax < 60 && (
           <span
@@ -721,6 +677,7 @@ export function Calculator({
   const [manualRate, setManualRate] = useState<string>("");
   const [includeVat, setIncludeVat] = useState(false);
   const [useBrandedTag, setUseBrandedTag] = useState(false); // Default to PegTag branding
+  const [priceNegotiable, setPriceNegotiable] = useState(true); // Default: buyers can request different price
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
   const [finalPriceOverride, setFinalPriceOverride] = useState<number | null>(null);
   const [finalPriceInput, setFinalPriceInput] = useState("");
@@ -1030,6 +987,7 @@ export function Calculator({
         riskScore,
         includeVat,
         useBrandedTag: canChooseBranding(merchantTier) ? useBrandedTag : false,
+        priceNegotiable,
       });
 
       if (!result.success) {
@@ -1235,7 +1193,6 @@ export function Calculator({
       </div>
 
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
-        <TooltipProvider delayDuration={200}>
         <CalculatorFXSection
           pegCurrency={pegCurrency}
           setPegCurrency={setPegCurrency}
@@ -1283,6 +1240,12 @@ export function Calculator({
           useBrandedTag={useBrandedTag}
           setUseBrandedTag={setUseBrandedTag}
           merchantTier={merchantTier}
+          hasBranding={!!(customLogo || businessName?.trim())}
+        />
+
+        <CalculatorPriceNegotiableSection
+          priceNegotiable={priceNegotiable}
+          setPriceNegotiable={setPriceNegotiable}
         />
 
         {totalCost > 0 && effectiveRate > 0 && (
@@ -1296,7 +1259,6 @@ export function Calculator({
           durationMax={tierConfig.durationMax}
           onUpgradeTrigger={onUpgradeTrigger}
         />
-        </TooltipProvider>
 
         <div className="pt-4 border-t border-slate-100 py-2 space-y-2">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">

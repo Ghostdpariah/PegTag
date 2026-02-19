@@ -12,6 +12,7 @@ import { PegTagLogo } from "./PegTagLogo";
 import { Clock, ShieldCheck, Tag, Receipt, XCircle, Eye, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type SubscriptionTier, PRICING_TIERS } from "@/lib/tiers";
+import { PEGTAG_BRAND_COLOR } from "@/lib/brand";
 import { QRCodeSVG } from "qrcode.react";
 
 interface PegTagCardProps {
@@ -79,20 +80,21 @@ export function PegTagCard({
   const tierAllowsBranded = branding !== "pegtag" && (customLogo || businessName);
   const isBranded =
     (useBrandedTagProp ?? tag.useBrandedTag ?? true) && tierAllowsBranded;
+  const brandColor = isBranded ? customColor : PEGTAG_BRAND_COLOR;
 
   return (
     <div
       id="tag-receipt"
       className={cn(
-        "bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xl shadow-slate-200/40 w-full max-w-sm mx-auto",
+        "relative bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xl shadow-slate-200/40 w-full max-w-sm mx-auto",
         "transition-shadow duration-200 hover:shadow-xl hover:shadow-slate-200/50",
         className,
       )}
     >
-      {/* Branding header */}
+      {/* Brand header — PegTag or merchant color */}
       <div
         className="px-6 py-5 text-white flex justify-between items-start"
-        style={{ backgroundColor: customColor }}
+        style={{ backgroundColor: brandColor }}
       >
         <div className="min-w-0 flex-1">
           {isBranded && customLogo ? (
@@ -110,13 +112,20 @@ export function PegTagCard({
               <PegTagLogo theme="dark" size="md" />
             </div>
           )}
-          <div
-            className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold tracking-widest",
-              isBranded ? "bg-white/20 border border-white/30" : "bg-white/15 border border-white/20",
+          <div className="flex items-center gap-2 flex-wrap">
+            <div
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold tracking-widest",
+                isBranded ? "bg-white/20 border border-white/30" : "bg-white/15 border border-white/20",
+              )}
+            >
+              <Tag className="h-3 w-3 shrink-0" /> {tag.id.split("-").pop()}
+            </div>
+            {!isBranded && (
+              <span className="text-[9px] font-semibold uppercase tracking-widest text-white/80">
+                PegTag
+              </span>
             )}
-          >
-            <Tag className="h-3 w-3 shrink-0" /> {tag.id.split("-").pop()}
           </div>
         </div>
         <div className="text-right shrink-0 ml-4">
@@ -129,7 +138,7 @@ export function PegTagCard({
         </div>
       </div>
 
-      <div className="p-6 space-y-5">
+      <div className="p-6 space-y-5 bg-white">
         <div>
           <h3 className="text-xl font-bold text-slate-900 leading-tight break-words tracking-tight">
             {businessName ? `${businessName} — ${tag.productName}` : tag.productName}

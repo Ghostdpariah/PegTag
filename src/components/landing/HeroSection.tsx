@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Shield, Tag, Zap, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { PegTagCard } from "@/components/PegTagCard";
+import { PEGTAG_BRAND_COLOR } from "@/lib/brand";
 
 export function HeroSection() {
   return (
@@ -143,7 +144,7 @@ export function HeroSection() {
               viewCount: 12,
             }}
             merchantTier="free"
-            customColor="#ea580c"
+            customColor={PEGTAG_BRAND_COLOR}
             useBrandedTag={false}
             className="shadow-2xl shadow-primary/10"
             hideCopyLink

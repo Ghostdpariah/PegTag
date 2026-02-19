@@ -43,6 +43,7 @@ export async function createPegTagAction(data: {
   riskScore: number; // Injected by Layer 3 (UI)
   includeVat?: boolean; // Nigeria VAT 7.5% — only for VAT-registered businesses
   useBrandedTag?: boolean; // Starter+: true = branded, false = PegTag. Free tier always PegTag.
+  priceNegotiable?: boolean; // If true, buyer can request different price before locking.
 }): Promise<CreateTagResponse> {
   try {
     const cookieStore = await cookies();
@@ -79,6 +80,7 @@ export async function createPegTagAction(data: {
       riskScore: data.riskScore,
       includeVat: data.includeVat,
       useBrandedTag: data.useBrandedTag,
+      priceNegotiable: data.priceNegotiable ?? true,
     });
     if (!parsed.success) {
       const msg = parsed.error.issues[0]?.message ?? "Invalid input.";
@@ -89,10 +91,22 @@ export async function createPegTagAction(data: {
     const { productName, costInput, margin, validityMinutes } = parsed.data;
     const { data: merchant } = await supabaseAdmin
       .from("merchants")
-      .select("subscription_tier, bank_name, bank_account_number, bank_account_name")
+      .select("subscription_tier, bank_name, bank_account_number, bank_account_name, logo_url, business_name")
       .eq("id", user.id)
       .single();
     const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+
+    // Branded tag requires logo or business name — don't fallback to PegTag silently
+    const useBrandedTagRequested = tier !== "free" && (parsed.data.useBrandedTag ?? true);
+    if (useBrandedTagRequested) {
+      const hasLogoOrName = !!(merchant?.logo_url || merchant?.business_name?.trim());
+      if (!hasLogoOrName) {
+        return {
+          success: false,
+          message: "Set your logo or business name in Brand Settings to use a branded tag, or switch to PegTag branding.",
+        };
+      }
+    }
     const tierAllowsPaystack = tier === "starter" || tier === "growth" || tier === "business";
     const paymentMethod =
       tierAllowsPaystack && parsed.data.uiMode === "protected" ? "PAYSTACK" : "MANUAL";
@@ -178,14 +192,16 @@ export async function createPegTagAction(data: {
       return { success: false, message: rpcData?.message ?? "Failed to create tag." };
     }
 
-    // 3a. Persist VAT status, payment method, and branding choice for customer-facing tag
+    // 3a. Persist VAT status, payment method, branding, and negotiability for customer-facing tag
     const useBrandedTag = tier === "free" ? false : (parsed.data.useBrandedTag ?? true);
+    const priceNegotiable = parsed.data.priceNegotiable ?? true;
     await supabaseAdmin
       .from("price_locks")
       .update({
         includes_vat: parsed.data.includeVat ?? false,
         payment_method: paymentMethod,
         use_branded_tag: useBrandedTag,
+        price_negotiable: priceNegotiable,
       })
       .eq("id", lockId);
 
@@ -216,6 +232,7 @@ export async function createPegTagAction(data: {
         fxRateSnapshot: validatedRate,
         includesVat: parsed.data.includeVat ?? false,
         useBrandedTag,
+        priceNegotiable,
         viewCount: 0,
       },
     };

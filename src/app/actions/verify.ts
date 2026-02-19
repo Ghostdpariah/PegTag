@@ -230,16 +230,32 @@ export async function verifyLockPaymentAction(lockId: string) {
   if (!secret) return { success: false, message: "Merchant Paystack not configured." };
 
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     const verifyRes = await fetch(
       `https://api.paystack.co/transaction/verify/${lockId}`,
       {
         headers: { Authorization: `Bearer ${secret}` },
         cache: "no-store",
+        signal: controller.signal,
       },
     );
-    const verifyData = await verifyRes.json();
+    clearTimeout(timeoutId);
 
-    if (!verifyData.status || verifyData.data?.status !== "success") {
+    if (!verifyRes.ok) {
+      const text = await verifyRes.text();
+      console.error("Paystack lock verify non-OK:", verifyRes.status, text?.slice(0, 200));
+      return { success: false, message: "Payment verification failed. Try again shortly." };
+    }
+
+    let verifyData: { status?: boolean; data?: { status?: string; amount?: number } };
+    try {
+      verifyData = await verifyRes.json();
+    } catch {
+      return { success: false, message: "Invalid response from payment provider." };
+    }
+
+    if (!verifyData?.status || verifyData?.data?.status !== "success") {
       return { success: false, message: "Payment not yet confirmed." };
     }
 

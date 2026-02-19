@@ -56,7 +56,10 @@ export async function updateMerchantSettingsAction(formData: FormData) {
         .from("logos")
         .upload(fileName, logoFile, { contentType: "image/png", upsert: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Settings logo upload error:", error);
+        return { success: false, message: error.message ?? "Logo upload failed" };
+      }
       logoUrl = data.path;
     }
 
@@ -100,7 +103,10 @@ export async function updateMerchantSettingsAction(formData: FormData) {
       .update(updateData)
       .eq("id", user.id);
 
-    if (dbError) throw dbError;
+    if (dbError) {
+      console.error("Settings DB error:", dbError);
+      return { success: false, message: dbError.message ?? "Update failed" };
+    }
 
     revalidatePath("/dashboard");
     return { success: true };

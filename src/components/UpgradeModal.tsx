@@ -39,6 +39,9 @@ export function UpgradeModal({
     null,
   );
 
+  const paystackPublicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY?.trim();
+  const canUsePaystack = !!paystackPublicKey;
+
   // Platform Paystack — subscription payments only (NOT for lock/tag payments)
   const getPaystackConfig = (tierKey: SubscriptionTier) => {
     const tier = PRICING_TIERS[tierKey];
@@ -46,7 +49,7 @@ export function UpgradeModal({
       reference: generateSubscriptionReference(),
       email: userEmail || "merchant@pegtag.io",
       amount: tier.price * 100, // Amount in Kobo
-      publicKey: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY as string,
+      publicKey: paystackPublicKey ?? "",
       metadata: {
         custom_fields: [
           {
@@ -79,6 +82,10 @@ export function UpgradeModal({
     }
 
     // 3. Handle Paid Tiers (Starter / Growth)
+    if (!canUsePaystack) {
+      toast.error("Upgrade temporarily unavailable. Please contact support@pegtag.io");
+      return;
+    }
     setSelectedTier(key);
   };
 
@@ -155,7 +162,7 @@ export function UpgradeModal({
         </div>
 
         {/* Invisible Payment Trigger */}
-        {selectedTier && <PaystackTrigger tierKey={selectedTier} />}
+        {selectedTier && canUsePaystack && <PaystackTrigger tierKey={selectedTier} />}
       </DialogContent>
     </Dialog>
   );

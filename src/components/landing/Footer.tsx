@@ -45,6 +45,12 @@ export function Footer() {
                 How It Works
               </Link>
               <Link
+                href="/help"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
+              >
+                Help
+              </Link>
+              <Link
                 href="/dashboard"
                 className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
               >
@@ -73,8 +79,19 @@ export function Footer() {
           <p className="text-xs text-white/40">
             © {new Date().getFullYear()} PegTag. All rights reserved.
           </p>
-          <div className="flex items-center gap-8">
-            {/* ✅ FIXED: Corrected real routes for legal documents */}
+          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8">
+            <Link
+              href="/help"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
+            >
+              Help
+            </Link>
+            <a
+              href="mailto:support@pegtag.io?subject=PegTag%20Bug%20Report"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
+            >
+              Report a bug
+            </a>
             <Link
               href="/privacy"
               className="text-xs text-white/40 hover:text-white transition-colors duration-200"

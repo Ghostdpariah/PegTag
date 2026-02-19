@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { usePaystackPayment } from "react-paystack";
 import { formatNaira, PROOF_GRACE_MS } from "@/lib/pegtag";
 import {
@@ -17,15 +18,28 @@ import {
   Building2,
   Tag,
   Lock,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { uploadManualProofAction, verifyLockPaymentAction, startLockValidityAction } from "@/app/actions/verify";
+import { submitPriceRequestAction, getNegotiationStatusAction } from "@/app/actions/negotiation";
 import { logPaymentStartAction } from "@/app/actions/analytics";
 import { PegTagLogo } from "@/components/PegTagLogo";
+import { PEGTAG_BRAND_COLOR } from "@/lib/brand";
 
 // RULE: Lock payments use MERCHANT Paystack only. Platform key is NEVER used here.
 // @see PAYMENT_ARCHITECTURE.md
@@ -123,10 +137,32 @@ export default function VerifyClient({
   const [captchaProblem, setCaptchaProblem] = useState({ q: "", a: 0 });
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
+  const [negotiationProposedPrice, setNegotiationProposedPrice] = useState("");
+  const [negotiationEmail, setNegotiationEmail] = useState("");
+  const [negotiationNote, setNegotiationNote] = useState("");
+  const [isSubmittingNegotiation, setIsSubmittingNegotiation] = useState(false);
+  const [negotiationStatus, setNegotiationStatus] = useState<"pending" | "accepted" | "rejected" | null>(null);
+  const [isCheckingResponse, setIsCheckingResponse] = useState(false);
+  const [showLockConfirm, setShowLockConfirm] = useState(false);
 
-  const merchant = lockData.merchants;
-  const tag = lockData.tags;
+  const router = useRouter();
+  const merchant = lockData?.merchants;
+  const tag = lockData?.tags;
+
+  if (!lockData || !merchant || !tag) {
+    return (
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-10 text-center border border-slate-200/80">
+          <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-slate-900">Invalid or expired tag</h2>
+          <p className="text-sm text-slate-500 mt-2">This price tag may have been removed. Ask the merchant for a new link.</p>
+        </div>
+      </main>
+    );
+  }
+
   const isRestricted = merchant.integrity_status === "RESTRICTED";
+  const priceNegotiable = lockData.price_negotiable ?? true;
 
   // Lock's payment method (set by merchant when creating): MANUAL or PAYSTACK
   const lockPaymentMethod = (lockData.payment_method || "MANUAL").toUpperCase();
@@ -281,6 +317,42 @@ export default function VerifyClient({
     toast.info("Payment cancelled");
   };
 
+  const handleSubmitNegotiation = async () => {
+    const price = parseFloat(negotiationProposedPrice.replace(/,/g, ""));
+    if (!Number.isFinite(price) || price <= 0) {
+      toast.error("Enter a valid price.");
+      return;
+    }
+    const email = negotiationEmail.trim().toLowerCase();
+    if (!email) {
+      toast.error("Enter your email so we can notify you when the merchant responds.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    setIsSubmittingNegotiation(true);
+    try {
+      const result = await submitPriceRequestAction({
+        lockId: lockData.id,
+        proposedPrice: price,
+        buyerEmail: email,
+        note: negotiationNote.trim() || undefined,
+      });
+      if (result.success) {
+        setNegotiationStatus("pending");
+        toast.success("Negotiation sent. We'll email you when the merchant responds.");
+      } else {
+        toast.error(result.message);
+      }
+    } catch {
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmittingNegotiation(false);
+    }
+  };
+
   const handleStartValidity = async (): Promise<boolean> => {
     setIsStartingValidity(true);
     try {
@@ -340,10 +412,11 @@ export default function VerifyClient({
     );
   }
 
-  const brandColor = merchant.brand_color || "#ea580c";
+  const merchantColor = merchant.brand_color || "#ea580c";
   const logoUrl = merchant.logo_url;
   const useBrandedTag = lockData.use_branded_tag ?? true;
   const hasBranding = useBrandedTag && (logoUrl || merchant.business_name);
+  const brandColor = hasBranding ? merchantColor : PEGTAG_BRAND_COLOR;
   const logoFullUrl =
     logoUrl && process.env.NEXT_PUBLIC_SUPABASE_URL
       ? logoUrl.startsWith("http")
@@ -354,7 +427,7 @@ export default function VerifyClient({
   return (
     <main className="min-h-screen bg-slate-100 flex flex-col items-center py-10 sm:py-14 px-4 font-sans">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden">
-        {/* Price header — matches PegTagCard: orange header + PegTagLogo when no merchant branding */}
+        {/* Brand header — PegTag or merchant color */}
         <div
           className="relative pt-8 pb-8 px-6 sm:pt-10 sm:pb-10 sm:px-10 text-white"
           style={{ backgroundColor: brandColor }}
@@ -392,6 +465,11 @@ export default function VerifyClient({
               {lockData.includes_vat ? "VAT inclusive" : "VAT exclusive"}
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[10px] font-medium text-white/85">
+              {!hasBranding && (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white/15 text-white/90 font-semibold uppercase tracking-widest">
+                  PegTag
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
                 Trust {lockData.trust_score_snapshot != null ? Math.round(Number(lockData.trust_score_snapshot)) : "—"}
@@ -469,19 +547,174 @@ export default function VerifyClient({
           <div className="space-y-5 min-h-0">
             {validityNotStarted && (showPaystack || showManualUpload) && (
               <div className="space-y-4">
+                {priceNegotiable && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <MessageCircle className="w-4 h-4 text-slate-600 shrink-0" />
+                      <p className="text-xs font-bold uppercase text-slate-600 tracking-widest">Negotiate price</p>
+                    </div>
+                    {negotiationStatus === "rejected" && (
+                      <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-3 mb-3">
+                        <p className="text-sm text-amber-800 font-medium">
+                          The merchant declined your offer. You can propose again or lock at the current price.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setNegotiationStatus(null)}
+                          className="text-xs font-semibold text-amber-700 mt-1 hover:underline"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    )}
+                    {negotiationStatus === "pending" ? (
+                      <div className="space-y-3">
+                        <p className="text-sm text-slate-600 font-medium">
+                          Negotiation sent. Check below for the merchant&apos;s response.
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            setIsCheckingResponse(true);
+                            try {
+                              const result = await getNegotiationStatusAction(lockData.id);
+                              if (result.status === "ACCEPTED") {
+                                toast.success("Price updated! Refreshing…");
+                                router.refresh();
+                              } else if (result.status === "REJECTED") {
+                                setNegotiationStatus("rejected");
+                                toast.info("The merchant declined your offer.");
+                              } else if (result.status === "PENDING") {
+                                toast.info("Still waiting. The merchant hasn't responded yet.");
+                              } else {
+                                toast.info("Couldn't find negotiation status. Refresh the page.");
+                                setNegotiationStatus(null);
+                              }
+                            } catch {
+                              toast.error("Couldn't check. Try again.");
+                            } finally {
+                              setIsCheckingResponse(false);
+                            }
+                          }}
+                          disabled={isCheckingResponse}
+                          className="w-full"
+                        >
+                          {isCheckingResponse ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            "Check for response"
+                          )}
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="negotiation-email" className="text-xs font-medium text-slate-600">
+                            Your email (we&apos;ll notify you when the merchant responds)
+                          </Label>
+                          <Input
+                            id="negotiation-email"
+                            type="email"
+                            inputMode="email"
+                            placeholder="you@example.com"
+                            value={negotiationEmail}
+                            onChange={(e) => setNegotiationEmail(e.target.value)}
+                            className="text-sm h-10"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <div className="relative flex-1">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-medium">₦</span>
+                            <Input
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="Your offer"
+                              value={negotiationProposedPrice}
+                              onChange={(e) => {
+                                const v = e.target.value.replace(/[^\d]/g, "");
+                                if (!v) {
+                                  setNegotiationProposedPrice("");
+                                  return;
+                                }
+                                const num = parseInt(v, 10);
+                                setNegotiationProposedPrice(isNaN(num) ? "" : num.toLocaleString("en-NG"));
+                              }}
+                              className="pl-8 h-11 font-semibold"
+                            />
+                          </div>
+                          <Button
+                            onClick={handleSubmitNegotiation}
+                            disabled={isSubmittingNegotiation || !negotiationProposedPrice.trim() || !negotiationEmail.trim() || needsBuyerCaptcha}
+                            variant="outline"
+                            className="shrink-0 h-11 border-slate-300"
+                          >
+                            {isSubmittingNegotiation ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send"}
+                          </Button>
+                        </div>
+                        <Input
+                          type="text"
+                          placeholder="Optional note to merchant"
+                          value={negotiationNote}
+                          onChange={(e) => setNegotiationNote(e.target.value)}
+                          maxLength={500}
+                          className="text-sm h-10"
+                        />
+                      </>
+                    )}
+                  </div>
+                )}
                 <p className="text-sm text-slate-500 text-center leading-relaxed">
                   {showManualUpload
                     ? `Click below to start your ${lockData.validity_minutes ?? "X"}-minute payment window. Account details will appear above. Transfer, then upload your receipt.`
                     : `Click below to start your ${lockData.validity_minutes ?? "X"}-minute payment window. Complete payment before time runs out.`}
                 </p>
                 <Button
-                  onClick={handleStartValidity}
+                  onClick={() => setShowLockConfirm(true)}
                   disabled={isStartingValidity || needsBuyerCaptcha}
                   className="w-full h-14 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl"
                 >
                   {isStartingValidity ? <Loader2 className="w-5 h-5 animate-spin" /> : <Clock className="w-5 h-5 shrink-0" />}
                   <span className="ml-2">Lock price for {lockData.validity_minutes ?? "X"} min</span>
                 </Button>
+                <AlertDialog
+                  open={showLockConfirm}
+                  onOpenChange={(open) => {
+                    if (!open && isStartingValidity) return; // Don't close while locking
+                    setShowLockConfirm(open);
+                  }}
+                >
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Lock and pay?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        You&apos;re about to start your {lockData.validity_minutes ?? "X"}-minute payment window at {formatNaira(lockData.final_price)}.
+                        {showManualUpload
+                          ? " Account details will appear and you must transfer within the window, then upload your receipt."
+                          : " Complete payment before time runs out."}
+                        Are you sure you want to proceed?
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={async (e) => {
+                          e.preventDefault();
+                          const ok = await handleStartValidity();
+                          if (ok) setShowLockConfirm(false);
+                        }}
+                        disabled={isStartingValidity}
+                        className="bg-amber-600 hover:bg-amber-700"
+                      >
+                        {isStartingValidity ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          "Yes, lock and pay"
+                        )}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             )}
             {!validityNotStarted && showPaystack && (

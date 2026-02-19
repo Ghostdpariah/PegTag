@@ -117,7 +117,9 @@ export interface PegTagData {
   trustScoreSnapshot?: number; // Merchant trust at lock creation (0–100)
   includesVat?: boolean; // true = VAT inclusive, false = VAT exclusive
   useBrandedTag?: boolean; // true = show merchant branding, false = PegTag branding
+  priceNegotiable?: boolean; // true = buyer can request different price before locking
   viewCount?: number; // number of times verify page was opened (buyer interest)
+  status?: LockStatus; // from DB when available (ACTIVE, PAID, EXPIRED, etc.)
 }
 
 export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
@@ -142,6 +144,8 @@ export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
         : undefined,
     includesVat: lockRow.includes_vat ?? false,
     useBrandedTag: lockRow.use_branded_tag ?? true,
+    priceNegotiable: lockRow.price_negotiable ?? true,
     viewCount: lockRow.view_count != null ? Number(lockRow.view_count) : 0,
+    status: lockRow.status as LockStatus | undefined,
   };
 }

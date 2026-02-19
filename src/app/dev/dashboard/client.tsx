@@ -23,12 +23,14 @@ const MOCK_TAGS: PegTagData[] = [
     margin: 15,
     pegCurrency: "USD",
     protectionMode: "protected",
-    validUntil: VALIDITY_NOT_STARTED, // Awaiting buyer — Update price button visible
+    validUntil: VALIDITY_NOT_STARTED,
     createdAt: new Date().toISOString(),
     riskScoreSnapshot: 10,
     fxRateSnapshot: 1620,
     trustScoreSnapshot: 92,
     includesVat: true,
+    status: "ACTIVE", // Green accent bar — buyer can pay
+    useBrandedTag: true, // Branded — shows merchant color when tier allows
   },
   {
     id: "LOCK-D4E5F6",
@@ -45,6 +47,8 @@ const MOCK_TAGS: PegTagData[] = [
     fxRateSnapshot: 1540,
     trustScoreSnapshot: 88,
     includesVat: false,
+    status: "EXPIRED", // Red accent bar
+    useBrandedTag: false, // PegTag — orange card
   },
 ];
 
@@ -84,7 +88,7 @@ const MOCK_TRENDS = (() => {
 export default function DevDashboardClient() {
   const searchParams = useSearchParams();
 
-  const [tier, setTier] = useState<SubscriptionTier>("free");
+  const [tier, setTier] = useState<SubscriptionTier>("growth");
   const [trust, setTrust] = useState(100);
 
   // Initialize from URL on mount (optional, for deep links)

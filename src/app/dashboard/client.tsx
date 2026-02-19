@@ -85,6 +85,14 @@ interface DashboardClientProps {
     final_price: number | null;
     created_at: string;
   }>;
+  priceRequests?: Array<{
+    id: string;
+    lock_id: string;
+    proposed_price: number;
+    note: string | null;
+    product_name: string | null;
+    created_at: string;
+  }>;
 }
 
 export default function DashboardClient({
@@ -96,6 +104,7 @@ export default function DashboardClient({
   staleRateCount = 0,
   userEmail,
   notifications = [],
+  priceRequests = [],
 }: DashboardClientProps) {
   const router = useRouter();
   const [tags, setTags] = useState(initialTags || []);
@@ -261,6 +270,7 @@ export default function DashboardClient({
                 estimatedSavings={formatNaira(metrics.estimatedMonthlySavings)}
                 onUpgradeClick={() => setShowUpgrade(true)}
                 buyerLockedNotifications={notifications.filter((n) => n.type === "BUYER_LOCKED")}
+                priceRequests={priceRequests}
                 staleRateCount={isFreeTier ? 0 : staleRateCount}
                 hideStaleRatesInPopover={
                   merchantData.subscription_tier === "growth" ||

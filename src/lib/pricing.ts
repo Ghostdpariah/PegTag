@@ -242,8 +242,9 @@ export async function scrapeBinanceAndOfficial(
       : 0;
 
   if (spotRateForCurrency > 0) {
+    const rate = Math.round((spotRateForCurrency * markup) * 100) / 100;
     return {
-      rate: Math.floor(spotRateForCurrency * markup),
+      rate,
       status: "LIVE_SINGLE",
       bufferBps: 300,
       source: "Binance Spot (Fallback)",
@@ -258,8 +259,9 @@ export async function scrapeBinanceAndOfficial(
 
   if (exchangerateForCurrency > 0) {
     console.info("[Oracle] Using ExchangeRate-API fallback", { currency, source: "open.er-api.com" });
+    const rate = Math.round((exchangerateForCurrency * markup) * 100) / 100;
     return {
-      rate: Math.floor(exchangerateForCurrency * markup),
+      rate,
       status: "LIVE_SINGLE",
       bufferBps: 300,
       source: "ExchangeRate-API (Binance Failed)",
@@ -277,7 +279,7 @@ export async function scrapeBinanceAndOfficial(
     ) {
       console.info("[Oracle] Using last cached rate", { currency, ageMs: Date.now() - new Date(lastCached.updatedAt).getTime() });
       return {
-        rate: Math.floor(lastCached.rate),
+        rate: lastCached.rate,
         status: "STALE",
         bufferBps: 300,
         source: "Last Cached (Scrape Failed)",
@@ -304,8 +306,10 @@ export async function scrapeBinanceAndOfficial(
         PRICING_CONFIG.SPREAD_THRESHOLD_PCT / 100
       : false;
 
+  // Keep 2 decimal precision for % change detection; display still rounds to whole Naira
+  const rate = Math.round(finalRate * 100) / 100;
   return {
-    rate: Math.floor(finalRate),
+    rate,
     status: sources.length > 1 ? "LIVE_TRIANGULATED" : "LIVE_SINGLE",
     bufferBps: isVolatile ? 300 : 150,
     source: sources.join("+"),

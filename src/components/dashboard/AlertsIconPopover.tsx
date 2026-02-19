@@ -1,6 +1,8 @@
 "use client";
 
-import { Bell, AlertTriangle, ArrowRight, Tag } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Bell, AlertTriangle, ArrowRight, Tag, MessageCircle, Loader2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -10,6 +12,8 @@ import {
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatNaira } from "@/lib/pegtag";
+import { acceptPriceRequestAction, rejectPriceRequestAction } from "@/app/actions/negotiation";
+import { toast } from "sonner";
 
 type BuyerLockedNotification = {
   id: string;
@@ -20,12 +24,22 @@ type BuyerLockedNotification = {
   created_at: string;
 };
 
+type PriceRequest = {
+  id: string;
+  lock_id: string;
+  proposed_price: number;
+  note: string | null;
+  product_name: string | null;
+  created_at: string;
+};
+
 interface AlertsIconPopoverProps {
   disputesAway: number;
   manualDisputeRate: number;
   estimatedSavings: string;
   onUpgradeClick?: () => void;
   buyerLockedNotifications?: BuyerLockedNotification[];
+  priceRequests?: PriceRequest[];
   staleRateCount?: number;
   /** Growth/Business have VolatilityReportCard—skip stale rates in popover */
   hideStaleRatesInPopover?: boolean;
@@ -38,16 +52,59 @@ export function AlertsIconPopover({
   estimatedSavings,
   onUpgradeClick,
   buyerLockedNotifications = [],
+  priceRequests = [],
   staleRateCount = 0,
   hideStaleRatesInPopover = false,
   className,
 }: AlertsIconPopoverProps) {
+  const router = useRouter();
+  const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
+
   const hasDisputesAlert = disputesAway > 0 && disputesAway <= 2;
   const hasUpgradeAlert = manualDisputeRate >= 20 && estimatedSavings;
   const buyerLocked = buyerLockedNotifications.slice(0, 3);
   const hasBuyerLocked = buyerLocked.length > 0;
+  const activePriceRequests = priceRequests.filter((r) => !dismissedIds.has(r.id));
+  const hasPriceRequests = activePriceRequests.length > 0;
   const hasStaleRates = !hideStaleRatesInPopover && staleRateCount > 0;
-  const hasAnyAlert = hasDisputesAlert || hasUpgradeAlert || hasBuyerLocked || hasStaleRates;
+  const hasAnyAlert = hasDisputesAlert || hasUpgradeAlert || hasBuyerLocked || hasPriceRequests || hasStaleRates;
+
+  const handleAccept = async (req: PriceRequest) => {
+    setRespondingId(req.id);
+    try {
+      const result = await acceptPriceRequestAction(req.id);
+      if (result.success) {
+        setDismissedIds((prev) => new Set(prev).add(req.id));
+        toast.success(`Price updated to ${formatNaira(req.proposed_price)}`);
+        router.refresh();
+      } else {
+        toast.error(result.message);
+      }
+    } catch {
+      toast.error("Something went wrong.");
+    } finally {
+      setRespondingId(null);
+    }
+  };
+
+  const handleReject = async (req: PriceRequest) => {
+    setRespondingId(req.id);
+    try {
+      const result = await rejectPriceRequestAction(req.id);
+      if (result.success) {
+        setDismissedIds((prev) => new Set(prev).add(req.id));
+        toast.success("Request rejected");
+        router.refresh();
+      } else {
+        toast.error(result.message);
+      }
+    } catch {
+      toast.error("Something went wrong.");
+    } finally {
+      setRespondingId(null);
+    }
+  };
 
   return (
     <Popover>
@@ -75,6 +132,63 @@ export function AlertsIconPopover({
           </span>
         </div>
         <div className="max-h-64 overflow-y-auto">
+          {hasPriceRequests && activePriceRequests.map((req) => (
+            <div
+              key={req.id}
+              className="flex items-start gap-3 p-4 border-b border-slate-100 last:border-0"
+            >
+              <MessageCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-slate-800">
+                  Negotiation: {req.product_name || "Product"} — {formatNaira(req.proposed_price)}
+                </p>
+                {req.note && (
+                  <p className="text-xs text-slate-500 mt-1 truncate" title={req.note}>
+                    &ldquo;{req.note}&rdquo;
+                  </p>
+                )}
+                <div className="flex gap-2 mt-2">
+                  <Button
+                    size="sm"
+                    variant="default"
+                    className="h-7 px-2 text-xs bg-emerald-600 hover:bg-emerald-700"
+                    onClick={() => handleAccept(req)}
+                    disabled={respondingId !== null}
+                  >
+                    {respondingId === req.id ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <>
+                        <Check className="w-3 h-3 mr-1" />
+                        Accept
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2 text-xs border-slate-200"
+                    onClick={() => handleReject(req)}
+                    disabled={respondingId !== null}
+                  >
+                    {respondingId === req.id ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <>
+                        <X className="w-3 h-3 mr-1" />
+                        Reject
+                      </>
+                    )}
+                  </Button>
+                  <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs text-slate-600 ml-auto">
+                    <Link href={`/verify/${req.lock_id}`}>
+                      View <ArrowRight className="w-3 h-3 ml-0.5" />
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
           {hasBuyerLocked && buyerLocked.map((n) => (
             <Link
               key={n.id}

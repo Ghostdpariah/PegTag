@@ -131,8 +131,8 @@ export function AddTagToImageButton({
         tagImg.src = tagDataUrl;
       });
 
-      const pad = 20;
-      const tagWidth = Math.min(productImg.width * 0.45, 320);
+      const pad = 24;
+      const tagWidth = Math.min(productImg.width * 0.55, 480);
       const tagHeight = (tagImg.height / tagImg.width) * tagWidth;
 
       const canvas = document.createElement("canvas");

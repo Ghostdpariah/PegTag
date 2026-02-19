@@ -69,7 +69,10 @@ export async function updateBankDetailsAction(formData: FormData) {
       })
       .eq("id", user.id);
 
-    if (error) throw error;
+    if (error) {
+      console.error("Bank Details DB Error:", error);
+      return { success: false, message: error.message ?? "Update failed" };
+    }
 
     revalidatePath("/dashboard");
     revalidatePath("/verify/[id]", "page");

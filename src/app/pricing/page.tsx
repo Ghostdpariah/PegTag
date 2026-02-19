@@ -155,10 +155,18 @@ export default function PricingPage() {
                     : "border-slate-200 hover:border-slate-300 hover:shadow-lg",
                 )}
               >
-                {tier.popular && (
+                {tier.badge && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <span className="inline-flex items-center gap-1 bg-orange-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
-                      <Sparkles className="w-3 h-3" /> Best Value
+                      {tier.badge === "Most Popular" && <Sparkles className="w-3 h-3" />}
+                      {tier.badge}
+                    </span>
+                  </div>
+                )}
+                {tier.key === "business" && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                    <span className="inline-flex items-center bg-slate-200 text-slate-600 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+                      Coming soon
                     </span>
                   </div>
                 )}
@@ -211,19 +219,29 @@ export default function PricingPage() {
                   ))}
                 </ul>
 
-                <Link href={`/auth?tier=${tier.key}`} className="mt-auto block">
+                {tier.key === "business" ? (
                   <Button
-                    variant={tier.popular ? "default" : "outline"}
-                    className={cn(
-                      "w-full h-12 rounded-xl font-bold transition-all duration-200",
-                      tier.popular
-                        ? "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white border-0 shadow-md"
-                        : "border-slate-200 hover:border-slate-900 hover:bg-slate-50 hover:scale-[1.02]",
-                    )}
+                    variant="outline"
+                    disabled
+                    className="mt-auto w-full h-12 rounded-xl font-bold border-slate-200 bg-slate-50 text-slate-500 cursor-not-allowed"
                   >
-                    {tier.ctaText}
+                    Coming soon
                   </Button>
-                </Link>
+                ) : (
+                  <Link href={`/auth?tier=${tier.key}`} className="mt-auto block">
+                    <Button
+                      variant={tier.popular ? "default" : "outline"}
+                      className={cn(
+                        "w-full h-12 rounded-xl font-bold transition-all duration-200",
+                        tier.popular
+                          ? "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white border-0 shadow-md"
+                          : "border-slate-200 hover:border-slate-900 hover:bg-slate-50 hover:scale-[1.02]",
+                      )}
+                    >
+                      {tier.ctaText}
+                    </Button>
+                  </Link>
+                )}
               </motion.div>
             );
           })}

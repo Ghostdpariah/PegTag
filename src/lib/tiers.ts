@@ -23,6 +23,7 @@ export interface TierConfig {
   support: string;
   ctaText: string;
   popular?: boolean;
+  badge?: string; // e.g. "Most Popular", "Best Value"
 }
 
 export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
@@ -64,12 +65,13 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     support: "Email Support",
     ctaText: "Get Starter",
     popular: true,
+    badge: "Most Popular",
   },
   growth: {
     key: "growth",
     name: "Growth",
     tagline: "Best value above 100 locks/mo.",
-    price: 20000,
+    price: 15000,
     priceLabel: "mo",
     locks: 250,
     lockLabel: "Active Locks",
@@ -84,6 +86,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     seats: "single",
     support: "Priority Support",
     ctaText: "Go Growth",
+    badge: "Best Value",
   },
   business: {
     key: "business",

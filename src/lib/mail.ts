@@ -351,3 +351,131 @@ export async function sendBuyerLockedPriceEmail(
     return { success: false, error };
   }
 }
+
+/**
+ * 📧 Notify merchant when a buyer submits a price negotiation request.
+ */
+export async function sendMerchantPriceRequestEmail(
+  merchantEmail: string,
+  data: { productName: string; proposedPrice: number; lockId: string },
+) {
+  const { productName, proposedPrice, lockId } = data;
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(proposedPrice);
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
+  const dashboardUrl = `${baseUrl}/dashboard`;
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [merchantEmail],
+      subject: `📩 Price request: ${productName} — ${formattedPrice}`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px;">Price request</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              A buyer has requested a different price for <strong>${productName}</strong>: <strong>${formattedPrice}</strong>.
+            </p>
+            <p style="color: #475569; line-height: 1.6;">
+              Accept or reject in your dashboard. We'll notify the buyer by email when you respond.
+            </p>
+            <a href="${dashboardUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Merchant price request email error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
+ * 📧 Notify buyer when merchant accepts their price request.
+ */
+export async function sendNegotiationAcceptedEmail(
+  buyerEmail: string,
+  data: { productName: string; newPrice: number; verifyUrl: string },
+) {
+  const { productName, newPrice, verifyUrl } = data;
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(newPrice);
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [buyerEmail],
+      subject: `✓ Your price was accepted — ${productName} at ${formattedPrice}`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px;">Price accepted</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              The merchant accepted your offer for <strong>${productName}</strong> at <strong>${formattedPrice}</strong>.
+            </p>
+            <p style="color: #475569; line-height: 1.6;">
+              You can lock the price and complete payment at the link below.
+            </p>
+            <a href="${verifyUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View tag & pay</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Negotiation accepted email error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
+ * 📧 Notify buyer when merchant rejects their price request.
+ */
+export async function sendNegotiationRejectedEmail(
+  buyerEmail: string,
+  data: { productName: string; verifyUrl: string },
+) {
+  const { productName, verifyUrl } = data;
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [buyerEmail],
+      subject: `Update on your price request — ${productName}`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px;">Price request update</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              The merchant declined your offer for <strong>${productName}</strong>. You can still view the current price and lock to pay, or submit a new offer.
+            </p>
+            <a href="${verifyUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View tag</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Negotiation rejected email error:", error);
+    return { success: false, error };
+  }
+}

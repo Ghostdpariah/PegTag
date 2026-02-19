@@ -20,11 +20,11 @@ export function Navbar({ user = null }: NavbarProps) {
   const isSignedIn = !!user;
 
   const navLinks = [
-    // { label: "How we protect you", href: "/protection" },
     { label: "Features", href: "/features" },
     { label: "How It Works", href: "/how-it-works" },
     { label: "Pricing", href: "/pricing" },
     { label: "Terms of Service", href: "/terms" },
+    { label: "Help", href: "/help" },
   ];
 
   return (

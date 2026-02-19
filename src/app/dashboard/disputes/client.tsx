@@ -126,7 +126,7 @@ export default function DisputesClient({
                   </span>
                 </div>
                 <h3 className="text-lg font-black text-slate-900 uppercase">
-                  {lock.tags.product_name}
+                  {lock.tags?.product_name ?? "Product"}
                 </h3>
                 <p className="text-2xl font-black text-orange-600 tabular-nums tracking-tight my-1">
                   {formatNaira(lock.final_price)}
@@ -140,14 +140,18 @@ export default function DisputesClient({
                 <p className="text-[10px] font-black uppercase text-slate-400 mb-2 tracking-widest">
                   Buyer Evidence
                 </p>
-                <a
-                  href={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/proofs/${lock.proof_url}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 hover:underline transition-all duration-200"
-                >
-                  <FileText className="w-4 h-4" /> View Uploaded Receipt
-                </a>
+                {lock.proof_url ? (
+                  <a
+                    href={`${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1/object/public/proofs/${lock.proof_url}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 hover:underline transition-all duration-200"
+                  >
+                    <FileText className="w-4 h-4" /> View Uploaded Receipt
+                  </a>
+                ) : (
+                  <span className="text-sm text-slate-500">No proof uploaded</span>
+                )}
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">

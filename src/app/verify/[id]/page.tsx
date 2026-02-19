@@ -87,6 +87,8 @@ export default async function VerifyPage({
     .single();
 
   if (error || !lock) notFound();
+  // Guard: join can return null if tag or merchant was deleted
+  if (!lock.tags || !lock.merchants) notFound();
 
   logViewAction(id).catch(console.error);
 

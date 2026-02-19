@@ -5,7 +5,7 @@ import { Navbar } from "@/components/landing/Navbar";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import type { User } from "@supabase/supabase-js";
 
-const MARKETING_PATHS = ["/", "/pricing", "/how-it-works", "/features", "/terms", "/protection"];
+const MARKETING_PATHS = ["/", "/pricing", "/how-it-works", "/features", "/terms", "/privacy", "/help", "/support", "/protection"];
 
 interface HeaderSwitcherProps {
   user: User | null;

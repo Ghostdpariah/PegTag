@@ -39,25 +39,48 @@ export async function verifySubscriptionUpgradeAction(
     return { success: false, message: "Invalid subscription reference" };
   }
 
+  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!secretKey?.trim()) {
+    console.error("PAYSTACK_SECRET_KEY missing");
+    return { success: false, message: "Payment verification unavailable. Contact support." };
+  }
+
   try {
     // 2. Verify with Paystack Server
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     const verifyRes = await fetch(
       `https://api.paystack.co/transaction/verify/${reference}`,
       {
-        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+        headers: { Authorization: `Bearer ${secretKey}` },
         cache: "no-store",
+        signal: controller.signal,
       },
     );
+    clearTimeout(timeoutId);
 
-    const verifyData = await verifyRes.json();
+    if (!verifyRes.ok) {
+      const text = await verifyRes.text();
+      console.error("Paystack verify non-OK:", verifyRes.status, text?.slice(0, 200));
+      return { success: false, message: "Payment verification failed. Try again or contact support." };
+    }
 
-    if (!verifyData.status || verifyData.data.status !== "success") {
+    let verifyData: { status?: boolean; data?: { status?: string; amount?: number } };
+    try {
+      verifyData = await verifyRes.json();
+    } catch {
+      return { success: false, message: "Invalid response from payment provider." };
+    }
+
+    const data = verifyData?.data;
+    if (!verifyData?.status || data?.status !== "success") {
       return { success: false, message: "Payment verification failed" };
     }
 
     // 3. Verify Amount Paid Matches Tier Price
     // Paystack returns amount in Kobo (Naira * 100)
-    const paidAmount = verifyData.data.amount / 100;
+    const amountKobo = data?.amount;
+    const paidAmount = typeof amountKobo === "number" ? amountKobo / 100 : 0;
     if (paidAmount < tierConfig.price) {
       return {
         success: false,

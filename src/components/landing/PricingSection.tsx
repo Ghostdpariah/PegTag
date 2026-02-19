@@ -18,6 +18,7 @@ const plans: Array<{
   ctaVariant: "outline" | "default";
   popular: boolean;
   badge?: string; // e.g. "Most Popular", "Best Value"
+  comingSoon?: boolean;
   features: FeatureItem[];
   icon: typeof Zap;
 }> = [
@@ -70,7 +71,7 @@ const plans: Array<{
   {
     tierKey: "growth",
     name: "Growth",
-    price: "₦20,000",
+    price: "₦15,000",
     period: "/mo",
     description: "Best value above 100 locks/mo. ₦50 less per extra lock.",
     cta: "Get Growth",
@@ -95,9 +96,10 @@ const plans: Array<{
     price: "Custom",
     period: "",
     description: "For enterprise teams.",
-    cta: "Contact Sales",
+    cta: "Coming soon",
     ctaVariant: "outline",
     popular: false,
+    comingSoon: true,
     features: [
       "Everything in Growth, plus:",
       "Unlimited Active Locks",
@@ -146,9 +148,12 @@ export function PricingSection() {
                   : "border-border hover:border-primary/20",
               )}
             >
-              {plan.badge && (
-                <div className="bg-primary text-primary-foreground text-center py-1.5 text-[10px] font-black uppercase tracking-widest">
-                  {plan.badge}
+              {(plan.badge || plan.comingSoon) && (
+                <div className={cn(
+                  "text-center py-1.5 text-[10px] font-black uppercase tracking-widest",
+                  plan.comingSoon ? "bg-slate-200 text-slate-600" : "bg-primary text-primary-foreground",
+                )}>
+                  {plan.comingSoon ? "Coming soon" : plan.badge}
                 </div>
               )}
 
@@ -208,21 +213,31 @@ export function PricingSection() {
 
                 {/* CTA */}
                 <div className="mt-8">
-                  {/* ✅ Link wrapper for pre-fetching and instant auth routing */}
-                  <Link href={`/auth?tier=${plan.tierKey}`} className="block">
+                  {plan.comingSoon ? (
                     <Button
-                      variant={plan.ctaVariant}
-                      className={cn(
-                        "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all duration-200",
-                        (plan.popular || plan.badge) &&
-                          "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white shadow-lg shadow-orange-100",
-                        !plan.popular && !plan.badge && "hover:scale-[1.02]",
-                      )}
+                      variant="outline"
+                      disabled
+                      className="w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl border-slate-200 bg-slate-50 text-slate-500 cursor-not-allowed"
                       size="lg"
                     >
-                      {plan.cta}
+                      Coming soon
                     </Button>
-                  </Link>
+                  ) : (
+                    <Link href={`/auth?tier=${plan.tierKey}`} className="block">
+                      <Button
+                        variant={plan.ctaVariant}
+                        className={cn(
+                          "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all duration-200",
+                          (plan.popular || plan.badge) &&
+                            "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white shadow-lg shadow-orange-100",
+                          !plan.popular && !plan.badge && "hover:scale-[1.02]",
+                        )}
+                        size="lg"
+                      >
+                        {plan.cta}
+                      </Button>
+                    </Link>
+                  )}
                 </div>
               </div>
             </motion.div>

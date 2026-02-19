@@ -139,18 +139,18 @@ export function OracleRateDisplay({
       </div>
 
       <div className="text-right">
-        <div className="flex items-baseline justify-end gap-2">
-          <div className="text-xl font-black tracking-tight leading-none">
+        <div className="relative inline-flex items-baseline">
+          <div className="text-xl font-black tracking-tight leading-none inline-flex items-baseline gap-1 pr-12">
             <span className="text-[10px] align-top opacity-50 mr-0.5">₦</span>
             {rate.toLocaleString()}
-            <span className="text-[10px] font-bold opacity-50 ml-1">
+            <span className="text-[10px] font-bold opacity-50">
               /{currency}
             </span>
           </div>
           {pctChange != null && (
             <span
               className={cn(
-                "text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums shrink-0",
+                "absolute -top-0.5 right-0 text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums",
                 pctChange > 0
                   ? "bg-red-500/15 text-red-600 border border-red-300/50"
                   : pctChange < 0
