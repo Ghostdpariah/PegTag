@@ -78,7 +78,7 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-20">
+    <div className="min-h-screen bg-[#F8FAFC] pb-20">
       <div className="container mx-auto px-4 md:px-6">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-slate-900 mb-4">

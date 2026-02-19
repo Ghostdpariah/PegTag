@@ -8,9 +8,9 @@ import { Footer } from "@/components/landing/Footer";
 
 // 1. Metadata API for SEO Optimization
 export const metadata: Metadata = {
-  title: "PegTag | Financial Infrastructure for Social Commerce",
+  title: "PegTag | Trade Like a Professional",
   description:
-    "Secure, immutable price locks and behavioral vetting for high-volatility markets.",
+    "Dynamic profit models for correct pricing and replacement cost. Choose volatility protection, optional negotiation, and professional tags valid until payment. One link—built for serious vendors.",
 };
 
 export default function LandingPage() {

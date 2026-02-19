@@ -20,7 +20,7 @@ const features = [
     icon: Activity,
     title: "Pricing Model",
     description:
-      "Our pricing model is built so you price right and protect replacement cost. Live rates and layers of logic keep your margin safe.",
+      "Our dynamic profit model lets you secure replacement cost and protect your margin. You get a safe price every time—choose volatility protection or not, and the engine keeps your numbers right.",
   },
   {
     icon: Shield,

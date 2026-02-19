@@ -9,7 +9,7 @@ import { PEGTAG_BRAND_COLOR } from "@/lib/brand";
 
 export function HeroSection() {
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-4 md:pt-8">
+    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
       {/* Background Decorators */}
       <div className="absolute inset-0 bg-dot-pattern opacity-60" />
       <div className="absolute top-20 right-[10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
@@ -35,10 +35,10 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-foreground"
+            className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter text-foreground"
           >
-            <span className="leading-[0.9] block">The Volatility-Proof</span>
-            <span className="text-gradient-brand block mt-2 md:mt-4 leading-[1.2] pb-2 md:pb-3">Price Tag</span>
+            <span className="leading-[0.9] block">Trade Like a</span>
+            <span className="text-gradient-brand block mt-2 md:mt-4 leading-[1.2] pb-2 md:pb-3">Professional</span>
           </motion.h1>
 
           {/* Animated Subtitle */}
@@ -48,9 +48,7 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
           >
-            Our pricing model helps you price right and never miss profit. PegTag
-            protects your margins with layers of features so you can replace what
-            you sell while earning buyers&apos; trust.
+            Dynamic profit models help you price correctly, secure replacement cost, and protect your margin. You choose whether to be protected from exchange rate volatility. Optional negotiation keeps you in control. Share a single, shareable tag that stays valid until payment—one link, no chasing. Built for serious vendors.
           </motion.p>
 
           {/* Animated CTA Actions */}

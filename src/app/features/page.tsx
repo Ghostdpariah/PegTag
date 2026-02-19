@@ -57,7 +57,7 @@ export default function FeaturesPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pt-24 pb-20">
+    <div className="min-h-screen bg-background pb-20">
       <div className="container mx-auto px-4 md:px-6">
         {/* Header Section */}
         <div className="max-w-3xl mx-auto mb-16">
