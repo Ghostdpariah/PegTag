@@ -48,7 +48,7 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
           >
-            Dynamic profit models help you price correctly, secure replacement cost, and protect your margin. You choose whether to be protected from exchange rate volatility. Optional negotiation keeps you in control. Share a single, shareable tag that stays valid until payment—one link, no chasing. Built for serious vendors.
+            Dynamic profit models help you price correctly, secure replacement cost, and protect your margin. You choose whether to be protected from exchange rate volatility. Optional negotiation keeps you in control. Share a single, shareable tag that stays valid until payment—one link, no chasing. Built for serious merchants.
           </motion.p>
 
           {/* Animated CTA Actions */}
