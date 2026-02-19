@@ -1,5 +1,7 @@
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 
+export const dynamic = "force-dynamic";
+
 export default function DashboardLayout({
   children,
 }: {
