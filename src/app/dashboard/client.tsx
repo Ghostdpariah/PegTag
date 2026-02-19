@@ -158,7 +158,7 @@ export default function DashboardClient({
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm("Remove this lock from active ledger?")) return;
+    if (!confirm("Delete this tag?")) return;
     setIsDeleting(tagId);
     try {
       const result = await deletePegTagAction(tagId);

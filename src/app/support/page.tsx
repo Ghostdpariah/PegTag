@@ -26,7 +26,7 @@ const faqs = [
   },
   {
     q: "What does 'Lock price for X min' mean?",
-    a: "When a buyer clicks that button, they start a payment window. For that period (e.g. 15 minutes), the price is held for them. They must complete payment (Paystack or bank transfer + receipt upload) before the window expires. As the merchant, you're notified when a buyer locks: we send you an email and show the lock in your Dashboard so you know they're about to pay.",
+    a: "When a buyer clicks that button, they start a payment window (they 'lock' the price). For that period (e.g. 15 minutes), the price is held for them. They must complete payment (Paystack or bank transfer + receipt upload) before the window expires. As the merchant, you're notified when a buyer locks: we send you an email and show the tag in your Dashboard so you know they're about to pay.",
   },
   {
     q: "How does price negotiation work?",
@@ -38,7 +38,7 @@ const faqs = [
   },
   {
     q: "What happens if a buyer doesn't pay in time?",
-    a: "When the payment window expires, the lock expires. No money is taken. You can share the same tag link again or create a new tag. The buyer would need to lock again to get a new window.",
+    a: "When the payment window expires, the buyer's lock expires. No money is taken. You can share the same tag link again or create a new tag. The buyer would need to lock again to get a new window.",
   },
   {
     q: "How do I approve or reject a manual payment?",

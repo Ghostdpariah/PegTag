@@ -163,6 +163,7 @@ export default function VerifyClient({
   }
 
   const priceNegotiable = lockData.price_negotiable ?? true;
+  // payment_method set at tag creation: MANUAL = bank details + upload after lock; PAYSTACK = Paystack button after lock
   const lockPaymentMethod = normalizeLockPaymentMethod(lockData.payment_method);
   const paymentFlags = getVerifyPaymentFlags({
     lockPaymentMethod,
@@ -482,7 +483,7 @@ export default function VerifyClient({
           </div>
         </div>
 
-        {/* Bank details — shown after validity starts */}
+        {/* Bank details — only for manual tags, shown after buyer clicks "Lock and pay" */}
         {hasBankDetails && !validityNotStarted && (
           <div className="px-6 sm:px-8 py-6 border-b border-slate-100 bg-amber-50/50">
             <div className="flex items-center gap-2 mb-4">
@@ -714,6 +715,7 @@ export default function VerifyClient({
                 </AlertDialog>
               </div>
             )}
+            {/* Paystack — only for Paystack tags, shown after buyer clicks "Lock and pay" */}
             {!validityNotStarted && showPaystack && (
               <PaystackPaymentButton
                 lockId={lockData.id}
@@ -725,7 +727,7 @@ export default function VerifyClient({
                 onClose={handlePaystackClose}
               />
             )}
-            {expectsPaystackButNotConnected && (
+            {expectsPaystackButNotConnected && !showManualUpload && (
               <div className="flex items-start gap-3 p-5 rounded-xl bg-amber-50 border border-amber-100">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-sm text-amber-800 leading-relaxed">This tag requires Paystack, but the merchant hasn&apos;t connected it yet. Ask them to connect Paystack in their PegTag settings.</p>

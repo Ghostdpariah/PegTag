@@ -32,7 +32,7 @@ function formatMetadata(e: { event_type: string; metadata?: Record<string, unkno
   }
   if (e.event_type === "PROOF_UPLOADED") return "Manual proof submitted";
   if (e.event_type === "DISPUTED") return "Lock disputed by buyer";
-  if (e.event_type === "LOCK") return "Price lock created";
+  if (e.event_type === "LOCK") return "Tag created";
   return Object.keys(m).length > 0 ? JSON.stringify(m) : "";
 }
 

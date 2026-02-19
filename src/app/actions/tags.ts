@@ -185,7 +185,7 @@ export async function createPegTagAction(data: {
     // 3a. Persist VAT status, payment method, branding, and negotiability for customer-facing tag
     const useBrandedTag = tier === "free" ? false : (parsed.data.useBrandedTag ?? true);
     const priceNegotiable = parsed.data.priceNegotiable ?? true;
-    await supabaseAdmin
+    const { error: updateMetaError } = await supabaseAdmin
       .from("price_locks")
       .update({
         includes_vat: parsed.data.includeVat ?? false,
@@ -194,8 +194,12 @@ export async function createPegTagAction(data: {
         price_negotiable: priceNegotiable,
       })
       .eq("id", lockId);
+    if (updateMetaError) {
+      console.error("Create Tag: failed to persist payment_method/branding", updateMetaError);
+      return { success: false, message: "Could not save tag settings. Please try again." };
+    }
 
-    // 5. Telemetry: LOCK event (Scan → Lock → Payment Start)
+    // 5. Telemetry: tag created (buyer "lock" = when they start payment window)
     await logLockAction(lockId);
 
     revalidatePath("/dashboard");

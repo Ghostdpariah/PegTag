@@ -42,7 +42,7 @@ export default function FeaturesPage() {
     {
       icon: Database,
       title: "Immutable Audit Trail",
-      desc: "Every lock is logged through its lifecycle. Records are append-only and tamper-proof. Export a CSV with the full event history for deeper analysis.",
+      desc: "Every tag is logged through its lifecycle. Records are append-only and tamper-proof. Export a CSV with the full event history for deeper analysis.",
     },
     {
       icon: Lock,

@@ -68,7 +68,7 @@ export function TagList({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-            Active Locks
+            Your tags
           </h2>
           <span className="text-[9px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
             Merchant Dashboard
@@ -99,10 +99,10 @@ export function TagList({
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Search product or lock ID..."
+            placeholder="Search product or tag ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search tags by product name or lock ID"
+            aria-label="Search tags by product name or tag ID"
             className="pl-10 sm:pl-11 h-11 sm:h-12 bg-white rounded-xl border-slate-200 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-300 font-medium text-sm"
           />
         </div>

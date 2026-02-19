@@ -204,7 +204,7 @@ export function AlertsIconPopover({
                   )}
                 </p>
                 <span className="inline-flex items-center gap-1 mt-1.5 text-xs font-semibold text-emerald-700">
-                  View lock <ArrowRight className="w-3 h-3" />
+                  View tag <ArrowRight className="w-3 h-3" />
                 </span>
               </div>
             </Link>

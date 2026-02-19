@@ -59,7 +59,7 @@ export default async function VerifyPage({
   const { id } = await params;
   const cookieStore = await cookies();
 
-  // Use admin client so anyone with the link can view (RLS blocks anon from reading price_locks)
+  // Use admin client so anyone with the link can view (RLS blocks anon from reading price_locks).
   const { data: lock, error } = await supabaseAdmin
     .from("price_locks")
     .select(

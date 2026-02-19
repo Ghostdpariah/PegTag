@@ -17,7 +17,7 @@ export default function DevIndexPage() {
             >
               Calculator
             </Link>
-            <span className="text-slate-500 text-sm ml-2">— Price lock form</span>
+            <span className="text-slate-500 text-sm ml-2">— Create tag form</span>
           </li>
           <li>
             <Link

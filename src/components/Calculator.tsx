@@ -694,6 +694,21 @@ export function Calculator({
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [confirmedPaymentMode, setConfirmedPaymentMode] = useState<"protected" | "manual" | null>(null);
   const [showBankDetailsRequired, setShowBankDetailsRequired] = useState(false);
+  /** When user chooses manual but has no bank details, we show the dialog and create the tag after they save. */
+  const [pendingCreateAfterBankDetails, setPendingCreateAfterBankDetails] = useState<{
+    productName: string;
+    costInput: number;
+    margin: number;
+    marginMode: "on_cost" | "on_price";
+    validityMinutes: number;
+    uiMode: "protected" | "manual";
+    currentRate: number;
+    pegCurrency: CurrencyCode;
+    riskScore: number;
+    includeVat: boolean;
+    useBrandedTag: boolean;
+    priceNegotiable: boolean;
+  } | null>(null);
 
   // 🔒 SECURITY: Anti-Bot State
   const [showCaptcha, setShowCaptcha] = useState(false);
@@ -960,35 +975,45 @@ export function Calculator({
       return toast.error("Exchange rate is loading or invalid. Please wait or enter a rate.");
     }
 
-    // All tags require bank details (manual: buyer pays you; protected: payouts/refunds)
-    if (!hasBankDetails) {
-      toast.info("Add your bank account to create tags.");
-      setShowBankDetailsRequired(true);
-      return;
-    }
-
     const validityMins = parseInt(validityDuration, 10) || tierConfig.durationMax;
     const clampedValidity = Math.min(
       Math.max(validityMins, 10),
       tierConfig.durationMax,
     );
 
+    const createParams = {
+      productName,
+      costInput: totalCostVal,
+      margin: parseFloat(margin),
+      marginMode,
+      validityMinutes: clampedValidity,
+      uiMode: modeForCreate,
+      currentRate: rateForCreate as number,
+      pegCurrency,
+      riskScore,
+      includeVat,
+      useBrandedTag: canChooseBranding(merchantTier) ? useBrandedTag : false,
+      priceNegotiable,
+    };
+
+    // Manual tag requires bank details. If missing, show dialog; after save we create the tag and save details for future.
+    if (!hasBankDetails && modeForCreate === "manual") {
+      toast.info("Add your bank account to create this manual tag. It will be saved for future tags too.");
+      setPendingCreateAfterBankDetails(createParams);
+      setShowBankDetailsRequired(true);
+      return;
+    }
+
+    // Other flows (e.g. protected without bank) still prompt to add bank details but don't auto-create after save
+    if (!hasBankDetails) {
+      toast.info("Add your bank account to create tags.");
+      setShowBankDetailsRequired(true);
+      return;
+    }
+
     setIsGenerating(true);
     try {
-      const result = await createPegTagAction({
-        productName,
-        costInput: totalCostVal,
-        margin: parseFloat(margin),
-        marginMode,
-        validityMinutes: clampedValidity,
-        uiMode: modeForCreate,
-        currentRate: rateForCreate as number,
-        pegCurrency,
-        riskScore,
-        includeVat,
-        useBrandedTag: canChooseBranding(merchantTier) ? useBrandedTag : false,
-        priceNegotiable,
-      });
+      const result = await createPegTagAction(createParams);
 
       if (!result.success) {
         if (result.limitReached) {
@@ -1095,11 +1120,43 @@ export function Calculator({
     <div className="space-y-4 relative" aria-busy={isGenerating} aria-live="polite">
       <BankDetailsDialog
         isOpen={showBankDetailsRequired}
-        onClose={() => setShowBankDetailsRequired(false)}
-        currentBank={currentBank}
-        onSuccess={() => {
-          onBankDetailsSaved?.();
+        onClose={() => {
           setShowBankDetailsRequired(false);
+          setPendingCreateAfterBankDetails(null);
+        }}
+        currentBank={currentBank}
+        onSuccess={async () => {
+          if (pendingCreateAfterBankDetails) {
+            setIsGenerating(true);
+            try {
+              const result = await createPegTagAction(pendingCreateAfterBankDetails);
+              if (result.success && result.tag) {
+                setGeneratedTag(result.tag);
+                setConfirmedPaymentMode(null);
+                toast.success("Tag created. Bank details saved for future tags.");
+              } else if (!result.success) {
+                if (result.limitReached) {
+                  toast.error("Lock limit reached. Upgrade to continue.");
+                  onUpgradeTrigger?.();
+                } else if (result.message === "Session expired. Please sign in again.") {
+                  toast.error("Session expired. Please sign in again.");
+                  onSessionExpired?.();
+                } else {
+                  toast.error(result.message ?? "Could not create tag.");
+                }
+              }
+            } catch {
+              toast.error("Something went wrong. Please try again.");
+            } finally {
+              setPendingCreateAfterBankDetails(null);
+              setShowBankDetailsRequired(false);
+              setIsGenerating(false);
+            }
+            onBankDetailsSaved?.();
+          } else {
+            setShowBankDetailsRequired(false);
+            onBankDetailsSaved?.();
+          }
         }}
       />
 

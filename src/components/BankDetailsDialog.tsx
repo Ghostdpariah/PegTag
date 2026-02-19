@@ -19,8 +19,8 @@ interface BankDetailsDialogProps {
     bank_account_number?: string | null;
     bank_account_name?: string | null;
   };
-  /** Called after successful save. Use instead of reload when embedded in create flow. */
-  onSuccess?: () => void;
+  /** Called after successful save. May be async (e.g. create tag). Use instead of reload when embedded in create flow. */
+  onSuccess?: () => void | Promise<void>;
 }
 
 export function BankDetailsDialog({
@@ -39,7 +39,7 @@ export function BankDetailsDialog({
     const result = await updateBankDetailsAction(formData);
     if (result.success) {
       toast.success("Bank details saved");
-      onSuccess?.();
+      await onSuccess?.();
       onClose();
       if (!onSuccess) {
         router.refresh();

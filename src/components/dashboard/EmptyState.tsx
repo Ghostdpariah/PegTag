@@ -30,12 +30,12 @@ export function EmptyState() {
             Ledger Empty
           </h3>
           <p className="text-sm text-slate-500 font-medium">
-            Create your first price lock to start tracking FX-protected prices.
+            Create your first tag to start tracking FX-protected prices.
           </p>
         </div>
         <Link href="/create">
           <Button className="bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl h-12 px-8 shadow-lg shadow-orange-500/20 hover:shadow-orange-500/30 transition-shadow">
-            <Plus className="h-4 w-4 mr-2" /> Create Lock
+            <Plus className="h-4 w-4 mr-2" /> Create tag
           </Button>
         </Link>
       </div>

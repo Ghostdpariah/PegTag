@@ -36,7 +36,7 @@ export default function AboutPage() {
             {
               icon: Shield,
               title: "Our Solution",
-              desc: "We provide an immutable price lock. A 'Peg' that ensures the price on the tag always matches the cost of replacement.",
+              desc: "We provide an immutable locked price. A 'Peg' that ensures the price on the tag always matches the cost of replacement.",
             },
             {
               icon: Users,
