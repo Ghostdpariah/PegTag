@@ -18,10 +18,10 @@ export default async function CreateTagPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth");
 
-  // Fetch Merchant Tier + Branding + Bank Details (Layer 1)
+  // Fetch Merchant Tier + Branding + Bank Details + Paystack (Layer 1)
   const { data: merchant } = await supabaseAdmin
     .from("merchants")
-    .select("subscription_tier, brand_color, logo_url, business_name, bank_name, bank_account_number, bank_account_name")
+    .select("subscription_tier, brand_color, logo_url, business_name, bank_name, bank_account_number, bank_account_name, paystack_public_key")
     .eq("id", user.id)
     .single();
 
@@ -34,6 +34,7 @@ export default async function CreateTagPage() {
     merchant?.bank_account_number &&
     merchant?.bank_account_name
   );
+  const paystackConfigured = !!((merchant?.paystack_public_key ?? "") as string).trim();
   const currentBank = {
     bank_name: merchant?.bank_name ?? null,
     bank_account_number: merchant?.bank_account_number ?? null,
@@ -58,6 +59,7 @@ export default async function CreateTagPage() {
         customLogo={logoUrl}
         businessName={businessName}
         hasBankDetails={hasBankDetails}
+        paystackConfigured={paystackConfigured}
         currentBank={currentBank}
       />
     </div>

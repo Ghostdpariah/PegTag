@@ -62,6 +62,12 @@ export function getCreateTagBlockers(
   }
 
   const paymentMethod = getPaymentMethod(tier, uiMode);
+  if (paymentMethod === "PAYSTACK" && !hasPaystack) {
+    return {
+      blocked: true,
+      message: "Configure Paystack in Settings to create Paystack tags.",
+    };
+  }
   if (paymentMethod === "MANUAL") {
     const hasBankDetails = !!(
       merchant.bank_name &&

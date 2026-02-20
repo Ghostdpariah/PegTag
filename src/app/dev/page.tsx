@@ -12,6 +12,15 @@ export default function DevIndexPage() {
         <ul className="space-y-2">
           <li>
             <Link
+              href="/dev/download-preview"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Download image preview
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Tag + Download + <strong>Preview (eye)</strong> to see exact image</span>
+          </li>
+          <li>
+            <Link
               href="/dev/calculator"
               className="text-orange-600 hover:underline font-medium"
             >

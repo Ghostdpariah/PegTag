@@ -41,10 +41,16 @@ describe("getCreateTagBlockers", () => {
     expect(getCreateTagBlockers(merchant(), "manual")).toEqual({ blocked: false });
   });
 
-  it("returns no blocker when starter + protected (Paystack optional for creation)", () => {
+  it("returns no blocker when starter + protected and Paystack configured", () => {
     expect(
       getCreateTagBlockers(merchant({ paystack_public_key: "pk_xxx" }), "protected"),
     ).toEqual({ blocked: false });
+  });
+
+  it("blocks when Paystack (protected) selected but Paystack not configured", () => {
+    const result = getCreateTagBlockers(merchant({ paystack_public_key: null }), "protected");
+    expect(result.blocked).toBe(true);
+    expect((result as { message: string }).message).toContain("Configure Paystack");
   });
 
   it("blocks MANUAL when merchant has no bank details", () => {

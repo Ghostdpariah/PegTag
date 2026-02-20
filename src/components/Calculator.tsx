@@ -589,12 +589,14 @@ interface CalculatorProps {
   customColor?: string;
   businessName?: string | null;
   hasBankDetails?: boolean;
+  paystackConfigured?: boolean;
   currentBank?: {
     bank_name?: string | null;
     bank_account_number?: string | null;
     bank_account_name?: string | null;
   };
   onBankDetailsSaved?: () => void;
+  onOpenSettings?: () => void;
 }
 
 export function Calculator({
@@ -605,8 +607,10 @@ export function Calculator({
   customColor = "#ea580c",
   businessName = null,
   hasBankDetails = true,
+  paystackConfigured = false,
   currentBank = {},
   onBankDetailsSaved,
+  onOpenSettings,
 }: CalculatorProps) {
   const tierConfig = PRICING_TIERS[merchantTier];
 
@@ -955,6 +959,17 @@ export function Calculator({
       priceNegotiable,
     };
 
+    // Paystack (protected) selected but not configured: prompt to configure in Settings instead of creating.
+    if (
+      modeForCreate === "protected" &&
+      (tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") &&
+      !paystackConfigured
+    ) {
+      toast.error("Configure Paystack in Settings to create Paystack tags.");
+      onOpenSettings?.();
+      return;
+    }
+
     // Manual tag requires bank details. If missing, show dialog; after save we create the tag and save details for future.
     if (!hasBankDetails && modeForCreate === "manual") {
       toast.info("Add your bank account to create this manual tag. It will be saved for future tags too.");
@@ -1014,8 +1029,10 @@ export function Calculator({
     uiMode,
     getRateForMode,
     onUpgradeTrigger,
+    onOpenSettings,
     initCaptcha,
     hasBankDetails,
+    paystackConfigured,
   ]);
 
   if (generatedTag) {

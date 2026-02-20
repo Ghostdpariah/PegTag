@@ -202,7 +202,7 @@ export function PegTagCard({
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
               Lock validity
             </p>
-            <p className="text-[10px] text-slate-600 font-medium mt-0.5">
+            <p className="text-[10px] text-slate-600 font-medium mt-0.5 break-words">
               {isNotStarted
                 ? (tag.validityMinutes ?? validityMinutes) != null
                   ? isProtected

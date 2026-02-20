@@ -19,6 +19,7 @@ interface CreateClientProps {
   customLogo?: string | null;
   businessName?: string | null;
   hasBankDetails?: boolean;
+  paystackConfigured?: boolean;
   currentBank?: {
     bank_name?: string | null;
     bank_account_number?: string | null;
@@ -33,6 +34,7 @@ export default function CreateClient({
   customLogo = null,
   businessName = null,
   hasBankDetails = true,
+  paystackConfigured = false,
   currentBank = {},
 }: CreateClientProps) {
   const router = useRouter();
@@ -54,8 +56,10 @@ export default function CreateClient({
         customColor={brandColor}
         businessName={businessName}
         hasBankDetails={hasBankDetails}
+        paystackConfigured={paystackConfigured}
         currentBank={currentBank}
         onBankDetailsSaved={() => router.refresh()}
+        onOpenSettings={() => router.push("/settings")}
       />
     </>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { useState, useCallback } from "react";
@@ -13,6 +13,8 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+const isDev = process.env.NODE_ENV === "development";
 
 const TRANSPARENT_PLACEHOLDER =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -66,6 +68,100 @@ export function DownloadReceiptButton({
   const [isGenerating, setIsGenerating] = useState(false);
   /** When Share doesn't run (e.g. iOS), show image in a modal so user can long-press → Save Image. */
   const [saveModalUrl, setSaveModalUrl] = useState<string | null>(null);
+  /** Dev only: preview the exact image that would be downloaded. */
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+
+  /** Same capture logic as download. Returns dataUrl + usedFallback or null. */
+  const captureToDataUrl = useCallback(async (): Promise<{ dataUrl: string; usedFallback: boolean } | null> => {
+    const node = document.getElementById(elementId);
+    if (!node) return null;
+    const isMobile = isTouchDevice();
+    node.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await new Promise((r) => setTimeout(r, isMobile ? 400 : 150));
+
+    // With overflow-hidden, scrollWidth can equal client width and hide overflow. Temporarily allow the node to expand so we measure full content size.
+    const el = node as HTMLElement;
+    const prevOverflow = el.style.overflow;
+    const prevMaxWidth = el.style.maxWidth;
+    el.style.overflow = "visible";
+    el.style.maxWidth = "none";
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await new Promise((r) => setTimeout(r, 50));
+
+    const w = Math.max(el.scrollWidth, el.offsetWidth, 1);
+    const h = Math.max(el.scrollHeight, el.offsetHeight, 1);
+
+    el.style.overflow = prevOverflow;
+    el.style.maxWidth = prevMaxWidth;
+    await new Promise((r) => requestAnimationFrame(r));
+
+    if (w <= 0 || h <= 0) return null;
+
+    const baseOptions = {
+      cacheBust: true,
+      backgroundColor: "#f1f5f9",
+      imagePlaceholder: TRANSPARENT_PLACEHOLDER,
+      skipAutoScale: true,
+      width: w,
+      height: h,
+      canvasWidth: w,
+      canvasHeight: h,
+      style: {
+        transform: "none",
+        animation: "none",
+        transition: "none",
+        overflow: "visible",
+        maxWidth: "none",
+      },
+    } as const;
+
+    const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
+      toPng(node, {
+        ...baseOptions,
+        pixelRatio: opts.pixelRatio,
+        filter: opts.filter,
+      });
+
+    const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
+      { pixelRatio: 2, filter: withoutImages },
+      { pixelRatio: 1, filter: withoutImages },
+      { pixelRatio: 2 },
+      { pixelRatio: 1 },
+    ];
+    let dataUrl = "";
+    let usedFallback = false;
+    for (const opts of attempts) {
+      try {
+        dataUrl = await tryPng(opts);
+        if (opts.filter) usedFallback = true;
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+    return dataUrl ? { dataUrl, usedFallback } : null;
+  }, [elementId]);
+
+  const handlePreview = useCallback(async () => {
+    if (!isDev) return;
+    setIsGenerating(true);
+    toast.info("Capturing preview...");
+    try {
+      const result = await captureToDataUrl();
+      if (result) {
+        setPreviewImageUrl(result.dataUrl);
+        if (result.usedFallback) toast.info("Preview without custom logo (same as when CORS blocks).");
+      } else {
+        toast.error("Could not capture. Is the tag visible?");
+      }
+    } catch (err) {
+      console.warn("Preview error", err);
+      toast.error("Preview failed.");
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [captureToDataUrl]);
 
   const handleSaveModalOpenChange = useCallback((open: boolean) => {
     if (!open && saveModalUrl) {
@@ -79,8 +175,6 @@ export function DownloadReceiptButton({
   }, [saveModalUrl]);
 
   const handleDownload = async () => {
-    const isMobile = isTouchDevice();
-
     const doSave = async (blob: Blob): Promise<"ok" | "show_modal"> => {
       const result = await saveImageAsFile(blob, `${filename}.png`, {
         shareTitle: filename,
@@ -112,83 +206,30 @@ export function DownloadReceiptButton({
       setIsGenerating(true);
       toast.info("Preparing image...");
 
-      // Only client capture — always the exact, undistorted tag as on screen. No server fallback (server image is a different layout).
-      const node = document.getElementById(elementId);
-      if (node) {
-        node.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        await new Promise((r) => setTimeout(r, isMobile ? 400 : 150));
-
-        const rect = node.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          const baseOptions = {
-            cacheBust: true,
-            backgroundColor: "#f1f5f9",
-            imagePlaceholder: TRANSPARENT_PLACEHOLDER,
-            style: {
-              padding: "30px",
-              transform: "none",
-              animation: "none",
-              transition: "none",
-              margin: "0",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            },
-          } as const;
-
-          // Don't pass width/height — they resize the node and cause distortion. Use pixelRatio only so we capture the exact on-screen tag.
-          const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
-            toPng(node, {
-              ...baseOptions,
-              pixelRatio: opts.pixelRatio,
-              filter: opts.filter,
-            });
-
-          // Try withoutImages first so capture almost always succeeds (exact layout; logo omitted if CORS blocks it). Then try with images for full fidelity.
-          const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
-            { pixelRatio: 2, filter: withoutImages },
-            { pixelRatio: 1, filter: withoutImages },
-            { pixelRatio: 2 },
-            { pixelRatio: 1 },
-          ];
-          let dataUrl = "";
-          let usedFallback = false;
-          for (const opts of attempts) {
-            try {
-              dataUrl = await tryPng(opts);
-              if (opts.filter) usedFallback = true;
-              break;
-            } catch {
-              await new Promise((r) => setTimeout(r, 200));
-            }
-          }
-
-          if (dataUrl) {
-            let blob: Blob | null = null;
-            try {
-              const res = await fetch(dataUrl);
-              blob = await res.blob();
-            } catch {
-              // fetch(dataUrl) can fail on iOS — convert data URL to blob so we can still open the Share sheet
-              blob = dataUrlToBlob(dataUrl);
-            }
-            if (blob) {
-              const status = await doSave(blob);
-              if (status === "ok" && usedFallback) toast.info("Saved without custom logo (browser limit).");
-              if (status === "ok") return;
-              if (status === "show_modal") return; // modal already shown
-              setSaveModalUrl(dataUrl);
-              return;
-            }
-            setSaveModalUrl(dataUrl);
-            return;
-          }
-        }
+      const result = await captureToDataUrl();
+      if (!result) {
+        if (receiptPayload?.tag?.id) openVerifyFallback(receiptPayload.tag.id);
+        else toast.error("Receipt not ready or download failed. Try again.");
+        return;
       }
 
-      if (receiptPayload?.tag?.id) openVerifyFallback(receiptPayload.tag.id);
-      else toast.error("Receipt not ready or download failed. Try again.");
+      const { dataUrl, usedFallback } = result;
+      let blob: Blob | null = null;
+      try {
+        const res = await fetch(dataUrl);
+        blob = await res.blob();
+      } catch {
+        blob = dataUrlToBlob(dataUrl);
+      }
+      if (blob) {
+        const status = await doSave(blob);
+        if (status === "ok" && usedFallback) toast.info("Saved without custom logo (browser limit).");
+        if (status === "ok") return;
+        if (status === "show_modal") return;
+        setSaveModalUrl(dataUrl);
+        return;
+      }
+      setSaveModalUrl(dataUrl);
     } catch (err) {
       console.warn("Download error", err);
       if (receiptPayload?.tag?.id) openVerifyFallback(receiptPayload.tag.id);
@@ -200,19 +241,52 @@ export function DownloadReceiptButton({
 
   return (
     <>
-      <button
-        onClick={handleDownload}
-        disabled={isGenerating}
-        className="flex items-center justify-center min-touch p-2.5 bg-white rounded-full border border-slate-100 shadow-sm hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
-        title="Save Receipt Image"
-        aria-label="Download Receipt"
-      >
-        {isGenerating ? (
-          <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-        ) : (
-          <Download className="h-5 w-5" />
+      <div className="flex items-center gap-1.5">
+        <button
+          onClick={handleDownload}
+          disabled={isGenerating}
+          className="flex items-center justify-center min-touch p-2.5 bg-white rounded-full border border-slate-100 shadow-sm hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+          title="Save Receipt Image"
+          aria-label="Download Receipt"
+        >
+          {isGenerating ? (
+            <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+          ) : (
+            <Download className="h-5 w-5" />
+          )}
+        </button>
+        {isDev && (
+          <button
+            type="button"
+            onClick={handlePreview}
+            disabled={isGenerating}
+            className="flex items-center justify-center min-touch p-2.5 bg-slate-100 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-200 hover:border-slate-300 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none text-xs font-medium"
+            title="Preview how the downloaded image will look (dev only)"
+            aria-label="Preview download image"
+          >
+            <Eye className="h-5 w-5" />
+          </button>
         )}
-      </button>
+      </div>
+
+      <Dialog open={!!previewImageUrl} onOpenChange={(open) => !open && setPreviewImageUrl(null)}>
+        <DialogContent className="max-w-[95vw] w-full max-h-[90vh] flex flex-col items-center gap-4 bg-white">
+          <DialogTitle className="text-center text-base font-semibold">
+            Preview — this is what will be downloaded
+          </DialogTitle>
+          <p className="text-xs text-slate-500 text-center">
+            Dev only. Check for distortion or missing logo before pushing.
+          </p>
+          {previewImageUrl && (
+            <img
+              src={previewImageUrl}
+              alt="Preview of PegTag receipt"
+              className="w-full h-auto max-h-[70vh] object-contain rounded-lg border border-slate-200"
+              draggable={false}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!saveModalUrl} onOpenChange={handleSaveModalOpenChange}>
         <DialogContent className="max-w-[95vw] w-full max-h-[90vh] flex flex-col items-center gap-4 bg-white">
