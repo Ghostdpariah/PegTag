@@ -47,10 +47,16 @@ describe("getCreateTagBlockers", () => {
     ).toEqual({ blocked: false });
   });
 
-  it("blocks when Paystack (protected) selected but Paystack not configured", () => {
+  it("blocks when Paystack selected but Paystack not configured", () => {
     const result = getCreateTagBlockers(merchant({ paystack_public_key: null }), "protected");
     expect(result.blocked).toBe(true);
     expect((result as { message: string }).message).toContain("Configure Paystack");
+  });
+
+  it("allows FX protected + manual transfer when bank details present", () => {
+    expect(
+      getCreateTagBlockers(merchant(), "protected", "MANUAL"),
+    ).toEqual({ blocked: false });
   });
 
   it("blocks MANUAL when merchant has no bank details", () => {

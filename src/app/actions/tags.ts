@@ -38,7 +38,8 @@ export async function createPegTagAction(data: {
   margin: number;
   marginMode?: "on_cost" | "on_price";
   validityMinutes: number;
-  uiMode: "protected" | "manual";
+  uiMode: "protected" | "manual"; // FX: protected = rate locked, manual = unprotected
+  paymentMethod?: "PAYSTACK" | "MANUAL"; // When provided (from modal), used for payment; else derived from tier + uiMode
   currentRate: number;
   pegCurrency: CurrencyCode;
   riskScore: number; // Injected by Layer 3 (UI)
@@ -76,6 +77,7 @@ export async function createPegTagAction(data: {
       marginMode: data.marginMode ?? "on_cost",
       validityMinutes: data.validityMinutes,
       uiMode: data.uiMode,
+      paymentMethod: data.paymentMethod,
       currentRate: data.currentRate,
       pegCurrency: data.pegCurrency,
       riskScore: data.riskScore,
@@ -97,16 +99,21 @@ export async function createPegTagAction(data: {
       .single();
     const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
 
-    const blocker = getCreateTagBlockers(merchant ?? null, parsed.data.uiMode);
+    const resolvedPaymentMethod =
+      parsed.data.paymentMethod ?? getPaymentMethod(tier, parsed.data.uiMode);
+    const blocker = getCreateTagBlockers(
+      merchant ?? null,
+      parsed.data.uiMode,
+      resolvedPaymentMethod,
+    );
     if (blocker.blocked) {
       return { success: false, message: blocker.message };
     }
 
-    const paymentMethod = getPaymentMethod(tier, parsed.data.uiMode);
     // Never persist PAYSTACK if merchant has no key (all tiers): verify page would show "requires Paystack" otherwise.
     const merchantHasPaystack = !!((merchant?.paystack_public_key ?? "") as string).trim();
     const effectivePaymentMethod =
-      paymentMethod === "PAYSTACK" && !merchantHasPaystack ? "MANUAL" : paymentMethod;
+      resolvedPaymentMethod === "PAYSTACK" && !merchantHasPaystack ? "MANUAL" : resolvedPaymentMethod;
 
     // Branded tag requires logo or business name — don't fallback to PegTag silently
     const useBrandedTagRequested = tier !== "free" && (parsed.data.useBrandedTag ?? true);

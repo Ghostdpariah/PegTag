@@ -46,7 +46,8 @@ export const createTagSchema = z.object({
     .int("Validity must be a whole number")
     .min(10, "Validity must be at least 10 minutes")
     .max(10080, "Validity must be at most 7 days"),
-  uiMode: z.enum(["protected", "manual"]),
+  uiMode: z.enum(["protected", "manual"]), // FX: protected = rate locked, manual = rate at creation only
+  paymentMethod: z.enum(["PAYSTACK", "MANUAL"]).optional(), // When provided (e.g. from modal), overrides derivation from uiMode
   currentRate: z.number().finite().nonnegative("Invalid exchange rate"),
   pegCurrency: z.enum(VALID_CURRENCIES),
   riskScore: z.number().finite().min(0).max(100),

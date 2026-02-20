@@ -896,8 +896,15 @@ export function Calculator({
     return parseFloat(manualRate) || oracle.rate;
   }, [pegCurrency, manualRate, oracle.rate]);
 
-  const handleGenerate = useCallback(async (paymentModeOverride?: "protected" | "manual") => {
-    const modeForCreate = paymentModeOverride ?? confirmedPaymentMode ?? uiMode;
+  const handleGenerate = useCallback(
+    async (paymentModeOverride?: "protected" | "manual", paymentMethodOverride?: "PAYSTACK" | "MANUAL") => {
+    // FX mode: when payment is Manual transfer we use current toggle (protected or unprotected); when Paystack we use protected.
+    const modeForCreate =
+      paymentMethodOverride === "PAYSTACK"
+        ? "protected"
+        : paymentMethodOverride === "MANUAL"
+          ? (paymentModeOverride ?? uiMode)
+          : paymentModeOverride ?? confirmedPaymentMode ?? uiMode;
     const rateForCreate = getRateForMode(modeForCreate);
     const costVal = parseFloat(costInput) || 0;
     const shippingVal = parseFloat(shippingInput) || 0;
@@ -944,6 +951,11 @@ export function Calculator({
       tierConfig.durationMax,
     );
 
+    const resolvedPaymentMethod =
+      paymentMethodOverride ??
+      (modeForCreate === "protected" && (tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api")
+        ? "PAYSTACK"
+        : "MANUAL");
     const createParams = {
       productName,
       costInput: totalCostVal,
@@ -951,6 +963,7 @@ export function Calculator({
       marginMode,
       validityMinutes: clampedValidity,
       uiMode: modeForCreate,
+      ...(paymentMethodOverride !== undefined && { paymentMethod: paymentMethodOverride }),
       currentRate: rateForCreate as number,
       pegCurrency,
       riskScore,
@@ -959,19 +972,15 @@ export function Calculator({
       priceNegotiable,
     };
 
-    // Paystack (protected) selected but not configured: prompt to configure in Settings instead of creating.
-    if (
-      modeForCreate === "protected" &&
-      (tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") &&
-      !paystackConfigured
-    ) {
+    // Paystack selected but not configured: tell user to configure in Settings; do not create tag.
+    if (resolvedPaymentMethod === "PAYSTACK" && !paystackConfigured) {
       toast.error("Configure Paystack in Settings to create Paystack tags.");
       onOpenSettings?.();
       return;
     }
 
-    // Manual tag requires bank details. If missing, show dialog; after save we create the tag and save details for future.
-    if (!hasBankDetails && modeForCreate === "manual") {
+    // Manual transfer requires bank details. If missing, show dialog; after save we create the tag and save details for future.
+    if (!hasBankDetails && resolvedPaymentMethod === "MANUAL") {
       toast.info("Add your bank account to create this manual tag. It will be saved for future tags too.");
       setPendingCreateAfterBankDetails(createParams);
       setShowBankDetailsRequired(true);
@@ -1419,7 +1428,7 @@ export function Calculator({
                 }
                 setConfirmedPaymentMode("protected");
                 setShowPaymentModal(false);
-                handleGenerate();
+                handleGenerate("protected", "PAYSTACK");
               }}
               disabled={tierConfig.paymentMethod === "manual"}
               aria-label="Pay with Paystack - buyer pays instantly, one tap to verify"
@@ -1443,7 +1452,7 @@ export function Calculator({
               onClick={() => {
                 setConfirmedPaymentMode("manual");
                 setShowPaymentModal(false);
-                handleGenerate();
+                handleGenerate(uiMode, "MANUAL");
               }}
               aria-label="Manual transfer - buyer pays to your bank and uploads proof"
               className="w-full flex items-start gap-3 p-4 rounded-xl border-2 border-amber-200 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50 text-left transition-all"

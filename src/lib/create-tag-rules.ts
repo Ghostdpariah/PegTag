@@ -1,6 +1,10 @@
 /**
  * Pure rules for tag creation: payment method and RESTRICTED-merchant blockers.
  * Extracted for unit testing and single source of truth.
+ *
+ * Manual transfer (payment method) can be used in both FX protected and unprotected modes.
+ * FX mode = whether the rate is locked (protected) or used at creation only (unprotected).
+ * Payment method = how the buyer pays: Paystack or manual transfer (bank + upload).
  */
 
 import type { SubscriptionTier } from "@/lib/tiers";
@@ -17,7 +21,7 @@ export interface MerchantForCreate {
 }
 
 /**
- * Derives payment method from tier and UI choice.
+ * Derives payment method from tier and UI choice when not explicitly provided.
  * PAYSTACK only when tier allows (starter/growth/business) and user chose protected.
  */
 export function getPaymentMethod(
@@ -35,19 +39,23 @@ export type CreateTagBlocker =
 
 /**
  * Returns the first blocker that prevents tag creation, or { blocked: false }.
- * Order: RESTRICTED + manual → RESTRICTED + no Paystack → MANUAL + no bank details (handled by paymentMethod check in caller).
+ * paymentMethod: when provided (e.g. from modal), use it; else derive from getPaymentMethod(tier, uiMode).
+ * Order: RESTRICTED + manual → RESTRICTED + no Paystack → PAYSTACK + no key → MANUAL + no bank details.
  */
 export function getCreateTagBlockers(
   merchant: MerchantForCreate | null,
   uiMode: "protected" | "manual",
+  paymentMethod?: PaymentMethod,
 ): CreateTagBlocker {
   if (!merchant) return { blocked: false };
 
   const tier = (merchant.subscription_tier as SubscriptionTier) || "free";
   const isRestricted = (merchant.integrity_status as string) === "RESTRICTED";
   const hasPaystack = !!((merchant.paystack_public_key as string) || "").trim();
+  const effectivePayment =
+    paymentMethod ?? getPaymentMethod(tier, uiMode);
 
-  if (isRestricted && uiMode === "manual") {
+  if (isRestricted && effectivePayment === "MANUAL") {
     return {
       blocked: true,
       message:
@@ -61,14 +69,13 @@ export function getCreateTagBlockers(
     };
   }
 
-  const paymentMethod = getPaymentMethod(tier, uiMode);
-  if (paymentMethod === "PAYSTACK" && !hasPaystack) {
+  if (effectivePayment === "PAYSTACK" && !hasPaystack) {
     return {
       blocked: true,
       message: "Configure Paystack in Settings to create Paystack tags.",
     };
   }
-  if (paymentMethod === "MANUAL") {
+  if (effectivePayment === "MANUAL") {
     const hasBankDetails = !!(
       merchant.bank_name &&
       merchant.bank_account_number &&
