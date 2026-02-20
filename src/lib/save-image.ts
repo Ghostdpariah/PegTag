@@ -1,6 +1,6 @@
 /**
- * Save image: use Share so the user can choose "Save Image" / "Add to Photos" (saves to gallery on iOS).
- * Flow: Share first (when supported) → download link → open in new tab.
+ * Save image across all devices: Share (iOS "Save Image") → download link → open in new tab.
+ * Never throws. Creates blob URL once and reuses for all fallbacks.
  */
 export type SaveImageResult = "shared" | "downloaded" | "opened_in_tab" | "failed";
 
@@ -8,7 +8,11 @@ function openUrlInNewTab(url: string, revokeDelayMs = 10000): boolean {
   try {
     const w = window.open(url, "_blank", "noopener,noreferrer");
     if (w) {
-      setTimeout(() => URL.revokeObjectURL(url), revokeDelayMs);
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {}
+      }, revokeDelayMs);
       return true;
     }
   } catch {
@@ -24,9 +28,14 @@ export async function saveImageAsFile(
 ): Promise<SaveImageResult> {
   const file = new File([blob], filename, { type: blob.type || "image/png" });
   let url: string | null = null;
+  try {
+    url = URL.createObjectURL(blob);
+  } catch {
+    return "failed";
+  }
 
   try {
-    // 1. Share first — opens system share sheet; user taps "Save Image" or "Add to Photos" → saves to gallery (iOS, Android)
+    // 1. Share first — system sheet; user taps "Save Image" / "Add to Photos" (iOS, Android)
     if (typeof navigator !== "undefined" && navigator.share) {
       let canShareFiles = false;
       try {
@@ -42,15 +51,13 @@ export async function saveImageAsFile(
             text: options?.shareText ?? "PegTag",
           });
           return "shared";
-        } catch (err) {
-          // User cancelled (AbortError) or share failed — fall through to download
+        } catch {
+          // User cancelled or share failed — fall through
         }
       }
     }
 
-    url = URL.createObjectURL(blob);
-
-    // 2. Download link — file to Downloads (desktop / when Share not used)
+    // 2. Download link — desktop / when Share not used
     try {
       const a = document.createElement("a");
       a.href = url;
@@ -60,21 +67,23 @@ export async function saveImageAsFile(
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => url && URL.revokeObjectURL(url), 2000);
+      setTimeout(() => {
+        try {
+          if (url) URL.revokeObjectURL(url);
+        } catch {}
+      }, 2000);
       return "downloaded";
     } catch {
       // fall through
     }
 
-    // 3. Fallback: open image in new tab — long-press → Save Image
-    if (url && openUrlInNewTab(url, 10000)) return "opened_in_tab";
+    // 3. Open image in new tab — long-press → Save Image
+    if (openUrlInNewTab(url, 10000)) return "opened_in_tab";
   } catch {
-    if (url) {
-      if (openUrlInNewTab(url, 10000)) return "opened_in_tab";
-      try {
-        URL.revokeObjectURL(url);
-      } catch {}
-    }
+    if (url && openUrlInNewTab(url, 10000)) return "opened_in_tab";
   }
-  return "opened_in_tab";
+  try {
+    if (url) URL.revokeObjectURL(url);
+  } catch {}
+  return "failed";
 }

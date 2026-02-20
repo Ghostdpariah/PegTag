@@ -62,8 +62,13 @@ export function DownloadReceiptButton({
         toast.success("Tap “Save Image” or “Add to Photos” to save to your gallery.");
       } else if (result === "downloaded") {
         toast.success(isAndroid() ? "Saved. Check Files or Downloads." : "Saved. Check your Downloads folder.");
-      } else {
+      } else if (result === "opened_in_tab") {
         toast.success("Image opened in a new tab — long-press and choose Save Image.");
+      } else {
+        // failed: Share not available, download blocked, popup blocked
+        if (receiptPayload?.tag?.id) openVerifyFallback(receiptPayload.tag.id);
+        else toast.error("Couldn’t save. Open the tag and take a screenshot.");
+        return false;
       }
       return true;
     };
@@ -72,68 +77,6 @@ export function DownloadReceiptButton({
       setIsGenerating(true);
       toast.info("Preparing image...");
 
-      // 1. Client capture first — exact tag on screen, correct aspect ratio (no distortion)
-      const node = document.getElementById(elementId);
-      if (node) {
-        node.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        await new Promise((r) => setTimeout(r, isMobile ? 300 : 100));
-
-        const baseOptions = {
-          cacheBust: true,
-          backgroundColor: "#f1f5f9",
-          imagePlaceholder: TRANSPARENT_PLACEHOLDER,
-          style: {
-            padding: "30px",
-            transform: "none",
-            animation: "none",
-            transition: "none",
-            margin: "0",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          },
-        } as const;
-
-        const rect = node.getBoundingClientRect();
-        const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
-          toPng(node, {
-            ...baseOptions,
-            pixelRatio: opts.pixelRatio,
-            filter: opts.filter,
-            width: Math.round(rect.width * opts.pixelRatio),
-            height: Math.round(rect.height * opts.pixelRatio),
-          });
-
-        // Try full fidelity first (with logo), then withoutImages only if CORS fails — so we get exact tag when possible
-        const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
-          { pixelRatio: 2 },
-          { pixelRatio: 1 },
-          { pixelRatio: 2, filter: withoutImages },
-          { pixelRatio: 1, filter: withoutImages },
-        ];
-        let dataUrl = "";
-        let usedFallback = false;
-        for (const opts of attempts) {
-          try {
-            dataUrl = await tryPng(opts);
-            if (opts.filter) usedFallback = true;
-            break;
-          } catch {
-            await new Promise((r) => setTimeout(r, 200));
-          }
-        }
-
-        if (dataUrl) {
-          const res = await fetch(dataUrl);
-          const blob = await res.blob();
-          await doSave(blob);
-          if (usedFallback) toast.info("Saved without custom logo (browser limit).");
-          return;
-        }
-      }
-
-      // 2. Server fallback when client capture fails (e.g. CORS, no node) — same content, different layout
       const payload = receiptPayload
         ? {
             tag: receiptPayload.tag,
@@ -146,16 +89,23 @@ export function DownloadReceiptButton({
           }
         : null;
 
+      // 1. Server first when we have tag data — reliable on all devices (no canvas/CORS). Then Share opens → "Save Image".
       if (payload) {
         const serverTimeout = isMobile ? SERVER_TIMEOUT_MOBILE_MS : SERVER_TIMEOUT_MS;
         const fetchServer = async (): Promise<Blob | null> => {
+          let body: string;
+          try {
+            body = JSON.stringify(payload);
+          } catch {
+            return null;
+          }
           const controller = new AbortController();
           const t = setTimeout(() => controller.abort(), serverTimeout);
           try {
             const res = await fetch("/api/receipt-image", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
+              body,
               signal: controller.signal,
             });
             clearTimeout(t);
@@ -166,13 +116,86 @@ export function DownloadReceiptButton({
           return null;
         };
         let blob = await fetchServer();
-        if (!blob && isMobile) {
-          await new Promise((r) => setTimeout(r, 500));
+        for (let retry = 0; !blob && retry < 2; retry++) {
+          await new Promise((r) => setTimeout(r, 600));
           blob = await fetchServer();
         }
         if (blob) {
           await doSave(blob);
           return;
+        }
+      }
+
+      // 2. Client capture when no payload or server failed — exact tag on screen
+      const node = document.getElementById(elementId);
+      if (node) {
+        node.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await new Promise((r) => setTimeout(r, isMobile ? 400 : 150));
+
+        const rect = node.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const baseOptions = {
+            cacheBust: true,
+            backgroundColor: "#f1f5f9",
+            imagePlaceholder: TRANSPARENT_PLACEHOLDER,
+            style: {
+              padding: "30px",
+              transform: "none",
+              animation: "none",
+              transition: "none",
+              margin: "0",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            },
+          } as const;
+
+          const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
+            toPng(node, {
+              ...baseOptions,
+              pixelRatio: opts.pixelRatio,
+              filter: opts.filter,
+              width: Math.round(rect.width * opts.pixelRatio),
+              height: Math.round(rect.height * opts.pixelRatio),
+            });
+
+          const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
+            { pixelRatio: 2 },
+            { pixelRatio: 1 },
+            { pixelRatio: 2, filter: withoutImages },
+            { pixelRatio: 1, filter: withoutImages },
+          ];
+          let dataUrl = "";
+          let usedFallback = false;
+          for (const opts of attempts) {
+            try {
+              dataUrl = await tryPng(opts);
+              if (opts.filter) usedFallback = true;
+              break;
+            } catch {
+              await new Promise((r) => setTimeout(r, 200));
+            }
+          }
+
+          if (dataUrl) {
+            try {
+              const res = await fetch(dataUrl);
+              const blob = await res.blob();
+              const saved = await doSave(blob);
+              if (saved && usedFallback) toast.info("Saved without custom logo (browser limit).");
+              if (saved) return;
+            } catch {
+              // fetch(dataUrl) or blob can fail on some mobile browsers — open image in new tab so user can still save
+              try {
+                window.open(dataUrl, "_blank", "noopener,noreferrer");
+                toast.success("Image opened in a new tab — long-press and choose Save Image.");
+                return;
+              } catch {
+                // popup blocked
+              }
+            }
+          }
         }
       }
 
