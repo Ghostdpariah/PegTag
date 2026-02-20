@@ -6,17 +6,38 @@ import { FeaturesSection } from "@/components/landing/FeaturesSection";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { Footer } from "@/components/landing/Footer";
 
-// 1. Metadata API for SEO Optimization
+const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
+
 export const metadata: Metadata = {
   title: "PegTag | Trade Like a Professional",
   description:
     "Our calculator and pricing formula secure replacement cost, support your profit model, and protect you from exchange rate volatility. Optional negotiation, one link valid until payment—built for serious merchants.",
+  openGraph: {
+    title: "PegTag | Market-Verified Price Tags",
+    description:
+      "Calculator, locked rates, analytics, one link. Secure pricing for volatile markets—built for serious merchants.",
+    url: baseUrl,
+  },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "PegTag",
+  description:
+    "Market-verified price tags for volatile markets. Calculator, locked rates, analytics, and one shareable link. Built for serious merchants.",
+  url: baseUrl,
+  applicationCategory: "BusinessApplication",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "NGN" },
 };
 
 export default function LandingPage() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      {/* Header comes from SiteHeader in root layout */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <main className="flex-grow">
         <HeroSection />
         <HowItWorks />

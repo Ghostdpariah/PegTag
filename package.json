@@ -10,7 +10,8 @@
     "test:run": "vitest run",
     "lint": "eslint",
     "db:reset": "node --env-file=.env.local scripts/reset-supabase.mjs",
-    "db:rotate-encryption": "node --env-file=.env.local scripts/rotate-encryption-key.mjs"
+    "db:rotate-encryption": "node --env-file=.env.local scripts/rotate-encryption-key.mjs",
+    "export-logo": "node scripts/export-logo.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

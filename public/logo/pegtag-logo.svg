@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 96" width="400" height="96">
+  <!-- White background -->
+  <rect width="400" height="96" fill="#ffffff" />
+  <!-- Lucide Tag icon (24×24) positioned -->
+  <g transform="translate(8, 36)">
+    <path
+      d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"
+      stroke="#ea580c"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      fill="none"
+    />
+    <circle cx="7.5" cy="7.5" r="0.5" fill="#ea580c" />
+  </g>
+  <!-- Peg (dark) + Tag (orange) -->
+  <text x="56" y="62" font-family="system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="700" letter-spacing="-0.02em">
+    <tspan fill="#0f172a">Peg</tspan>
+    <tspan fill="#ea580c">Tag</tspan>
+  </text>
+</svg>
