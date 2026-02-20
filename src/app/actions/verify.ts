@@ -164,7 +164,7 @@ export async function uploadManualProofAction(formData: FormData) {
       return {
         success: false,
         message:
-          "Duplicate Proof Detected. This file has already been used in our ledger.",
+          "This exact file was already used (same image = duplicate). Take a new photo or use a different receipt image. When testing, use a different file each time.",
       };
     }
 
@@ -222,6 +222,56 @@ export async function uploadManualProofAction(formData: FormData) {
       message: "Something went wrong uploading your receipt. Please try again. If it keeps failing, contact support@pegtag.io.",
     };
   }
+}
+
+/**
+ * Buyer claims they have paid (manual) but did not upload a receipt.
+ * Moves lock to PENDING_VERIFICATION so the merchant sees it in Dispute Center and can confirm when funds arrive.
+ */
+export async function claimManualPaidAction(lockId: string): Promise<
+  { success: true } | { success: false; message: string }
+> {
+  const lockIdResult = lockIdSchema.safeParse(lockId);
+  if (!lockIdResult.success) {
+    return { success: false, message: lockIdResult.error.issues[0]?.message ?? "Invalid lock ID." };
+  }
+  const id = lockIdResult.data;
+
+  const { data: lock } = await supabaseAdmin
+    .from("price_locks")
+    .select("id, status, payment_method")
+    .eq("id", id)
+    .single();
+
+  if (!lock) return { success: false, message: "Lock not found." };
+  if (lock.status === "PAID") return { success: true };
+  if (lock.status === "PENDING_VERIFICATION") return { success: true };
+
+  if (lock.status !== "ACTIVE") {
+    return { success: false, message: "This tag is no longer accepting payment claims." };
+  }
+
+  const { error: updateError } = await supabaseAdmin
+    .from("price_locks")
+    .update({
+      status: "PENDING_VERIFICATION",
+      payment_method: "MANUAL",
+      proof_url: null,
+    })
+    .eq("id", id);
+
+  if (updateError) {
+    console.error("claimManualPaid update error:", updateError);
+    return { success: false, message: "Could not record your payment claim. Please try again." };
+  }
+
+  await supabaseAdmin.from("lock_events").insert({
+    lock_id: id,
+    event_type: "BUYER_CLAIMED_PAID",
+    metadata: { note: "Buyer indicated they paid; no receipt uploaded" },
+  });
+
+  return { success: true };
 }
 
 /**

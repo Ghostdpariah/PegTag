@@ -10,6 +10,7 @@ const EVENT_LABELS: Record<string, string> = {
   LOCK: "Lock Created",
   PAYMENT_START: "Payment Started",
   PROOF_UPLOADED: "Proof Uploaded",
+  BUYER_CLAIMED_PAID: "Buyer claimed paid (no receipt)",
   PAID: "Payment Verified",
   DISPUTED: "Disputed",
 };
@@ -31,6 +32,7 @@ function formatMetadata(e: { event_type: string; metadata?: Record<string, unkno
     return (m.method as string) === "PAYSTACK" ? "Paystack" : "Manual Transfer";
   }
   if (e.event_type === "PROOF_UPLOADED") return "Manual proof submitted";
+  if (e.event_type === "BUYER_CLAIMED_PAID") return "Buyer indicated paid; no receipt uploaded";
   if (e.event_type === "DISPUTED") return "Lock disputed by buyer";
   if (e.event_type === "LOCK") return "Tag created";
   return Object.keys(m).length > 0 ? JSON.stringify(m) : "";

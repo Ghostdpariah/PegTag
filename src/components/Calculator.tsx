@@ -20,6 +20,13 @@ import { PegTagCard } from "./PegTagCard";
 import { DownloadReceiptButton } from "./DownloadReceiptButton";
 import { AddTagToImageButton } from "./AddTagToImageButton";
 import { type CurrencyCode, type PegTagData, formatNaira, VOLATILITY_THRESHOLD_PCT } from "@/lib/pegtag";
+import {
+  computeFinalPrice,
+  computeMarginFromFinalPrice,
+  computeProfitNaira,
+  getEffectiveRate,
+  type MarginMode,
+} from "@/lib/pricing-formula";
 import { createPegTagAction } from "../app/actions/tags";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -29,54 +36,6 @@ import { Switch } from "@/components/ui/switch";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
-
-const SAFETY_BUFFER = 1.015;
-const VAT_RATE = 0.075;
-
-type MarginMode = "on_cost" | "on_price";
-
-/** on_cost: price = cost × (1 + margin%). on_price: price = cost / (1 - margin%). */
-function computeFinalPrice(
-  totalCost: number,
-  margin: number,
-  rate: number,
-  isProtected: boolean,
-  includeVat: boolean,
-  marginMode: MarginMode,
-): number {
-  const effRate = isProtected ? rate * SAFETY_BUFFER : rate;
-  const baseCostNaira = totalCost * effRate;
-  let price: number;
-  if (marginMode === "on_cost") {
-    price = baseCostNaira * (1 + margin / 100);
-  } else {
-    if (margin >= 100) return 0;
-    price = baseCostNaira / (1 - margin / 100);
-  }
-  if (includeVat) price *= 1 + VAT_RATE;
-  return Math.ceil(price / 100) * 100;
-}
-
-/** Reverse: derive margin from final price. costBase = cost portion in price formula (cost × vatMult when includeVat). */
-function computeMarginFromFinalPrice(
-  finalPrice: number,
-  totalCost: number,
-  rate: number,
-  isProtected: boolean,
-  includeVat: boolean,
-  marginMode: MarginMode,
-): number {
-  const effRate = isProtected ? rate * SAFETY_BUFFER : rate;
-  const baseCostNaira = totalCost * effRate;
-  const vatMult = includeVat ? 1 + VAT_RATE : 1;
-  const costBase = baseCostNaira * vatMult; // cost portion; vatMult=1 when no VAT
-  if (costBase <= 0) return 0;
-  if (finalPrice <= 0) return 0;
-  if (marginMode === "on_cost") {
-    return (finalPrice / costBase - 1) * 100;
-  }
-  return (1 - costBase / finalPrice) * 100;
-}
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",
@@ -1307,7 +1266,7 @@ export function Calculator({
 
         {totalCost > 0 && effectiveRate > 0 && (
           <p className="text-[10px] text-slate-500">
-            It will cost you <span className="text-sm font-bold text-slate-700">{formatNaira(pegCurrency === "NGN" ? totalCost : totalCost * effectiveRate)}</span> to replace this item right now.
+            It will cost you <span className="text-sm font-bold text-slate-700">{formatNaira(pegCurrency === "NGN" ? totalCost : totalCost * getEffectiveRate(effectiveRate, uiMode === "protected"))}</span> to replace this item{uiMode === "protected" && pegCurrency !== "NGN" ? " (FX protected: rate includes 1.5% buffer)" : ""}.
           </p>
         )}
         <CalculatorValiditySection
@@ -1359,6 +1318,16 @@ export function Calculator({
             <p className="text-[10px] font-medium text-amber-600 flex items-center gap-1">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               Below safe price. Increase to meet your margin target.
+            </p>
+          )}
+          {totalCost > 0 && basePrice > 0 && effectiveRate > 0 && (
+            <p className="text-[10px] text-slate-500">
+              Cost (₦): {formatNaira(Math.round(totalCost * getEffectiveRate(effectiveRate, uiMode === "protected")))}
+              {" · "}
+              Profit (₦): {formatNaira(computeProfitNaira(basePrice, totalCost, effectiveRate, uiMode === "protected", marginMode))}
+              {uiMode === "protected" && pegCurrency !== "NGN" && (
+                <span className="text-slate-400"> (rate includes 1.5% buffer)</span>
+              )}
             </p>
           )}
           {totalCost > 0 && (() => {

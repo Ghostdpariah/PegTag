@@ -107,13 +107,25 @@ export function AddTagToImageButton({
     if (!preview) return;
     try {
       const dataUrl = await compositeAtScale(scale, position);
-      const link = document.createElement("a");
-      link.download = `${filename}-on-product.png`;
-      link.href = dataUrl;
-      link.click();
-      toast.success("Image saved");
-    } catch {
-      toast.error("Could not save image");
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `${filename}-on-product.png`, { type: "image/png" });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename, text: "Price tag on product" });
+        toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = `${filename}-on-product.png`;
+        link.href = url;
+        link.rel = "noopener";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 200);
+        toast.success("Image saved. Check your Downloads folder.");
+      }
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      toast.error("Could not save. Try Share, or take a screenshot.");
     }
   };
 
@@ -326,22 +338,22 @@ export function AddTagToImageButton({
       </button>
 
       <Dialog open={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col p-0 gap-0">
-          <div className="flex-shrink-0 px-6 pt-6 pb-2">
+        <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
+          <div className="flex-shrink-0 px-5 pt-5 pb-2">
             <DialogTitle className="text-lg font-bold">Tag on image</DialogTitle>
-            <p className="text-sm text-slate-500">
-              Resize and move the tag, then choose below when you&apos;re done
+            <p className="text-sm text-slate-500 mt-0.5">
+              Resize and move the tag, then download or share below
             </p>
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto px-6 space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-auto scroll-smooth px-5 py-2 space-y-4 pb-4 [-webkit-overflow-scrolling:touch]">
             {preview && (
               <>
-                <p className="text-xs text-slate-500 bg-slate-100 rounded-lg px-3 py-2 border border-slate-200">
-                  <span className="font-medium text-slate-700">Pinch to resize, drag to move:</span> use two fingers to resize the tag, or drag it with one finger (or mouse) to place it anywhere on the image. Use the slider for precise size.
+                <p className="text-xs text-slate-600 bg-slate-100 rounded-lg px-3 py-2.5 border border-slate-200 shrink-0">
+                  <span className="font-semibold text-slate-700">Pinch to resize, drag to move.</span> Two fingers to resize, one to drag. Use the slider for precise size.
                 </p>
                 <div
                   ref={previewRef}
-                  className="relative w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 touch-none"
+                  className="relative w-full rounded-xl border-2 border-slate-200 overflow-hidden bg-slate-100 touch-none shrink-0 shadow-inner"
                   style={{ aspectRatio: `${preview.productWidth} / ${preview.productHeight}` }}
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
@@ -375,8 +387,8 @@ export function AddTagToImageButton({
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-slate-600">Tag size</label>
+                <div className="space-y-2 shrink-0">
+                  <label className="text-xs font-semibold text-slate-600">Tag size</label>
                   <Slider
                     value={[scale]}
                     onValueChange={([v]) => setScale(v ?? scale)}
@@ -389,7 +401,7 @@ export function AddTagToImageButton({
               </>
             )}
           </div>
-          <div className="flex-shrink-0 border-t border-slate-200 bg-slate-50/80 px-6 py-4 space-y-3">
+          <div className="flex-shrink-0 border-t border-slate-200 bg-slate-50/80 px-5 py-4 space-y-3">
             <p className="text-sm font-medium text-slate-700 text-center">
               I&apos;m done — download or share
             </p>
@@ -422,7 +434,7 @@ export function AddTagToImageButton({
               )}
             </div>
             <p className="text-[10px] text-slate-400 text-center">
-              Share opens your device menu — choose WhatsApp, Instagram, or others
+              On phones, choose &quot;Save Image&quot; to save to Photos. Share to WhatsApp, Instagram, or others.
             </p>
           </div>
         </DialogContent>

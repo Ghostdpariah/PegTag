@@ -49,18 +49,21 @@ export function DownloadReceiptButton({
       const file = new File([blob], `${filename}.png`, { type: "image/png" });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: filename, text: "PegTag price tag" });
-        toast.success("Shared — choose Save Image to add to Photos.");
+        toast.success("Choose \"Save Image\" to add to Photos, or share to an app.");
       } else {
+        const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.download = `${filename}.png`;
-        link.href = dataUrl;
+        link.href = url;
+        link.rel = "noopener";
         link.click();
-        toast.success("Image saved.");
+        setTimeout(() => URL.revokeObjectURL(url), 200);
+        toast.success("Image saved. Check your Downloads folder.");
       }
     } catch (err) {
-      if ((err as Error).name === "AbortError") return; // User cancelled share
+      if ((err as Error).name === "AbortError") return;
       console.error("RECEIPT_GEN_FAIL", err);
-      toast.error("Couldn't save. Try a screenshot or different browser.");
+      toast.error("Couldn't save image. Try Share and choose Save Image, or take a screenshot.");
     } finally {
       setIsGenerating(false);
     }

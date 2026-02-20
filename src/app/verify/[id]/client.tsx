@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { uploadManualProofAction, verifyLockPaymentAction, startLockValidityAction } from "@/app/actions/verify";
+import { uploadManualProofAction, verifyLockPaymentAction, startLockValidityAction, claimManualPaidAction } from "@/app/actions/verify";
 import { submitPriceRequestAction, getNegotiationStatusAction } from "@/app/actions/negotiation";
 import { logPaymentStartAction } from "@/app/actions/analytics";
 import { PegTagLogo } from "@/components/PegTagLogo";
@@ -147,6 +147,7 @@ export default function VerifyClient({
   const [showLockConfirm, setShowLockConfirm] = useState(false);
   const [buyerConfirmedPaid, setBuyerConfirmedPaid] = useState(false);
   const [showDonePayingView, setShowDonePayingView] = useState(false);
+  const [isClaimingPaid, setIsClaimingPaid] = useState(false);
 
   const router = useRouter();
   const merchant = lockData?.merchants;
@@ -385,6 +386,9 @@ export default function VerifyClient({
           <p className="text-sm text-slate-500 leading-relaxed">
             You can return to this link anytime to upload a receipt if you have one. The merchant will confirm payment when the funds reach their account.
           </p>
+          <p className="text-sm font-medium text-slate-600 bg-slate-100 rounded-xl px-4 py-3">
+            Close this tab when you&apos;re done: tap the X on the tab, or press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Cmd+W</kbd> (Mac) / <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Ctrl+W</kbd> (Windows).
+          </p>
           <Button
             onClick={() => {
               if (typeof window !== "undefined" && window.close) {
@@ -393,11 +397,8 @@ export default function VerifyClient({
             }}
             className="w-full bg-emerald-600 hover:bg-emerald-700 font-bold h-12 rounded-xl"
           >
-            Close window
+            I&apos;m done
           </Button>
-          <p className="text-[11px] text-slate-400">
-            If the window didn&apos;t close, you can close this tab.
-          </p>
         </div>
       </main>
     );
@@ -418,6 +419,9 @@ export default function VerifyClient({
               ? "The merchant's automated ledger has confirmed this transaction."
               : "You've confirmed you've paid and submitted your receipt. The merchant will verify in their Dashboard → Dispute Center. They’ll mark it paid once the funds are in their account."}
           </p>
+          <p className="text-sm font-medium text-slate-600 bg-slate-100 rounded-xl px-4 py-3">
+            Close this tab when you&apos;re done: tap the X on the tab, or press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Cmd+W</kbd> (Mac) / <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Ctrl+W</kbd> (Windows).
+          </p>
           <Button
             onClick={() => {
               if (typeof window !== "undefined" && window.close) {
@@ -426,11 +430,8 @@ export default function VerifyClient({
             }}
             className="w-full bg-emerald-600 hover:bg-emerald-700 font-bold h-12 rounded-xl"
           >
-            Close window
+            I&apos;m done
           </Button>
-          <p className="text-[11px] text-slate-400">
-            If the window didn&apos;t close, you can close this tab.
-          </p>
         </div>
       </main>
     );
@@ -829,16 +830,41 @@ export default function VerifyClient({
                         {isUploading ? "Securing proof..." : "Upload receipt"}
                       </div>
                     </Label>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Use a different image each time — the same file cannot be used twice.
+                    </p>
                     <div className="pt-2 border-t border-slate-100 mt-4">
                       <p className="text-xs text-slate-500 mb-2">Receipt upload not working or don&apos;t have it yet?</p>
                       <Button
                         type="button"
                         variant="outline"
                         className="w-full font-medium rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50"
-                        disabled={!buyerConfirmedPaid}
-                        onClick={() => setShowDonePayingView(true)}
+                        disabled={!buyerConfirmedPaid || isClaimingPaid}
+                        onClick={async () => {
+                          setIsClaimingPaid(true);
+                          try {
+                            const result = await claimManualPaidAction(lockData.id);
+                            if (result.success) {
+                              setCurrentStatus("PENDING_VERIFICATION");
+                              setShowDonePayingView(true);
+                            } else {
+                              toast.error(result.message);
+                            }
+                          } catch {
+                            toast.error("Something went wrong. Please try again.");
+                          } finally {
+                            setIsClaimingPaid(false);
+                          }
+                        }}
                       >
-                        I&apos;ve paid, close window
+                        {isClaimingPaid ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Recording…
+                          </>
+                        ) : (
+                          "I've paid, close window"
+                        )}
                       </Button>
                     </div>
                   </>
