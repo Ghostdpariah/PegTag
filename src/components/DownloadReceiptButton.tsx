@@ -56,83 +56,8 @@ export function DownloadReceiptButton({
 
   const handleDownload = async () => {
     const isMobile = isTouchDevice();
-    // Prefer server-side image on mobile (avoids canvas/CORS and saves reliably to phone)
-    if (receiptPayload?.tag) {
-      const serverTimeout = isMobile ? SERVER_TIMEOUT_MOBILE_MS : SERVER_TIMEOUT_MS;
-      const payload = {
-        tag: receiptPayload.tag,
-        merchantTier: receiptPayload.merchantTier ?? "free",
-        customLogo: receiptPayload.customLogo ?? null,
-        customColor: receiptPayload.customColor ?? "#ea580c",
-        businessName: receiptPayload.businessName ?? null,
-        verifyBaseUrl: typeof window !== "undefined" ? window.location.origin : null,
-        useBrandedTag: receiptPayload.useBrandedTag ?? receiptPayload.tag.useBrandedTag ?? true,
-      };
-
-      const tryServer = async (): Promise<Blob | null> => {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), serverTimeout);
-        try {
-          const res = await fetch("/api/receipt-image", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            signal: controller.signal,
-          });
-          clearTimeout(timeoutId);
-          const contentType = res.headers.get("Content-Type") ?? "";
-          if (res.ok && contentType.startsWith("image/")) return await res.blob();
-        } catch (e) {
-          clearTimeout(timeoutId);
-          throw e;
-        }
-        return null;
-      };
-
-      try {
-        setIsGenerating(true);
-        toast.info("Generating image...");
-        let blob: Blob | null = null;
-        try {
-          blob = await tryServer();
-        } catch (firstErr) {
-          if (isMobile) {
-            await new Promise((r) => setTimeout(r, 800));
-            try {
-              blob = await tryServer();
-            } catch {
-              // fall through to client; don't throw
-            }
-          }
-          // desktop: fall through to client without retry
-        }
-        if (blob) {
-          try {
-            const result = await saveImageAsFile(blob, `${filename}.png`, {
-              shareTitle: filename,
-              shareText: "PegTag price tag",
-            });
-            if (result === "shared") {
-              toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
-            } else if (result === "downloaded") {
-              toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
-            } else {
-              toast.success("Image opened in a new tab. Long-press it and choose \"Save Image\" to save.");
-            }
-            return;
-          } catch (saveErr) {
-            console.warn("Save image failed, falling back to client capture", saveErr);
-            // fall through to client capture below
-          }
-        }
-      } catch (e) {
-        console.warn("RECEIPT_GEN server failed, falling back to client", e);
-      } finally {
-        setIsGenerating(false);
-      }
-    }
-
     const node = document.getElementById(elementId);
+
     if (!node) {
       toast.error("Receipt not ready. Please wait and try again.");
       return;
@@ -157,8 +82,19 @@ export function DownloadReceiptButton({
       },
     } as const;
 
-    const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
-      toPng(node, { ...baseOptions, pixelRatio: opts.pixelRatio, filter: opts.filter });
+    /** Capture with explicit width/height from node so output matches exact tag (no distortion). */
+    const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) => {
+      const rect = node.getBoundingClientRect();
+      const w = Math.round(rect.width * opts.pixelRatio);
+      const h = Math.round(rect.height * opts.pixelRatio);
+      return toPng(node, {
+        ...baseOptions,
+        pixelRatio: opts.pixelRatio,
+        filter: opts.filter,
+        width: w,
+        height: h,
+      });
+    };
 
     try {
       setIsGenerating(true);
@@ -170,89 +106,107 @@ export function DownloadReceiptButton({
       let dataUrl = "";
       let usedFallback = false;
 
-      if (isMobile) {
-        const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
-          { pixelRatio: 1, filter: withoutImages },
-          { pixelRatio: 1 },
-          { pixelRatio: 2 },
-          { pixelRatio: 2, filter: withoutImages },
-          { pixelRatio: 3 },
-          { pixelRatio: 3, filter: withoutImages },
-        ];
-        let lastErr: unknown;
-        let gotUrl = false;
-        for (let i = 0; i < attempts.length; i++) {
-          try {
-            dataUrl = await tryPng(attempts[i]);
-            if (attempts[i].filter) usedFallback = true;
-            gotUrl = true;
-            break;
-          } catch (e) {
-            lastErr = e;
-            if (i < attempts.length - 1) await new Promise((r) => setTimeout(r, 350));
-          }
-        }
-        if (!gotUrl) {
-          const tagId = receiptPayload?.tag?.id;
-          if (tagId) openReceiptFallback(tagId, lastErr);
-          else toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
-          setIsGenerating(false);
-          return;
-        }
-      } else {
+      // Try full fidelity first (with logo/images); only use withoutImages as last resort so saved image matches the exact tag
+      const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = isMobile
+        ? [
+            { pixelRatio: 2 },
+            { pixelRatio: 1 },
+            { pixelRatio: 2, filter: withoutImages },
+            { pixelRatio: 1, filter: withoutImages },
+          ]
+        : [
+            { pixelRatio: 2 },
+            { pixelRatio: 3 },
+            { pixelRatio: 1 },
+            { pixelRatio: 2, filter: withoutImages },
+            { pixelRatio: 1, filter: withoutImages },
+          ];
+
+      let lastErr: unknown;
+      for (let i = 0; i < attempts.length; i++) {
         try {
-          dataUrl = await tryPng({ pixelRatio: 3 });
-        } catch (e1) {
-          await new Promise((r) => setTimeout(r, 400));
-          try {
-            dataUrl = await tryPng({ pixelRatio: 2 });
-          } catch (e2) {
-            await new Promise((r) => setTimeout(r, 300));
-            try {
-              dataUrl = await tryPng({ pixelRatio: 1 });
-            } catch (e3) {
-              try {
-                dataUrl = await tryPng({ pixelRatio: 1, filter: withoutImages });
-                usedFallback = true;
-              } catch (e4) {
-                const tagId = receiptPayload?.tag?.id;
-                if (tagId) openReceiptFallback(tagId, e4);
-                else toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
-                setIsGenerating(false);
-                return;
-              }
-            }
+          dataUrl = await tryPng(attempts[i]);
+          if (attempts[i].filter) usedFallback = true;
+          break;
+        } catch (e) {
+          lastErr = e;
+          if (i < attempts.length - 1) await new Promise((r) => setTimeout(r, 350));
+        }
+      }
+
+      if (dataUrl) {
+        try {
+          const res = await fetch(dataUrl);
+          const blob = await res.blob();
+          const result = await saveImageAsFile(blob, `${filename}.png`, {
+            shareTitle: filename,
+            shareText: "PegTag price tag",
+          });
+          if (result === "shared") {
+            toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
+          } else if (result === "downloaded") {
+            toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
+          } else {
+            toast.success("Image opened in a new tab. Long-press it and choose \"Save Image\" to save.");
           }
+          if (usedFallback) {
+            toast.info("Saved without custom logo (browser limit).");
+          }
+          return;
+        } catch (saveErr) {
+          lastErr = saveErr;
         }
       }
 
-      if (!dataUrl) {
-        setIsGenerating(false);
-        return;
+      // Client capture failed — try server as fallback when we have receiptPayload
+      if (receiptPayload?.tag) {
+        const serverTimeout = isMobile ? SERVER_TIMEOUT_MOBILE_MS : SERVER_TIMEOUT_MS;
+        const payload = {
+          tag: receiptPayload.tag,
+          merchantTier: receiptPayload.merchantTier ?? "free",
+          customLogo: receiptPayload.customLogo ?? null,
+          customColor: receiptPayload.customColor ?? "#ea580c",
+          businessName: receiptPayload.businessName ?? null,
+          verifyBaseUrl: typeof window !== "undefined" ? window.location.origin : null,
+          useBrandedTag: receiptPayload.useBrandedTag ?? receiptPayload.tag.useBrandedTag ?? true,
+        };
+        let blob: Blob | null = null;
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), serverTimeout);
+          const res = await fetch("/api/receipt-image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+          const contentType = res.headers.get("Content-Type") ?? "";
+          if (res.ok && contentType.startsWith("image/")) blob = await res.blob();
+        } catch {
+          // ignore; blob stays null
+        }
+        if (blob) {
+          try {
+            const result = await saveImageAsFile(blob, `${filename}.png`, {
+              shareTitle: filename,
+              shareText: "PegTag price tag",
+            });
+            if (result === "shared") {
+              toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
+            } else if (result === "downloaded") {
+              toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
+            } else {
+              toast.success("Image opened in a new tab. Long-press it and choose \"Save Image\" to save.");
+            }
+            return;
+          } catch {}
+        }
       }
 
-      try {
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
-        const result = await saveImageAsFile(blob, `${filename}.png`, {
-          shareTitle: filename,
-          shareText: "PegTag price tag",
-        });
-        if (result === "shared") {
-          toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
-        } else if (result === "downloaded") {
-          toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
-        } else {
-          toast.success("Image opened in a new tab. Long-press it and choose \"Save Image\" to save.");
-        }
-        if (usedFallback) {
-          toast.info("Saved without custom logo (browser limit).");
-        }
-      } catch (saveErr) {
-        const tagId = receiptPayload?.tag?.id;
-        if (tagId) openReceiptFallback(tagId, saveErr);
-        else toast.error("Couldn't save image. Use Share or open the receipt and take a screenshot.");
-      }
+      const tagId = receiptPayload?.tag?.id;
+      if (tagId) openReceiptFallback(tagId, lastErr);
+      else toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
     } catch (err) {
       const tagId = receiptPayload?.tag?.id;
       if (tagId) openReceiptFallback(tagId, err);
