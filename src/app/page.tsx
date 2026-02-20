@@ -10,7 +10,7 @@ import { Footer } from "@/components/landing/Footer";
 export const metadata: Metadata = {
   title: "PegTag | Trade Like a Professional",
   description:
-    "Dynamic profit models for correct pricing and replacement cost. Choose volatility protection, optional negotiation, and professional tags valid until payment. One link—built for serious merchants.",
+    "Our calculator and pricing formula secure replacement cost, support your profit model, and protect you from exchange rate volatility. Optional negotiation, one link valid until payment—built for serious merchants.",
 };
 
 export default function LandingPage() {

@@ -18,9 +18,9 @@ const features = [
   },
   {
     icon: Activity,
-    title: "Pricing Model",
+    title: "Calculator & pricing formula",
     description:
-      "Our dynamic profit model lets you secure replacement cost and protect your margin. You get a safe price every time—choose volatility protection or not, and the engine keeps your numbers right.",
+      "Our calculator and pricing formula secure your replacement cost and let you choose your profit model. You get the right price every time—and we protect you from exchange rate volatility. One workflow: cost in, safe price out.",
   },
   {
     icon: Shield,

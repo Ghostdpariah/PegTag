@@ -16,8 +16,8 @@ export default function FeaturesPage() {
   const coreFeatures = [
     {
       icon: Globe,
-      title: "Pricing Engine",
-      desc: "Multiple FX rate sources feed a robust pricing model built around replacement cost and your profit model. You price right from the start—cost, margin, and currency—and the engine keeps your margin protected against volatility.",
+      title: "Calculator & pricing formula",
+      desc: "Our calculator and pricing formula secure your replacement cost and support your chosen profit model. Multiple FX rate sources feed the formula; you get the right price from the start, and we protect you from exchange rate volatility so your margin stays safe.",
     },
     {
       icon: Bell,
