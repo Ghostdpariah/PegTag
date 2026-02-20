@@ -1,8 +1,14 @@
 /**
- * Save image across all devices: Share (iOS "Save Image") → download link → open in new tab.
- * Never throws. Creates blob URL once and reuses for all fallbacks.
+ * Save image: Share (iOS "Save Image") → download link → open in new tab.
+ * On iOS, only Share is used for saving to Photos; if Share doesn't run, we return "failed" so the caller can show the image in-page for long-press save.
  */
 export type SaveImageResult = "shared" | "downloaded" | "opened_in_tab" | "failed";
+
+function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
 
 function openUrlInNewTab(url: string, revokeDelayMs = 10000): boolean {
   try {
@@ -27,6 +33,7 @@ export async function saveImageAsFile(
   options?: { shareTitle?: string; shareText?: string },
 ): Promise<SaveImageResult> {
   const file = new File([blob], filename, { type: blob.type || "image/png" });
+  const onIOS = isIOS();
   let url: string | null = null;
   try {
     url = URL.createObjectURL(blob);
@@ -35,7 +42,7 @@ export async function saveImageAsFile(
   }
 
   try {
-    // 1. Share first — system sheet; user taps "Save Image" / "Add to Photos" (iOS, Android)
+    // 1. Share first — on iOS this is the only reliable way to get "Save Image" / "Add to Photos"
     if (typeof navigator !== "undefined" && navigator.share) {
       let canShareFiles = false;
       try {
@@ -52,12 +59,24 @@ export async function saveImageAsFile(
           });
           return "shared";
         } catch {
-          // User cancelled or share failed — fall through
+          // User cancelled or share failed — on iOS don't fall back to download/open (they don't save to Photos)
+          if (onIOS) {
+            try {
+              if (url) URL.revokeObjectURL(url);
+            } catch {}
+            return "failed";
+          }
         }
+      } else if (onIOS) {
+        // iOS but can't share files — caller should show image in-page for long-press
+        try {
+          if (url) URL.revokeObjectURL(url);
+        } catch {}
+        return "failed";
       }
     }
 
-    // 2. Download link — desktop / when Share not used
+    // 2. Download link — desktop / Android (on iOS we already returned above if Share path didn't work)
     try {
       const a = document.createElement("a");
       a.href = url;
@@ -77,10 +96,10 @@ export async function saveImageAsFile(
       // fall through
     }
 
-    // 3. Open image in new tab — long-press → Save Image
-    if (openUrlInNewTab(url, 10000)) return "opened_in_tab";
+    // 3. Open in new tab — only on non-iOS (iOS often shows blank tab)
+    if (!onIOS && openUrlInNewTab(url, 10000)) return "opened_in_tab";
   } catch {
-    if (url && openUrlInNewTab(url, 10000)) return "opened_in_tab";
+    if (!onIOS && url && openUrlInNewTab(url, 10000)) return "opened_in_tab";
   }
   try {
     if (url) URL.revokeObjectURL(url);

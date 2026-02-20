@@ -3,11 +3,16 @@
 import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { saveImageAsFile } from "@/lib/save-image";
-import { isAndroid, isTouchDevice } from "@/lib/device";
+import { isAndroid, isIOS, isTouchDevice } from "@/lib/device";
 import type { PegTagData } from "@/lib/pegtag";
 import type { SubscriptionTier } from "@/lib/tiers";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const TRANSPARENT_PLACEHOLDER =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -49,28 +54,48 @@ export function DownloadReceiptButton({
   receiptPayload?: ReceiptPayload | null;
 }) {
   const [isGenerating, setIsGenerating] = useState(false);
+  /** When Share doesn't run (e.g. iOS), show image in a modal so user can long-press → Save Image. */
+  const [saveModalUrl, setSaveModalUrl] = useState<string | null>(null);
+
+  const handleSaveModalOpenChange = useCallback((open: boolean) => {
+    if (!open && saveModalUrl) {
+      if (saveModalUrl.startsWith("blob:")) {
+        try {
+          URL.revokeObjectURL(saveModalUrl);
+        } catch {}
+      }
+      setSaveModalUrl(null);
+    }
+  }, [saveModalUrl]);
 
   const handleDownload = async () => {
     const isMobile = isTouchDevice();
 
-    const doSave = async (blob: Blob): Promise<boolean> => {
+    const doSave = async (blob: Blob): Promise<"ok" | "show_modal"> => {
       const result = await saveImageAsFile(blob, `${filename}.png`, {
         shareTitle: filename,
         shareText: "PegTag price tag",
       });
       if (result === "shared") {
         toast.success("Tap “Save Image” or “Add to Photos” to save to your gallery.");
-      } else if (result === "downloaded") {
-        toast.success(isAndroid() ? "Saved. Check Files or Downloads." : "Saved. Check your Downloads folder.");
-      } else if (result === "opened_in_tab") {
-        toast.success("Image opened in a new tab — long-press and choose Save Image.");
-      } else {
-        // failed: Share not available, download blocked, popup blocked
-        if (receiptPayload?.tag?.id) openVerifyFallback(receiptPayload.tag.id);
-        else toast.error("Couldn’t save. Open the tag and take a screenshot.");
-        return false;
+        return "ok";
       }
-      return true;
+      if (result === "downloaded") {
+        toast.success(isAndroid() ? "Saved. Check Files or Downloads." : "Saved. Check your Downloads folder.");
+        return "ok";
+      }
+      if (result === "opened_in_tab") {
+        toast.success("Image opened in a new tab — long-press and choose Save Image.");
+        return "ok";
+      }
+      // failed: on iOS Share didn't run or was cancelled. Show image in-page so user can long-press → Save Image.
+      if (isIOS() || isTouchDevice()) {
+        setSaveModalUrl(URL.createObjectURL(blob));
+        return "show_modal";
+      }
+      if (receiptPayload?.tag?.id) openVerifyFallback(receiptPayload.tag.id);
+      else toast.error("Couldn’t save. Open the tag and take a screenshot.");
+      return "ok";
     };
 
     try {
@@ -182,18 +207,13 @@ export function DownloadReceiptButton({
             try {
               const res = await fetch(dataUrl);
               const blob = await res.blob();
-              const saved = await doSave(blob);
-              if (saved && usedFallback) toast.info("Saved without custom logo (browser limit).");
-              if (saved) return;
+              const status = await doSave(blob);
+              if (status === "ok" && usedFallback) toast.info("Saved without custom logo (browser limit).");
+              if (status) return;
             } catch {
-              // fetch(dataUrl) or blob can fail on some mobile browsers — open image in new tab so user can still save
-              try {
-                window.open(dataUrl, "_blank", "noopener,noreferrer");
-                toast.success("Image opened in a new tab — long-press and choose Save Image.");
-                return;
-              } catch {
-                // popup blocked
-              }
+              // fetch(dataUrl) or blob can fail on iOS — show image in modal so user can long-press save
+              setSaveModalUrl(dataUrl);
+              return;
             }
           }
         }
@@ -211,18 +231,39 @@ export function DownloadReceiptButton({
   };
 
   return (
-    <button
-      onClick={handleDownload}
-      disabled={isGenerating}
-      className="flex items-center justify-center min-touch p-2.5 bg-white rounded-full border border-slate-100 shadow-sm hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
-      title="Save Receipt Image"
-      aria-label="Download Receipt"
-    >
-      {isGenerating ? (
-        <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-      ) : (
-        <Download className="h-5 w-5" />
-      )}
-    </button>
+    <>
+      <button
+        onClick={handleDownload}
+        disabled={isGenerating}
+        className="flex items-center justify-center min-touch p-2.5 bg-white rounded-full border border-slate-100 shadow-sm hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+        title="Save Receipt Image"
+        aria-label="Download Receipt"
+      >
+        {isGenerating ? (
+          <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+        ) : (
+          <Download className="h-5 w-5" />
+        )}
+      </button>
+
+      <Dialog open={!!saveModalUrl} onOpenChange={handleSaveModalOpenChange}>
+        <DialogContent className="max-w-[95vw] w-full max-h-[90vh] flex flex-col items-center gap-4 bg-white">
+          <DialogTitle className="text-center text-base font-semibold">
+            Save to Photos
+          </DialogTitle>
+          <p className="text-sm text-slate-600 text-center">
+            Long-press the image below and choose &quot;Save Image&quot; or &quot;Add to Photos&quot;.
+          </p>
+          {saveModalUrl && (
+            <img
+              src={saveModalUrl}
+              alt="PegTag receipt"
+              className="w-full h-auto max-h-[70vh] object-contain rounded-lg border border-slate-200"
+              draggable={false}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
