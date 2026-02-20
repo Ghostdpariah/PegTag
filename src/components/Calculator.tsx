@@ -1045,6 +1045,14 @@ export function Calculator({
             <DownloadReceiptButton
               elementId="tag-receipt"
               filename={`PegTag-${generatedTag.id}`}
+              receiptPayload={{
+                tag: generatedTag,
+                merchantTier,
+                customLogo,
+                customColor,
+                businessName,
+                useBrandedTag: generatedTag.useBrandedTag,
+              }}
             />
             {(merchantTier === "starter" || merchantTier === "growth") && (
               <AddTagToImageButton
