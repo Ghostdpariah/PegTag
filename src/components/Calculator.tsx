@@ -677,7 +677,7 @@ export function Calculator({
   const [manualRate, setManualRate] = useState<string>("");
   const [includeVat, setIncludeVat] = useState(false);
   const [useBrandedTag, setUseBrandedTag] = useState(false); // Default to PegTag branding
-  const [priceNegotiable, setPriceNegotiable] = useState(true); // Default: buyers can request different price
+  const [priceNegotiable, setPriceNegotiable] = useState(false); // Default: non-negotiable (buyers cannot request different price)
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
   const [finalPriceOverride, setFinalPriceOverride] = useState<number | null>(null);
   const [finalPriceInput, setFinalPriceInput] = useState("");

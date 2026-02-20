@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ShieldAlert, Plus } from "lucide-react";
+import { LayoutDashboard, ShieldAlert, Plus, HelpCircle, Bug } from "lucide-react";
 import { PegTagLogo } from "@/components/PegTagLogo";
 import { cn } from "@/lib/utils";
 
@@ -61,8 +61,22 @@ export function DashboardSidebar() {
         })}
       </nav>
 
-      <div className="p-4 border-t border-white/5">
-        <div className="hidden xl:block text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600">
+      <div className="p-4 border-t border-white/5 space-y-1">
+        <a
+          href="mailto:support@pegtag.io?subject=Support%20request"
+          className="flex items-center gap-3 rounded-xl px-3 xl:px-4 py-3 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
+        >
+          <HelpCircle className="w-5 h-5 shrink-0" />
+          <span className="hidden xl:inline">Support</span>
+        </a>
+        <a
+          href="mailto:support@pegtag.io?subject=Bug%20report"
+          className="flex items-center gap-3 rounded-xl px-3 xl:px-4 py-3 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
+        >
+          <Bug className="w-5 h-5 shrink-0" />
+          <span className="hidden xl:inline">Report a bug</span>
+        </a>
+        <div className="hidden xl:block pt-2 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600">
           Price Infrastructure
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useCallback } from "react";
 import { ImagePlus, Download, Share2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
@@ -10,10 +10,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+
+const PAD = 24;
+const SCALE_MIN = 0.4;
+const SCALE_MAX = 2.5;
+
+type PreviewState = {
+  productDataUrl: string;
+  tagDataUrl: string;
+  productWidth: number;
+  productHeight: number;
+  tagImgWidth: number;
+  tagImgHeight: number;
+  baseTagWidth: number;
+};
 
 /**
  * Lets Starter/Growth users overlay the PegTag onto a product image.
- * After compositing: Download + Share (WhatsApp, Instagram via native share).
+ * User can resize the tag with pinch or slider before Download/Share.
  */
 export function AddTagToImageButton({
   elementId,
@@ -25,15 +40,18 @@ export function AddTagToImageButton({
   elementId: string;
   filename: string;
   disabled?: boolean;
-  /** Compact style for inline use next to Download (Calculator flow) */
   compact?: boolean;
-  /** Lock ID for Copy link in modal; if provided, Copy link builds full verify URL */
   lockId?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [compositeDataUrl, setCompositeDataUrl] = useState<string | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [scale, setScale] = useState(1);
+  const [position, setPosition] = useState({ x: 0.5, y: 0.5 });
   const [showModal, setShowModal] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
+  const pinchRef = useRef<{ initialDistance: number; initialScale: number } | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; startPointerX: number; startPointerY: number } | null>(null);
 
   const handleCopyLink = async () => {
     if (!lockId || isCopying) return;
@@ -53,19 +71,57 @@ export function AddTagToImageButton({
     inputRef.current?.click();
   };
 
-  const handleDownload = () => {
-    if (!compositeDataUrl) return;
-    const link = document.createElement("a");
-    link.download = `${filename}-on-product.png`;
-    link.href = compositeDataUrl;
-    link.click();
-    toast.success("Image saved");
+  const compositeAtScale = useCallback(
+    async (s: number, pos: { x: number; y: number }): Promise<string> => {
+      if (!preview) throw new Error("No preview");
+      const { productDataUrl, tagDataUrl, productWidth, productHeight, tagImgWidth, tagImgHeight, baseTagWidth } = preview;
+      const tagWidth = Math.min(baseTagWidth * s, productWidth - PAD * 2);
+      const tagHeight = (tagImgHeight / tagImgWidth) * tagWidth;
+      const tagX = Math.max(0, Math.min(pos.x * productWidth, productWidth - tagWidth - PAD));
+      const tagY = Math.max(0, Math.min(pos.y * productHeight, productHeight - tagHeight - PAD));
+      const productImg = new Image();
+      const tagImg = new Image();
+      await new Promise<void>((resolve, reject) => {
+        productImg.onload = () => resolve();
+        productImg.onerror = reject;
+        productImg.src = productDataUrl;
+      });
+      await new Promise<void>((resolve, reject) => {
+        tagImg.onload = () => resolve();
+        tagImg.onerror = reject;
+        tagImg.src = tagDataUrl;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = productWidth;
+      canvas.height = productHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("No canvas context");
+      ctx.drawImage(productImg, 0, 0);
+      ctx.drawImage(tagImg, tagX, tagY, tagWidth, tagHeight);
+      return canvas.toDataURL("image/png");
+    },
+    [preview],
+  );
+
+  const handleDownload = async () => {
+    if (!preview) return;
+    try {
+      const dataUrl = await compositeAtScale(scale, position);
+      const link = document.createElement("a");
+      link.download = `${filename}-on-product.png`;
+      link.href = dataUrl;
+      link.click();
+      toast.success("Image saved");
+    } catch {
+      toast.error("Could not save image");
+    }
   };
 
   const handleShare = async () => {
-    if (!compositeDataUrl) return;
+    if (!preview) return;
     try {
-      const res = await fetch(compositeDataUrl);
+      const dataUrl = await compositeAtScale(scale, position);
+      const res = await fetch(dataUrl);
       const blob = await res.blob();
       const file = new File([blob], `${filename}-on-product.png`, { type: "image/png" });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
@@ -110,7 +166,6 @@ export function AddTagToImageButton({
         pixelRatio: 2,
       });
 
-      const productImg = new Image();
       const productDataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result as string);
@@ -118,6 +173,7 @@ export function AddTagToImageButton({
         reader.readAsDataURL(file);
       });
 
+      const productImg = new Image();
       await new Promise<void>((resolve, reject) => {
         productImg.onload = () => resolve();
         productImg.onerror = reject;
@@ -131,34 +187,118 @@ export function AddTagToImageButton({
         tagImg.src = tagDataUrl;
       });
 
-      const pad = 24;
-      const tagWidth = Math.min(productImg.width * 0.55, 480);
-      const tagHeight = (tagImg.height / tagImg.width) * tagWidth;
-
-      const canvas = document.createElement("canvas");
-      canvas.width = productImg.width;
-      canvas.height = productImg.height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        toast.error("Could not create image");
-        return;
-      }
-
-      ctx.drawImage(productImg, 0, 0);
-      ctx.drawImage(
-        tagImg,
-        productImg.width - tagWidth - pad,
-        productImg.height - tagHeight - pad,
-        tagWidth,
-        tagHeight,
+      const baseTagWidth = Math.min(
+        Math.min(productImg.width * 0.55, 480) * 4,
+        productImg.width - PAD * 2,
       );
-
-      const dataUrl = canvas.toDataURL("image/png");
-      setCompositeDataUrl(dataUrl);
+      const baseTagHeight = (tagImg.height / tagImg.width) * baseTagWidth;
+      const tagW = baseTagWidth / productImg.width;
+      const tagH = baseTagHeight / productImg.height;
+      setPreview({
+        productDataUrl,
+        tagDataUrl,
+        productWidth: productImg.width,
+        productHeight: productImg.height,
+        tagImgWidth: tagImg.width,
+        tagImgHeight: tagImg.height,
+        baseTagWidth,
+      });
+      setScale(1);
+      setPosition({
+        x: Math.max(0, 1 - tagW - PAD / productImg.width),
+        y: Math.max(0, 1 - tagH - PAD / productImg.height),
+      });
       setShowModal(true);
     } catch (err) {
       console.error("AddTagToImage failed:", err);
       toast.error("Failed. Try a smaller image or different format.");
+    }
+  };
+
+  const getPinchDistance = (e: TouchEvent) => {
+    if (e.touches.length < 2) return 0;
+    const a = e.touches[0];
+    const b = e.touches[1];
+    return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      pinchRef.current = { initialDistance: getPinchDistance(e.nativeEvent), initialScale: scale };
+      dragRef.current = null;
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const rect = previewRef.current?.getBoundingClientRect();
+    if (e.touches.length === 1 && dragRef.current && rect && preview) {
+      e.preventDefault();
+      const tw = (preview.baseTagWidth * scale) / preview.productWidth;
+      const th = ((preview.tagImgHeight / preview.tagImgWidth) * preview.baseTagWidth * scale) / preview.productHeight;
+      const deltaX = (e.touches[0].clientX - dragRef.current.startPointerX) / rect.width;
+      const deltaY = (e.touches[0].clientY - dragRef.current.startPointerY) / rect.height;
+      setPosition({
+        x: Math.max(0, Math.min(1 - tw, dragRef.current.startX + deltaX)),
+        y: Math.max(0, Math.min(1 - th, dragRef.current.startY + deltaY)),
+      });
+      return;
+    }
+    const pin = pinchRef.current;
+    if (!pin || e.touches.length !== 2) return;
+    e.preventDefault();
+    const dist = getPinchDistance(e.nativeEvent);
+    const ratio = dist / pin.initialDistance;
+    const next = Math.max(SCALE_MIN, Math.min(SCALE_MAX, pin.initialScale * ratio));
+    setScale(next);
+  };
+
+  const handleTouchEnd = () => {
+    pinchRef.current = null;
+    dragRef.current = null;
+  };
+
+  const handleTagPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (!preview) return;
+    const rect = previewRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    dragRef.current = {
+      startX: position.x,
+      startY: position.y,
+      startPointerX: e.clientX,
+      startPointerY: e.clientY,
+    };
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+
+  const handlePreviewPointerMove = (e: React.PointerEvent) => {
+    if (!dragRef.current || !previewRef.current || !preview) return;
+    const rect = previewRef.current.getBoundingClientRect();
+    const tw = (preview.baseTagWidth * scale) / preview.productWidth;
+    const th = ((preview.tagImgHeight / preview.tagImgWidth) * preview.baseTagWidth * scale) / preview.productHeight;
+    const deltaX = (e.clientX - dragRef.current.startPointerX) / rect.width;
+    const deltaY = (e.clientY - dragRef.current.startPointerY) / rect.height;
+    setPosition({
+      x: Math.max(0, Math.min(1 - tw, dragRef.current.startX + deltaX)),
+      y: Math.max(0, Math.min(1 - th, dragRef.current.startY + deltaY)),
+    });
+  };
+
+  const handlePreviewPointerUp = () => {
+    dragRef.current = null;
+  };
+
+  const handleTagTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      const rect = previewRef.current?.getBoundingClientRect();
+      if (rect) {
+        dragRef.current = {
+          startX: position.x,
+          startY: position.y,
+          startPointerX: e.touches[0].clientX,
+          startPointerY: e.touches[0].clientY,
+        };
+      }
     }
   };
 
@@ -187,18 +327,63 @@ export function AddTagToImageButton({
 
       <Dialog open={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
         <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogTitle className="text-lg font-bold">Tag added to image</DialogTitle>
+          <DialogTitle className="text-lg font-bold">Tag on image</DialogTitle>
           <p className="text-sm text-slate-500">
-            Download or share to WhatsApp and Instagram stories
+            Resize the tag, then download or share
           </p>
-          {compositeDataUrl && (
-            <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
-              <img
-                src={compositeDataUrl}
-                alt="Product with price tag"
-                className="w-full h-auto max-h-[50vh] object-contain"
-              />
-            </div>
+          {preview && (
+            <>
+              <p className="text-xs text-slate-500 bg-slate-100 rounded-lg px-3 py-2 border border-slate-200">
+                <span className="font-medium text-slate-700">Pinch to resize, drag to move:</span> use two fingers to resize the tag, or drag it with one finger (or mouse) to place it anywhere on the image. Use the slider for precise size.
+              </p>
+              <div
+                ref={previewRef}
+                className="relative w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 touch-none"
+                style={{ aspectRatio: `${preview.productWidth} / ${preview.productHeight}` }}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
+                onTouchCancel={handleTouchEnd}
+                onPointerMove={handlePreviewPointerMove}
+                onPointerUp={handlePreviewPointerUp}
+                onPointerLeave={handlePreviewPointerUp}
+              >
+                <img
+                  src={preview.productDataUrl}
+                  alt="Product"
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                />
+                <div
+                  className="absolute cursor-grab active:cursor-grabbing select-none"
+                  style={{
+                    left: `${position.x * 100}%`,
+                    top: `${position.y * 100}%`,
+                    width: `${(preview.baseTagWidth * scale / preview.productWidth) * 100}%`,
+                    aspectRatio: `${preview.tagImgWidth} / ${preview.tagImgHeight}`,
+                  }}
+                  onPointerDown={handleTagPointerDown}
+                  onTouchStart={handleTagTouchStart}
+                >
+                  <img
+                    src={preview.tagDataUrl}
+                    alt="Price tag"
+                    className="w-full h-full pointer-events-none"
+                    draggable={false}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-slate-600">Tag size</label>
+                <Slider
+                  value={[scale]}
+                  onValueChange={([v]) => setScale(v ?? scale)}
+                  min={SCALE_MIN}
+                  max={SCALE_MAX}
+                  step={0.05}
+                  className="w-full"
+                />
+              </div>
+            </>
           )}
           <div className="flex flex-wrap gap-3">
             <Button

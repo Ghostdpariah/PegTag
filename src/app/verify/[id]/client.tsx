@@ -162,7 +162,7 @@ export default function VerifyClient({
     );
   }
 
-  const priceNegotiable = lockData.price_negotiable ?? true;
+  const priceNegotiable = lockData.price_negotiable === true;
   // payment_method set at tag creation: MANUAL = bank details + upload after lock; PAYSTACK = Paystack button after lock
   const lockPaymentMethod = normalizeLockPaymentMethod(lockData.payment_method);
   const paymentFlags = getVerifyPaymentFlags({

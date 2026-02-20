@@ -25,48 +25,40 @@ export function DownloadReceiptButton({
       setIsGenerating(true);
       toast.info("Generating high-res receipt...");
 
-      // 1. Calculate dimensions including extra padding for the "Presentation Look"
-      // We add 60px padding so the shadow and border are fully visible and not cut off.
+      // Padding so shadow/border aren't cut off. No forced width/height to avoid distortion.
       const padding = 60;
-      const width = node.scrollWidth + padding;
-      const height = node.scrollHeight + padding;
-
-      // 2. Capture Configuration
       const dataUrl = await toPng(node, {
         cacheBust: true,
-        // ✅ BACKGROUND FIX: Use Slate-100 instead of White.
-        // This ensures the white receipt contrasts clearly against the image background.
         backgroundColor: "#f1f5f9",
         pixelRatio: 3,
-        width: width,
-        height: height,
         style: {
-          // ✅ VISUAL FIX: Add padding inside the image to center the receipt
           padding: `${padding / 2}px`,
-
-          // ✅ BOUNDARY FIX: Restore the shadow!
-          // We previously set boxShadow: 'none', which made it invisible.
-          // Now we let the natural 'shadow-2xl' of the card shine through.
           transform: "none",
           animation: "none",
           transition: "none",
           margin: "0",
-
-          // Ensure the wrapper is flex-centered so the capture looks neat
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         },
       });
 
-      // 3. Trigger Download
-      const link = document.createElement("a");
-      link.download = `${filename}.png`;
-      link.href = dataUrl;
-      link.click();
-
-      toast.success("Receipt saved to Gallery");
+      // On mobile: prefer Share so user can "Save Image" to Photos. Else download.
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `${filename}.png`, { type: "image/png" });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename, text: "PegTag price tag" });
+        toast.success("Shared — choose Save Image to add to Photos.");
+      } else {
+        const link = document.createElement("a");
+        link.download = `${filename}.png`;
+        link.href = dataUrl;
+        link.click();
+        toast.success("Image saved.");
+      }
     } catch (err) {
+      if ((err as Error).name === "AbortError") return; // User cancelled share
       console.error("RECEIPT_GEN_FAIL", err);
       toast.error("Couldn't save. Try a screenshot or different browser.");
     } finally {

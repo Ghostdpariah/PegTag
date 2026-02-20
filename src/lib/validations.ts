@@ -52,7 +52,7 @@ export const createTagSchema = z.object({
   riskScore: z.number().finite().min(0).max(100),
   includeVat: z.boolean().optional(),
   useBrandedTag: z.boolean().optional(), // Starter+: true = branded, false = PegTag. Free tier always PegTag.
-  priceNegotiable: z.boolean().optional().default(true), // If true, buyer can request different price before locking.
+  priceNegotiable: z.boolean().optional().default(false), // If true, buyer can request different price before locking.
 }).superRefine((data, ctx) => {
   if (data.marginMode === "on_price" && data.margin >= 100) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Margin on price must be less than 100%", path: ["margin"] });

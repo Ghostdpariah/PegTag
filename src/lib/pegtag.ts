@@ -146,7 +146,7 @@ export function mapDatabaseToPegTag(lockRow: any, tagRow: any): PegTagData {
         : undefined,
     includesVat: lockRow.includes_vat ?? false,
     useBrandedTag: lockRow.use_branded_tag ?? true,
-    priceNegotiable: lockRow.price_negotiable ?? true,
+    priceNegotiable: lockRow.price_negotiable ?? false,
     viewCount: lockRow.view_count != null ? Number(lockRow.view_count) : 0,
     status: lockRow.status as LockStatus | undefined,
   };

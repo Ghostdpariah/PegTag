@@ -81,7 +81,7 @@ export async function createPegTagAction(data: {
       riskScore: data.riskScore,
       includeVat: data.includeVat,
       useBrandedTag: data.useBrandedTag,
-      priceNegotiable: data.priceNegotiable ?? true,
+      priceNegotiable: data.priceNegotiable ?? false,
     });
     if (!parsed.success) {
       const msg = parsed.error.issues[0]?.message ?? "Invalid input.";
@@ -188,7 +188,7 @@ export async function createPegTagAction(data: {
 
     // 3a. Persist VAT status, payment method, branding, and negotiability for customer-facing tag
     const useBrandedTag = tier === "free" ? false : (parsed.data.useBrandedTag ?? true);
-    const priceNegotiable = parsed.data.priceNegotiable ?? true;
+    const priceNegotiable = parsed.data.priceNegotiable ?? false;
     const { error: updateMetaError } = await supabaseAdmin
       .from("price_locks")
       .update({
