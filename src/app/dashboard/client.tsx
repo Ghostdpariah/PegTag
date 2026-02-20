@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -148,37 +148,37 @@ export default function DashboardClient({
   const hasOverage = merchantData.overage_bill > 0;
   const isBlocked = isFreeTier && (merchantData.lock_credits ?? 5) <= 0;
 
-  const handleTagSelect = (tagId: string) => {
+  const handleTagSelect = useCallback((tagId: string) => {
     router.push(`/verify/${tagId}`);
-  };
+  }, [router]);
 
-  const handleTagDelete = async (
-    e: React.MouseEvent,
-    tagId: string,
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!confirm("Delete this tag?")) return;
-    setIsDeleting(tagId);
-    try {
-      const result = await deletePegTagAction(tagId);
-      if (result.success) {
-        setTags((prev) => prev.filter((t) => t.id !== tagId));
-        toast.success("Liability removed");
-      } else {
-        if (result.message?.includes("Session expired")) {
-          toast.error("Session expired. Please sign in again.");
-          router.push("/auth");
+  const handleTagDelete = useCallback(
+    async (e: React.MouseEvent, tagId: string) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!confirm("Delete this tag?")) return;
+      setIsDeleting(tagId);
+      try {
+        const result = await deletePegTagAction(tagId);
+        if (result.success) {
+          setTags((prev) => prev.filter((t) => t.id !== tagId));
+          toast.success("Liability removed");
         } else {
-          toast.error("Couldn't remove. Please try again.");
+          if (result.message?.includes("Session expired")) {
+            toast.error("Session expired. Please sign in again.");
+            router.push("/auth");
+          } else {
+            toast.error("Couldn't remove. Please try again.");
+          }
         }
+      } catch {
+        toast.error("Something went wrong. Please try again.");
+      } finally {
+        setIsDeleting(null);
       }
-    } catch {
-      toast.error("Something went wrong. Please try again.");
-    } finally {
-      setIsDeleting(null);
-    }
-  };
+    },
+    [router],
+  );
 
   return (
     <>

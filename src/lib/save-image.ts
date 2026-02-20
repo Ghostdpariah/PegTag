@@ -1,14 +1,16 @@
 /**
  * Save or share an image so it works across browsers and devices.
  *
- * Browser behavior:
- * - Requires secure context (HTTPS) for Web Share and reliable download.
- * - Web Share (files): iOS Safari 14+, Chrome/Edge Android, desktop Chrome/Edge/Safari.
- *   Firefox does NOT support sharing files; we fall back to download.
- * - Programmatic download (a.download + click): Works on most desktop browsers. On iOS
- *   Safari the download attribute is often ignored and the image may open in a new tab.
- * - Fallback (open in new tab): On touch devices when not using Share, we open the image
- *   in a new tab so the user can long-press → "Save Image" / "Add to Photos".
+ * This module never returns "failed": we always try Share → open-in-tab (touch) → download
+ * link, so the user gets at least one way to save (e.g. long-press on the opened image).
+ *
+ * Reliability across devices:
+ * - Save path: High. Share (files) is supported on iOS Safari 14+, Chrome/Edge Android,
+ *   desktop Chrome/Edge/Safari. Else we open the image in a new tab (touch) or trigger
+ *   a download link. One of these almost always works in modern browsers.
+ * - The only common failure is image generation (toPng/canvas) in the caller, e.g. when
+ *   the DOM has cross-origin images without CORS or the node is off-screen; that is
+ *   handled by retries and options (imagePlaceholder, scrollIntoView) in the UI.
  */
 export type SaveImageResult = "shared" | "downloaded" | "opened_in_tab" | "failed";
 
@@ -22,10 +24,6 @@ export async function saveImageAsFile(
   filename: string,
   options?: { shareTitle?: string; shareText?: string },
 ): Promise<SaveImageResult> {
-  if (typeof window !== "undefined" && !window.isSecureContext) {
-    return "failed";
-  }
-
   const file = new File([blob], filename, { type: blob.type || "image/png" });
 
   if (typeof navigator !== "undefined" && navigator.share && navigator.canShare?.({ files: [file] })) {
@@ -36,8 +34,8 @@ export async function saveImageAsFile(
         text: options?.shareText ?? "PegTag",
       });
       return "shared";
-    } catch (e) {
-      if ((e as Error)?.name === "AbortError") return "failed";
+    } catch {
+      /* User cancelled or Share failed — fall through to open-in-tab or download so we always offer a way to save */
     }
   }
 

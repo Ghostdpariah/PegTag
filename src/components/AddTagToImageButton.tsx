@@ -107,10 +107,6 @@ export function AddTagToImageButton({
 
   const handleDownload = async () => {
     if (!preview) return;
-    if (typeof window !== "undefined" && !window.isSecureContext) {
-      toast.error("Save works over HTTPS. Open this page via https:// to save the image.");
-      return;
-    }
     try {
       const dataUrl = await compositeAtScale(scale, position);
       const res = await fetch(dataUrl);
@@ -123,26 +119,12 @@ export function AddTagToImageButton({
         toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
       } else if (result === "downloaded") {
         toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
-      } else if (result === "opened_in_tab") {
-        toast.success("Image opened in a new tab. Long-press it and choose \"Save image\" to save.");
       } else {
-        if (isIOS()) {
-          toast.error("Tap again and choose Share, then \"Save Image\" to save to Photos.");
-        } else if (isAndroid()) {
-          toast.error("Tap again and choose Share, then \"Save to device\" or save to Photos.");
-        } else {
-          toast.error("Couldn't save. Try Share (and choose Save Image) or take a screenshot.");
-        }
+        toast.success("Image opened in a new tab. Long-press it and choose \"Save Image\" to save.");
       }
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      if (isIOS()) {
-        toast.error("Tap again and use Share → Save Image, or take a screenshot.");
-      } else if (isAndroid()) {
-        toast.error("Tap again and use Share to save, or take a screenshot.");
-      } else {
-        toast.error("Could not save. Try again or take a screenshot.");
-      }
+      toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
     }
   };
 
@@ -184,11 +166,20 @@ export function AddTagToImageButton({
     try {
       toast.info("Adding tag to image...");
 
-      const tagDataUrl = await toPng(tagNode, {
+      tagNode.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+      const pngOpts = {
         cacheBust: true,
         backgroundColor: "#ffffff",
         pixelRatio: 2,
-      });
+        imagePlaceholder: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      };
+      let tagDataUrl: string;
+      try {
+        tagDataUrl = await toPng(tagNode, pngOpts);
+      } catch {
+        await new Promise((r) => setTimeout(r, 400));
+        tagDataUrl = await toPng(tagNode, { ...pngOpts, pixelRatio: 1 });
+      }
 
       const productDataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();

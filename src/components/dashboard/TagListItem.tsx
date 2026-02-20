@@ -224,7 +224,9 @@ export function TagListItem({
           </>
         )}
         <button
+          type="button"
           onClick={handleCopyLink}
+          onPointerDown={(e) => e.stopPropagation()}
           disabled={isCopying}
           title="Copy link"
           className="p-2.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-all duration-200"
@@ -236,11 +238,13 @@ export function TagListItem({
           )}
         </button>
         <button
+          type="button"
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             onDelete(e, tag.id);
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           disabled={isDeleting}
           className="p-2.5 rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-all duration-200"
         >

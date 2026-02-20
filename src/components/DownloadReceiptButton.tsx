@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { useState } from "react";
 import { saveImageAsFile } from "@/lib/save-image";
-import { isIOS, isAndroid } from "@/lib/device";
+import { isAndroid } from "@/lib/device";
 
 export function DownloadReceiptButton({
   elementId,
@@ -17,36 +17,51 @@ export function DownloadReceiptButton({
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleDownload = async () => {
-    if (typeof window !== "undefined" && !window.isSecureContext) {
-      toast.error("Save works over HTTPS. Open this page via https:// to save the image.");
-      return;
-    }
     const node = document.getElementById(elementId);
     if (!node) {
       toast.error("Receipt not ready. Please wait and try again.");
       return;
     }
 
+    node.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+
+    const padding = 60;
+    const toPngOptions = {
+      cacheBust: true,
+      backgroundColor: "#f1f5f9",
+      pixelRatio: 3,
+      imagePlaceholder: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      style: {
+        padding: `${padding / 2}px`,
+        transform: "none",
+        animation: "none",
+        transition: "none",
+        margin: "0",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      },
+    } as const;
+
+    const tryGenerate = (ratio: number) =>
+      toPng(node, { ...toPngOptions, pixelRatio: ratio });
+
     try {
       setIsGenerating(true);
       toast.info("Generating image...");
 
-      const padding = 60;
-      const dataUrl = await toPng(node, {
-        cacheBust: true,
-        backgroundColor: "#f1f5f9",
-        pixelRatio: 3,
-        style: {
-          padding: `${padding / 2}px`,
-          transform: "none",
-          animation: "none",
-          transition: "none",
-          margin: "0",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        },
-      });
+      let dataUrl: string;
+      try {
+        dataUrl = await tryGenerate(3);
+      } catch {
+        await new Promise((r) => setTimeout(r, 400));
+        try {
+          dataUrl = await tryGenerate(2);
+        } catch {
+          await new Promise((r) => setTimeout(r, 300));
+          dataUrl = await tryGenerate(1);
+        }
+      }
 
       const res = await fetch(dataUrl);
       const blob = await res.blob();
@@ -59,26 +74,12 @@ export function DownloadReceiptButton({
         toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
       } else if (result === "downloaded") {
         toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
-      } else if (result === "opened_in_tab") {
-        toast.success("Image opened in a new tab. Long-press it and choose \"Save image\" to save.");
       } else {
-        if (isIOS()) {
-          toast.error("Tap again and choose Share, then \"Save Image\" to save to Photos.");
-        } else if (isAndroid()) {
-          toast.error("Tap again and choose Share, then \"Save to device\" or save to Photos.");
-        } else {
-          toast.error("Couldn't save. Try Share (and choose Save Image) or take a screenshot.");
-        }
+        toast.success("Image opened in a new tab. Long-press it and choose \"Save Image\" to save.");
       }
     } catch (err) {
       console.error("RECEIPT_GEN_FAIL", err);
-      if (isIOS()) {
-        toast.error("Tap again and use Share → Save Image, or take a screenshot.");
-      } else if (isAndroid()) {
-        toast.error("Tap again and use Share to save, or take a screenshot.");
-      } else {
-        toast.error("Couldn't generate image. Try a different browser or screenshot.");
-      }
+      toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
     } finally {
       setIsGenerating(false);
     }
