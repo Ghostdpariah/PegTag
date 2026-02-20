@@ -162,7 +162,7 @@ export function DownloadReceiptButton({
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await new Promise((r) => setTimeout(r, isMobile ? 400 : 150));
 
-      let dataUrl: string;
+      let dataUrl: string | undefined;
       let usedFallback = false;
 
       if (isMobile) {
@@ -219,6 +219,11 @@ export function DownloadReceiptButton({
             }
           }
         }
+      }
+
+      if (typeof dataUrl !== "string") {
+        setIsGenerating(false);
+        return;
       }
 
       const res = await fetch(dataUrl);
