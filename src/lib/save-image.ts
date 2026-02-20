@@ -42,37 +42,24 @@ export async function saveImageAsFile(
   }
 
   try {
-    // 1. Share first — on iOS this is the only reliable way to get "Save Image" / "Add to Photos"
+    // 1. Share first — opens the system picker so user can choose "Save Image", "Messages", etc. (no long-press needed)
     if (typeof navigator !== "undefined" && navigator.share) {
-      let canShareFiles = false;
+      // Try Share even if canShare is false — some browsers show the sheet anyway
       try {
-        canShareFiles = navigator.canShare?.({ files: [file] }) ?? false;
-      } catch {
-        // canShare can throw on some browsers
-      }
-      if (canShareFiles) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: options?.shareTitle ?? filename,
-            text: options?.shareText ?? "PegTag",
-          });
-          return "shared";
-        } catch {
-          // User cancelled or share failed — on iOS don't fall back to download/open (they don't save to Photos)
-          if (onIOS) {
-            try {
-              if (url) URL.revokeObjectURL(url);
-            } catch {}
-            return "failed";
-          }
+        await navigator.share({
+          files: [file],
+          title: options?.shareTitle ?? filename,
+          text: options?.shareText ?? "PegTag",
+        });
+        return "shared";
+      } catch (err) {
+        // User cancelled (AbortError) or share not supported for files — fall through to download/open
+        if (onIOS) {
+          try {
+            if (url) URL.revokeObjectURL(url);
+          } catch {}
+          return "failed";
         }
-      } else if (onIOS) {
-        // iOS but can't share files — caller should show image in-page for long-press
-        try {
-          if (url) URL.revokeObjectURL(url);
-        } catch {}
-        return "failed";
       }
     }
 

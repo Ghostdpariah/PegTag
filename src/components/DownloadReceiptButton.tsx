@@ -22,11 +22,21 @@ function withoutImages(node: HTMLElement) {
   return node.tagName !== "IMG";
 }
 
-const SERVER_TIMEOUT_MS = 15000;
-/** Longer on mobile: slower networks and we prioritize server (no canvas/CORS issues). */
-const SERVER_TIMEOUT_MOBILE_MS = 30000;
+/** Convert a data URL to a Blob so we can pass it to the Share sheet when fetch(dataUrl) fails (e.g. on iOS). */
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  try {
+    const [header, base64] = dataUrl.split(",");
+    const mime = header?.match(/data:([^;]+)/)?.[1] ?? "image/png";
+    const binary = atob(base64 ?? "");
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+}
 
-/** When we have no image blob at all, open verify page so user can at least see the tag. */
+/** When we have no image at all, open verify page so user can at least see the tag. */
 function openVerifyFallback(tagId: string) {
   const url = typeof window !== "undefined" ? `${window.location.origin}/verify/${tagId}` : "";
   if (url) window.open(url, "_blank", "noopener,noreferrer");
@@ -102,56 +112,7 @@ export function DownloadReceiptButton({
       setIsGenerating(true);
       toast.info("Preparing image...");
 
-      const payload = receiptPayload
-        ? {
-            tag: receiptPayload.tag,
-            merchantTier: receiptPayload.merchantTier ?? "free",
-            customLogo: receiptPayload.customLogo ?? null,
-            customColor: receiptPayload.customColor ?? "#ea580c",
-            businessName: receiptPayload.businessName ?? null,
-            verifyBaseUrl: typeof window !== "undefined" ? window.location.origin : null,
-            useBrandedTag: receiptPayload.useBrandedTag ?? receiptPayload.tag.useBrandedTag ?? true,
-          }
-        : null;
-
-      // 1. Server first when we have tag data — reliable on all devices (no canvas/CORS). Then Share opens → "Save Image".
-      if (payload) {
-        const serverTimeout = isMobile ? SERVER_TIMEOUT_MOBILE_MS : SERVER_TIMEOUT_MS;
-        const fetchServer = async (): Promise<Blob | null> => {
-          let body: string;
-          try {
-            body = JSON.stringify(payload);
-          } catch {
-            return null;
-          }
-          const controller = new AbortController();
-          const t = setTimeout(() => controller.abort(), serverTimeout);
-          try {
-            const res = await fetch("/api/receipt-image", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body,
-              signal: controller.signal,
-            });
-            clearTimeout(t);
-            if (res.ok && (res.headers.get("Content-Type") ?? "").startsWith("image/")) return await res.blob();
-          } catch {
-            clearTimeout(t);
-          }
-          return null;
-        };
-        let blob = await fetchServer();
-        for (let retry = 0; !blob && retry < 2; retry++) {
-          await new Promise((r) => setTimeout(r, 600));
-          blob = await fetchServer();
-        }
-        if (blob) {
-          await doSave(blob);
-          return;
-        }
-      }
-
-      // 2. Client capture when no payload or server failed — exact tag on screen
+      // Only client capture — always the exact, undistorted tag as on screen. No server fallback (server image is a different layout).
       const node = document.getElementById(elementId);
       if (node) {
         node.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
@@ -176,20 +137,20 @@ export function DownloadReceiptButton({
             },
           } as const;
 
+          // Don't pass width/height — they resize the node and cause distortion. Use pixelRatio only so we capture the exact on-screen tag.
           const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
             toPng(node, {
               ...baseOptions,
               pixelRatio: opts.pixelRatio,
               filter: opts.filter,
-              width: Math.round(rect.width * opts.pixelRatio),
-              height: Math.round(rect.height * opts.pixelRatio),
             });
 
+          // Try withoutImages first so capture almost always succeeds (exact layout; logo omitted if CORS blocks it). Then try with images for full fidelity.
           const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
-            { pixelRatio: 2 },
-            { pixelRatio: 1 },
             { pixelRatio: 2, filter: withoutImages },
             { pixelRatio: 1, filter: withoutImages },
+            { pixelRatio: 2 },
+            { pixelRatio: 1 },
           ];
           let dataUrl = "";
           let usedFallback = false;
@@ -204,17 +165,24 @@ export function DownloadReceiptButton({
           }
 
           if (dataUrl) {
+            let blob: Blob | null = null;
             try {
               const res = await fetch(dataUrl);
-              const blob = await res.blob();
+              blob = await res.blob();
+            } catch {
+              // fetch(dataUrl) can fail on iOS — convert data URL to blob so we can still open the Share sheet
+              blob = dataUrlToBlob(dataUrl);
+            }
+            if (blob) {
               const status = await doSave(blob);
               if (status === "ok" && usedFallback) toast.info("Saved without custom logo (browser limit).");
-              if (status) return;
-            } catch {
-              // fetch(dataUrl) or blob can fail on iOS — show image in modal so user can long-press save
+              if (status === "ok") return;
+              if (status === "show_modal") return; // modal already shown
               setSaveModalUrl(dataUrl);
               return;
             }
+            setSaveModalUrl(dataUrl);
+            return;
           }
         }
       }
@@ -249,10 +217,10 @@ export function DownloadReceiptButton({
       <Dialog open={!!saveModalUrl} onOpenChange={handleSaveModalOpenChange}>
         <DialogContent className="max-w-[95vw] w-full max-h-[90vh] flex flex-col items-center gap-4 bg-white">
           <DialogTitle className="text-center text-base font-semibold">
-            Save to Photos
+            Save image
           </DialogTitle>
           <p className="text-sm text-slate-600 text-center">
-            Long-press the image below and choose &quot;Save Image&quot; or &quot;Add to Photos&quot;.
+            If the share menu didn’t appear, long-press the image below and choose &quot;Save Image&quot; or &quot;Add to Photos&quot;.
           </p>
           {saveModalUrl && (
             <img
