@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { saveImageAsFile } from "@/lib/save-image";
-import { isIOS, isAndroid } from "@/lib/device";
+import { isAndroid, isTouchDevice } from "@/lib/device";
 
 const PAD = 24;
 const SCALE_MIN = 0.4;
@@ -108,6 +108,7 @@ export function AddTagToImageButton({
   const handleDownload = async () => {
     if (!preview) return;
     try {
+      if (isTouchDevice()) await new Promise((r) => setTimeout(r, 200));
       const dataUrl = await compositeAtScale(scale, position);
       const res = await fetch(dataUrl);
       const blob = await res.blob();
@@ -124,13 +125,19 @@ export function AddTagToImageButton({
       }
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
+      if (lockId) {
+        window.open(`${window.location.origin}/verify/${lockId}`, "_blank", "noopener,noreferrer");
+        toast.error("Opened tag in a new tab — use Share or screenshot there to save.");
+      } else {
+        toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
+      }
     }
   };
 
   const handleShare = async () => {
     if (!preview) return;
     try {
+      if (isTouchDevice()) await new Promise((r) => setTimeout(r, 200));
       const dataUrl = await compositeAtScale(scale, position);
       const res = await fetch(dataUrl);
       const blob = await res.blob();
@@ -143,7 +150,11 @@ export function AddTagToImageButton({
       else if (result === "opened_in_tab") toast.success("Image opened in a new tab. Long-press and choose Save Image to save.");
       else toast.info("Choose Save Image to save, or share to an app.");
     } catch (err) {
-      if ((err as Error).name !== "AbortError") {
+      if ((err as Error).name === "AbortError") return;
+      if (lockId) {
+        window.open(`${window.location.origin}/verify/${lockId}`, "_blank", "noopener,noreferrer");
+        toast.error("Opened tag in a new tab — use Share or screenshot there to save.");
+      } else {
         toast.error("Couldn't share. Try Download instead.");
       }
     }
