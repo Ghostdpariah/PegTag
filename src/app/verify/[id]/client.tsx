@@ -146,6 +146,7 @@ export default function VerifyClient({
   const [isCheckingResponse, setIsCheckingResponse] = useState(false);
   const [showLockConfirm, setShowLockConfirm] = useState(false);
   const [buyerConfirmedPaid, setBuyerConfirmedPaid] = useState(false);
+  const [showDonePayingView, setShowDonePayingView] = useState(false);
 
   const router = useRouter();
   const merchant = lockData?.merchants;
@@ -370,11 +371,43 @@ export default function VerifyClient({
     }
   };
 
+  // Buyer clicked "I've paid, close window" (no receipt uploaded or upload failed)
+  if (showDonePayingView) {
+    return (
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans" aria-live="polite">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-10 text-center border border-slate-200/80 space-y-6">
+          <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-10 h-10" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 font-sans">
+            You&apos;ve indicated you&apos;ve paid
+          </h2>
+          <p className="text-sm text-slate-500 leading-relaxed">
+            You can return to this link anytime to upload a receipt if you have one. The merchant will confirm payment when the funds reach their account.
+          </p>
+          <Button
+            onClick={() => {
+              if (typeof window !== "undefined" && window.close) {
+                window.close();
+              }
+            }}
+            className="w-full bg-emerald-600 hover:bg-emerald-700 font-bold h-12 rounded-xl"
+          >
+            Close window
+          </Button>
+          <p className="text-[11px] text-slate-400">
+            If the window didn&apos;t close, you can close this tab.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   if (currentStatus === "PENDING_VERIFICATION" || currentStatus === "PAID") {
     return (
       <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans" aria-live="polite">
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-10 text-center border border-slate-200/80">
-          <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-10 text-center border border-slate-200/80 space-y-6">
+          <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-10 h-10" />
           </div>
           <h2 className="text-xl font-bold text-slate-900 font-sans">
@@ -384,6 +417,19 @@ export default function VerifyClient({
             {currentStatus === "PAID"
               ? "The merchant's automated ledger has confirmed this transaction."
               : "You've confirmed you've paid and submitted your receipt. The merchant will verify in their Dashboard → Dispute Center. They’ll mark it paid once the funds are in their account."}
+          </p>
+          <Button
+            onClick={() => {
+              if (typeof window !== "undefined" && window.close) {
+                window.close();
+              }
+            }}
+            className="w-full bg-emerald-600 hover:bg-emerald-700 font-bold h-12 rounded-xl"
+          >
+            Close window
+          </Button>
+          <p className="text-[11px] text-slate-400">
+            If the window didn&apos;t close, you can close this tab.
           </p>
         </div>
       </main>
@@ -783,6 +829,18 @@ export default function VerifyClient({
                         {isUploading ? "Securing proof..." : "Upload receipt"}
                       </div>
                     </Label>
+                    <div className="pt-2 border-t border-slate-100 mt-4">
+                      <p className="text-xs text-slate-500 mb-2">Receipt upload not working or don&apos;t have it yet?</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full font-medium rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50"
+                        disabled={!buyerConfirmedPaid}
+                        onClick={() => setShowDonePayingView(true)}
+                      >
+                        I&apos;ve paid, close window
+                      </Button>
+                    </div>
                   </>
                 )}
               </div>
