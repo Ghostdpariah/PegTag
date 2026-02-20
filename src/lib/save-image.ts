@@ -1,21 +1,8 @@
 /**
- * Save or share an image so it works across browsers and devices.
- * Prioritizes mobile: Share API first, then open-in-tab (long-press to save).
- *
- * This module never returns "failed" and never throws: we always try
- * Share → open-in-tab (touch) → download link, so the user gets at least
- * one way to save (e.g. long-press on the opened image on phones).
- *
- * Reliability across devices:
- * - Mobile: Share (files) or open-in-tab so user can save to Photos/Files.
- * - Desktop: download link or open-in-tab as fallback.
+ * Save image: use Share so the user can choose "Save Image" / "Add to Photos" (saves to gallery on iOS).
+ * Flow: Share first (when supported) → download link → open in new tab.
  */
 export type SaveImageResult = "shared" | "downloaded" | "opened_in_tab" | "failed";
-
-function isLikelyMobileOrTablet(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return "maxTouchPoints" in navigator && navigator.maxTouchPoints > 0;
-}
 
 function openUrlInNewTab(url: string, revokeDelayMs = 10000): boolean {
   try {
@@ -39,7 +26,7 @@ export async function saveImageAsFile(
   let url: string | null = null;
 
   try {
-    // 1. Prefer Share on mobile (saves to Photos/Files without extra steps)
+    // 1. Share first — opens system share sheet; user taps "Save Image" or "Add to Photos" → saves to gallery (iOS, Android)
     if (typeof navigator !== "undefined" && navigator.share) {
       let canShareFiles = false;
       try {
@@ -55,22 +42,15 @@ export async function saveImageAsFile(
             text: options?.shareText ?? "PegTag",
           });
           return "shared";
-        } catch {
-          /* User cancelled or Share failed — fall through */
+        } catch (err) {
+          // User cancelled (AbortError) or share failed — fall through to download
         }
       }
     }
 
     url = URL.createObjectURL(blob);
-    const isTouch = isLikelyMobileOrTablet();
 
-    // 2. On mobile/tablet: open in new tab so user can long-press → Save Image (no programmatic download that often fails on iOS)
-    if (isTouch) {
-      if (openUrlInNewTab(url, 10000)) return "opened_in_tab";
-      // open failed (e.g. popup blocked); fall through to download link
-    }
-
-    // 3. Desktop (or if open-in-tab was blocked): trigger download link
+    // 2. Download link — file to Downloads (desktop / when Share not used)
     try {
       const a = document.createElement("a");
       a.href = url;
@@ -83,11 +63,12 @@ export async function saveImageAsFile(
       setTimeout(() => url && URL.revokeObjectURL(url), 2000);
       return "downloaded";
     } catch {
-      // Download link failed (e.g. iOS) — open in new tab as last resort
-      if (url && openUrlInNewTab(url, 10000)) return "opened_in_tab";
+      // fall through
     }
+
+    // 3. Fallback: open image in new tab — long-press → Save Image
+    if (url && openUrlInNewTab(url, 10000)) return "opened_in_tab";
   } catch {
-    // Any unexpected error: try to at least open image in new tab
     if (url) {
       if (openUrlInNewTab(url, 10000)) return "opened_in_tab";
       try {
@@ -95,6 +76,5 @@ export async function saveImageAsFile(
       } catch {}
     }
   }
-  // Should not reach here; fallback so we never throw
   return "opened_in_tab";
 }

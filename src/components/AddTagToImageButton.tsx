@@ -117,7 +117,7 @@ export function AddTagToImageButton({
         shareText: "Price tag on product",
       });
       if (result === "shared") {
-        toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
+        toast.success("Tap “Save Image” or “Add to Photos” to save to your gallery.");
       } else if (result === "downloaded") {
         toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
       } else {
@@ -145,10 +145,10 @@ export function AddTagToImageButton({
         shareTitle: filename,
         shareText: "Check out this price tag",
       });
-      if (result === "shared") toast.success("Shared");
+      if (result === "shared") toast.success("Tap “Save Image” or “Add to Photos” to save to your gallery.");
       else if (result === "downloaded") toast.info("Image saved. Share it from your Downloads or gallery.");
       else if (result === "opened_in_tab") toast.success("Image opened in a new tab. Long-press and choose Save Image to save.");
-      else toast.info("Choose Save Image to save, or share to an app.");
+      else toast.info("Tap “Save Image” or “Add to Photos” to save.");
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
       if (lockId) {

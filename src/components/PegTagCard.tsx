@@ -102,6 +102,7 @@ export function PegTagCard({
               src={buildLogoUrl(customLogo)}
               alt={businessName || "Store logo"}
               className="h-10 w-auto max-w-[120px] object-contain object-left mb-3"
+              crossOrigin="anonymous"
             />
           ) : branding === "white_label" && businessName ? (
             <span className="text-sm font-bold text-white/95 truncate block mb-3">
