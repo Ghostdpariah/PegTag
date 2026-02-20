@@ -831,7 +831,7 @@ export default function VerifyClient({
                       </div>
                     </Label>
                     <p className="text-[11px] text-slate-400 mt-1">
-                      Use a different image each time — the same file cannot be used twice.
+                      Use a different image each time — the same file cannot be used twice. On phone: tap to choose a photo or take a picture.
                     </p>
                     <div className="pt-2 border-t border-slate-100 mt-4">
                       <p className="text-xs text-slate-500 mb-2">Receipt upload not working or don&apos;t have it yet?</p>

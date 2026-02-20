@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { saveImageAsFile } from "@/lib/save-image";
+import { isIOS, isAndroid } from "@/lib/device";
 
 const PAD = 24;
 const SCALE_MIN = 0.4;
@@ -105,27 +107,42 @@ export function AddTagToImageButton({
 
   const handleDownload = async () => {
     if (!preview) return;
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      toast.error("Save works over HTTPS. Open this page via https:// to save the image.");
+      return;
+    }
     try {
       const dataUrl = await compositeAtScale(scale, position);
       const res = await fetch(dataUrl);
       const blob = await res.blob();
-      const file = new File([blob], `${filename}-on-product.png`, { type: "image/png" });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: filename, text: "Price tag on product" });
+      const result = await saveImageAsFile(blob, `${filename}-on-product.png`, {
+        shareTitle: filename,
+        shareText: "Price tag on product",
+      });
+      if (result === "shared") {
         toast.success("Choose \"Save Image\" to save to Photos, or share to an app.");
+      } else if (result === "downloaded") {
+        toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
+      } else if (result === "opened_in_tab") {
+        toast.success("Image opened in a new tab. Long-press it and choose \"Save image\" to save.");
       } else {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.download = `${filename}-on-product.png`;
-        link.href = url;
-        link.rel = "noopener";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 200);
-        toast.success("Image saved. Check your Downloads folder.");
+        if (isIOS()) {
+          toast.error("Tap again and choose Share, then \"Save Image\" to save to Photos.");
+        } else if (isAndroid()) {
+          toast.error("Tap again and choose Share, then \"Save to device\" or save to Photos.");
+        } else {
+          toast.error("Couldn't save. Try Share (and choose Save Image) or take a screenshot.");
+        }
       }
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      toast.error("Could not save. Try Share, or take a screenshot.");
+      if (isIOS()) {
+        toast.error("Tap again and use Share → Save Image, or take a screenshot.");
+      } else if (isAndroid()) {
+        toast.error("Tap again and use Share to save, or take a screenshot.");
+      } else {
+        toast.error("Could not save. Try again or take a screenshot.");
+      }
     }
   };
 
@@ -135,22 +152,17 @@ export function AddTagToImageButton({
       const dataUrl = await compositeAtScale(scale, position);
       const res = await fetch(dataUrl);
       const blob = await res.blob();
-      const file = new File([blob], `${filename}-on-product.png`, { type: "image/png" });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: filename,
-          text: "Check out this price tag",
-        });
-        toast.success("Shared");
-      } else {
-        handleDownload();
-        toast.info("Share not available — image downloaded. Share it from your gallery.");
-      }
+      const result = await saveImageAsFile(blob, `${filename}-on-product.png`, {
+        shareTitle: filename,
+        shareText: "Check out this price tag",
+      });
+      if (result === "shared") toast.success("Shared");
+      else if (result === "downloaded") toast.info("Image saved. Share it from your Downloads or gallery.");
+      else if (result === "opened_in_tab") toast.success("Image opened in a new tab. Long-press and choose Save Image to save.");
+      else toast.info("Choose Save Image to save, or share to an app.");
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        handleDownload();
-        toast.info("Image downloaded — share from your gallery to WhatsApp or Instagram");
+        toast.error("Couldn't share. Try Download instead.");
       }
     }
   };
@@ -434,7 +446,7 @@ export function AddTagToImageButton({
               )}
             </div>
             <p className="text-[10px] text-slate-400 text-center">
-              On phones, choose &quot;Save Image&quot; to save to Photos. Share to WhatsApp, Instagram, or others.
+              On phones: use Share and choose &quot;Save image&quot; to save. Or share to WhatsApp, Instagram, etc.
             </p>
           </div>
         </DialogContent>

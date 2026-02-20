@@ -59,9 +59,24 @@
     --brand-muted: 24 100% 96%;
     --verified-foreground: 152 69% 25%;
   }
+
+  /* Prevent iOS zoom on input focus (requires font-size >= 16px on narrow viewports). */
+  @media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
 }
 
 @layer utilities {
+  /* Minimum 44px touch target (iOS HIG, Android). Use on primary tap targets. */
+  .min-touch {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
   .font-display {
     font-feature-settings: "ss01" 1, "ss02" 1, "cv01" 1;
   }
