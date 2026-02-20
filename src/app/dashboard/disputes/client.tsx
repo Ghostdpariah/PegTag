@@ -154,19 +154,23 @@ export default function DisputesClient({
                 )}
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button
-                  onClick={() => handleAction(lock.id, "APPROVE")}
-                  disabled={processingId === lock.id}
-                  className="bg-emerald-600 hover:bg-emerald-700 hover:scale-[1.02] text-white font-bold h-12 px-6 rounded-xl flex items-center gap-2 transition-all duration-200"
-                >
-                  {processingId === lock.id ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4" />
-                  )}
-                  Confirm Payment
-                </Button>
+              <div className="flex flex-col gap-2">
+                <p className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                  Confirm only after the payment has landed in your account
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button
+                    onClick={() => handleAction(lock.id, "APPROVE")}
+                    disabled={processingId === lock.id}
+                    className="bg-emerald-600 hover:bg-emerald-700 hover:scale-[1.02] text-white font-bold h-12 px-6 rounded-xl flex items-center gap-2 transition-all duration-200"
+                  >
+                    {processingId === lock.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" />
+                    )}
+                    Confirm Payment
+                  </Button>
                 <Button
                   onClick={() => setRejectDialogLockId(lock.id)}
                   disabled={processingId === lock.id}
@@ -180,6 +184,7 @@ export default function DisputesClient({
                   )}
                   Reject Proof
                 </Button>
+                </div>
               </div>
             </div>
           ))}

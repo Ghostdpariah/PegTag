@@ -109,9 +109,12 @@ export async function uploadManualProofAction(formData: FormData) {
       return { success: false, message: limitResult.message };
     }
 
-    const file = formData.get("receipt") as File;
+    const file = formData.get("receipt") as File | null;
     const lockId = String(formData.get("lockId") || "").trim();
-    if (!file || !lockId) throw new Error("Missing data");
+    if (!file || !lockId) {
+      await logSecurityEvent({ eventType: "proof_upload", outcome: "blocked", metadata: { reason: "missing_data" } });
+      return { success: false, message: "Missing receipt or tag. Please select a file and try again." };
+    }
 
     const lockIdResult = lockIdSchema.safeParse(lockId);
     if (!lockIdResult.success) {
@@ -169,9 +172,21 @@ export async function uploadManualProofAction(formData: FormData) {
     const filePath = `receipts/${lockId}-${Date.now()}`;
     const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from("proofs")
-      .upload(filePath, buffer, { contentType: file.type });
+      .upload(filePath, buffer, { contentType: file.type || "application/octet-stream" });
 
-    if (uploadError) throw new Error("Storage failure");
+    if (uploadError) {
+      console.error("Proof upload storage error:", uploadError.message, uploadError.name);
+      await logSecurityEvent({
+        eventType: "proof_upload",
+        outcome: "failed",
+        resource: lockId,
+        metadata: { reason: "storage", error: uploadError.message },
+      });
+      return {
+        success: false,
+        message: "Receipt upload failed. Please try again with a different file or format (e.g. JPEG, PNG). If it keeps failing, contact support@pegtag.io.",
+      };
+    }
 
     // 4. Update Ledger State
     await supabaseAdmin
@@ -196,8 +211,16 @@ export async function uploadManualProofAction(formData: FormData) {
 
     return { success: true };
   } catch (error) {
-    console.error("Proof Sentinel Error:", error);
-    return { success: false, message: "System error during verification." };
+    console.error("Proof upload error:", error);
+    await logSecurityEvent({
+      eventType: "proof_upload",
+      outcome: "failed",
+      metadata: { reason: "exception", error: error instanceof Error ? error.message : String(error) },
+    }).catch(() => {});
+    return {
+      success: false,
+      message: "Something went wrong uploading your receipt. Please try again. If it keeps failing, contact support@pegtag.io.",
+    };
   }
 }
 

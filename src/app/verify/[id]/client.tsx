@@ -145,6 +145,7 @@ export default function VerifyClient({
   const [negotiationStatus, setNegotiationStatus] = useState<"pending" | "accepted" | "rejected" | null>(null);
   const [isCheckingResponse, setIsCheckingResponse] = useState(false);
   const [showLockConfirm, setShowLockConfirm] = useState(false);
+  const [buyerConfirmedPaid, setBuyerConfirmedPaid] = useState(false);
 
   const router = useRouter();
   const merchant = lockData?.merchants;
@@ -285,10 +286,10 @@ export default function VerifyClient({
         setCurrentStatus("PENDING_VERIFICATION");
         toast.success("Proof secured in ledger.");
       } else {
-        toast.error(result.message); // Will trigger if duplicate hash found
+        toast.error(result.message ?? "Upload failed. Please try again.");
       }
-    } catch (err) {
-      toast.error("Something went wrong. Please try again.");
+    } catch {
+      toast.error("Something went wrong. Please try again or contact support@pegtag.io if it keeps failing.");
     } finally {
       setIsUploading(false);
     }
@@ -382,7 +383,7 @@ export default function VerifyClient({
           <p className="text-sm text-slate-500 mt-2 leading-relaxed">
             {currentStatus === "PAID"
               ? "The merchant's automated ledger has confirmed this transaction."
-              : "Awaiting merchant manual verification. Do not close this dispute window."}
+              : "You've confirmed you've paid and submitted your receipt. The merchant will verify in their Dashboard → Dispute Center. They’ll mark it paid once the funds are in their account."}
           </p>
         </div>
       </main>
@@ -747,21 +748,33 @@ export default function VerifyClient({
                         Payment window expired. You have {proofGraceHoursLeft} hour{proofGraceHoursLeft !== 1 ? "s" : ""} left to upload proof.
                       </p>
                     ) : (
-                      <p className="text-sm text-slate-500 leading-relaxed">Transfer to the account above, then upload your receipt.</p>
+                      <p className="text-sm text-slate-500 leading-relaxed">Transfer to the account above, then confirm you have paid and upload your receipt.</p>
                     )}
+                    <label className="flex items-start gap-3 cursor-pointer group mt-3 mb-3">
+                      <input
+                        type="checkbox"
+                        checked={buyerConfirmedPaid}
+                        onChange={(e) => setBuyerConfirmedPaid(e.target.checked)}
+                        disabled={!canUploadProof || isUploading}
+                        className="mt-1 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                      />
+                      <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900">
+                        I have paid the merchant (transfer made to the account above)
+                      </span>
+                    </label>
                     <input
                       type="file"
                       id="proof-upload"
                       accept="image/*,.pdf"
                       onChange={handleFileUpload}
-                      disabled={!canUploadProof || isUploading || needsBuyerCaptcha}
+                      disabled={!canUploadProof || isUploading || needsBuyerCaptcha || !buyerConfirmedPaid}
                       className="hidden"
                     />
                     <Label htmlFor="proof-upload">
                       <div
                         className={cn(
                           "w-full h-14 rounded-xl flex items-center justify-center gap-2 border-2 border-slate-200 font-bold cursor-pointer transition-colors",
-                          !canUploadProof || needsBuyerCaptcha
+                          !canUploadProof || needsBuyerCaptcha || !buyerConfirmedPaid
                             ? "opacity-50 pointer-events-none"
                             : "hover:bg-slate-50 hover:border-slate-300",
                         )}

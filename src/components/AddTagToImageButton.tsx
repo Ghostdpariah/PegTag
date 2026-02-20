@@ -326,96 +326,105 @@ export function AddTagToImageButton({
       </button>
 
       <Dialog open={showModal} onOpenChange={(open) => !open && setShowModal(false)}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogTitle className="text-lg font-bold">Tag on image</DialogTitle>
-          <p className="text-sm text-slate-500">
-            Resize the tag, then download or share
-          </p>
-          {preview && (
-            <>
-              <p className="text-xs text-slate-500 bg-slate-100 rounded-lg px-3 py-2 border border-slate-200">
-                <span className="font-medium text-slate-700">Pinch to resize, drag to move:</span> use two fingers to resize the tag, or drag it with one finger (or mouse) to place it anywhere on the image. Use the slider for precise size.
-              </p>
-              <div
-                ref={previewRef}
-                className="relative w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 touch-none"
-                style={{ aspectRatio: `${preview.productWidth} / ${preview.productHeight}` }}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-                onTouchCancel={handleTouchEnd}
-                onPointerMove={handlePreviewPointerMove}
-                onPointerUp={handlePreviewPointerUp}
-                onPointerLeave={handlePreviewPointerUp}
-              >
-                <img
-                  src={preview.productDataUrl}
-                  alt="Product"
-                  className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                />
+        <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col p-0 gap-0">
+          <div className="flex-shrink-0 px-6 pt-6 pb-2">
+            <DialogTitle className="text-lg font-bold">Tag on image</DialogTitle>
+            <p className="text-sm text-slate-500">
+              Resize and move the tag, then choose below when you&apos;re done
+            </p>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto px-6 space-y-4">
+            {preview && (
+              <>
+                <p className="text-xs text-slate-500 bg-slate-100 rounded-lg px-3 py-2 border border-slate-200">
+                  <span className="font-medium text-slate-700">Pinch to resize, drag to move:</span> use two fingers to resize the tag, or drag it with one finger (or mouse) to place it anywhere on the image. Use the slider for precise size.
+                </p>
                 <div
-                  className="absolute cursor-grab active:cursor-grabbing select-none"
-                  style={{
-                    left: `${position.x * 100}%`,
-                    top: `${position.y * 100}%`,
-                    width: `${(preview.baseTagWidth * scale / preview.productWidth) * 100}%`,
-                    aspectRatio: `${preview.tagImgWidth} / ${preview.tagImgHeight}`,
-                  }}
-                  onPointerDown={handleTagPointerDown}
-                  onTouchStart={handleTagTouchStart}
+                  ref={previewRef}
+                  className="relative w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 touch-none"
+                  style={{ aspectRatio: `${preview.productWidth} / ${preview.productHeight}` }}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  onTouchCancel={handleTouchEnd}
+                  onPointerMove={handlePreviewPointerMove}
+                  onPointerUp={handlePreviewPointerUp}
+                  onPointerLeave={handlePreviewPointerUp}
                 >
                   <img
-                    src={preview.tagDataUrl}
-                    alt="Price tag"
-                    className="w-full h-full pointer-events-none"
-                    draggable={false}
+                    src={preview.productDataUrl}
+                    alt="Product"
+                    className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                  />
+                  <div
+                    className="absolute cursor-grab active:cursor-grabbing select-none"
+                    style={{
+                      left: `${position.x * 100}%`,
+                      top: `${position.y * 100}%`,
+                      width: `${(preview.baseTagWidth * scale / preview.productWidth) * 100}%`,
+                      aspectRatio: `${preview.tagImgWidth} / ${preview.tagImgHeight}`,
+                    }}
+                    onPointerDown={handleTagPointerDown}
+                    onTouchStart={handleTagTouchStart}
+                  >
+                    <img
+                      src={preview.tagDataUrl}
+                      alt="Price tag"
+                      className="w-full h-full pointer-events-none"
+                      draggable={false}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-slate-600">Tag size</label>
+                  <Slider
+                    value={[scale]}
+                    onValueChange={([v]) => setScale(v ?? scale)}
+                    min={SCALE_MIN}
+                    max={SCALE_MAX}
+                    step={0.05}
+                    className="w-full"
                   />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-600">Tag size</label>
-                <Slider
-                  value={[scale]}
-                  onValueChange={([v]) => setScale(v ?? scale)}
-                  min={SCALE_MIN}
-                  max={SCALE_MAX}
-                  step={0.05}
-                  className="w-full"
-                />
-              </div>
-            </>
-          )}
-          <div className="flex flex-wrap gap-3">
-            <Button
-              onClick={handleDownload}
-              variant="outline"
-              className="flex-1 min-w-[100px] gap-2"
-            >
-              <Download className="h-4 w-4" />
-              Download
-            </Button>
-            <Button
-              onClick={handleShare}
-              className="flex-1 min-w-[100px] gap-2 bg-[#25D366] hover:bg-[#128C7E]"
-            >
-              <Share2 className="h-4 w-4" />
-              Share
-            </Button>
-            {lockId && (
-              <Button
-                onClick={handleCopyLink}
-                variant="outline"
-                disabled={isCopying}
-                className="flex-1 min-w-[100px] gap-2"
-              >
-                <Copy className="h-4 w-4" />
-                Copy link
-              </Button>
+              </>
             )}
           </div>
-          <p className="text-[10px] text-slate-400 text-center">
-            Share opens your device menu — choose WhatsApp, Instagram, or others
-          </p>
+          <div className="flex-shrink-0 border-t border-slate-200 bg-slate-50/80 px-6 py-4 space-y-3">
+            <p className="text-sm font-medium text-slate-700 text-center">
+              I&apos;m done — download or share
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                onClick={handleDownload}
+                variant="outline"
+                className="flex-1 min-w-[100px] gap-2"
+              >
+                <Download className="h-4 w-4" />
+                Download
+              </Button>
+              <Button
+                onClick={handleShare}
+                className="flex-1 min-w-[100px] gap-2 bg-[#25D366] hover:bg-[#128C7E]"
+              >
+                <Share2 className="h-4 w-4" />
+                Share
+              </Button>
+              {lockId && (
+                <Button
+                  onClick={handleCopyLink}
+                  variant="outline"
+                  disabled={isCopying}
+                  className="flex-1 min-w-[100px] gap-2"
+                >
+                  <Copy className="h-4 w-4" />
+                  Copy link
+                </Button>
+              )}
+            </div>
+            <p className="text-[10px] text-slate-400 text-center">
+              Share opens your device menu — choose WhatsApp, Instagram, or others
+            </p>
+          </div>
         </DialogContent>
       </Dialog>
     </>
