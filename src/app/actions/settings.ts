@@ -41,31 +41,38 @@ export async function updateMerchantSettingsAction(formData: FormData) {
   const businessName = formData.get("businessName") as string | null;
   const paystackPublicKey = (formData.get("paystackPublicKey") as string)?.trim() || null;
   const paystackSecretKey = (formData.get("paystackSecretKey") as string)?.trim() || null;
-  const logoFile = formData.get("logo") as File;
+  const logoFile = formData.get("logo") as File | null;
+  const removeLogo = formData.get("removeLogo") === "1" || formData.get("removeLogo") === "true";
 
-  let logoUrl = undefined;
+  let logoUrl: string | null | undefined = undefined; // undefined = no change, null = clear
 
   try {
-    // 2. Handle Logo Upload (Starter+)
-    if (logoFile && logoFile.size > 0 && !isFreeTier) {
-      if (logoFile.size > 2 * 1024 * 1024)
-        throw new Error("Logo must be under 2MB");
+    // 2. Handle Logo: remove (Starter+) or upload (Starter+)
+    if (!isFreeTier) {
+      if (removeLogo) {
+        logoUrl = null;
+      } else if (logoFile && logoFile.size > 0) {
+        if (logoFile.size > 2 * 1024 * 1024)
+          throw new Error("Logo must be under 2MB");
 
-      const fileName = `${user.id}-${Date.now()}.png`;
-      const { data, error } = await supabaseAdmin.storage
-        .from("logos")
-        .upload(fileName, logoFile, { contentType: "image/png", upsert: true });
+        const ext = (logoFile.type === "image/jpeg" || logoFile.type === "image/jpg") ? "jpg" : "png";
+        const contentType = logoFile.type === "image/jpeg" || logoFile.type === "image/jpg" ? "image/jpeg" : "image/png";
+        const fileName = `${user.id}-${Date.now()}.${ext}`;
+        const { data, error } = await supabaseAdmin.storage
+          .from("logos")
+          .upload(fileName, logoFile, { contentType, upsert: true });
 
-      if (error) {
-        console.error("Settings logo upload error:", error);
-        return { success: false, message: error.message ?? "Logo upload failed" };
+        if (error) {
+          console.error("Settings logo upload error:", error);
+          return { success: false, message: error.message ?? "Logo upload failed" };
+        }
+        logoUrl = data.path;
       }
-      logoUrl = data.path;
     }
 
     // 3. Update Merchant Profile
     const updateData: Record<string, unknown> = {};
-    if (logoUrl) updateData.logo_url = logoUrl;
+    if (logoUrl !== undefined) updateData.logo_url = logoUrl;
     if (canEditColor && brandColor) updateData.brand_color = brandColor;
     if (canEditBusinessName) updateData.business_name = businessName?.trim() || null;
     if (canEditPaystackKey && !isFreeTier) {

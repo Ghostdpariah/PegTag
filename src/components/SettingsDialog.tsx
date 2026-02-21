@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Save, Upload, Lock } from "lucide-react";
+import { Loader2, Save, Upload, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { updateMerchantSettingsAction } from "@/app/actions/settings";
 import dynamic from "next/dynamic"; // For Upgrade Modal
@@ -39,6 +39,8 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null); // preview of newly selected file
   const canUploadLogo = tier !== "free"; // Starter+
   const canEditBrandColor = tier === "growth" || tier === "business"; // Logo & Brand Colors
   const canEditBusinessName = true; // All tiers can configure store name
@@ -51,6 +53,7 @@ export function SettingsDialog({
 
     setIsSaving(true);
     const formData = new FormData(e.currentTarget);
+    if (removeLogo) formData.set("removeLogo", "1");
 
     const result = await updateMerchantSettingsAction(formData);
     if (result.success) {
@@ -82,7 +85,7 @@ export function SettingsDialog({
             </span>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+          <form onSubmit={handleSubmit} className="space-y-6 mt-4" encType="multipart/form-data">
             {/* Business / Brand Name - Starter+ */}
             {canEditBusinessName && (
               <div className="space-y-2">
@@ -108,6 +111,7 @@ export function SettingsDialog({
               <Label className="text-xs font-bold uppercase text-slate-500">
                 Store Logo
               </Label>
+              <input type="hidden" name="removeLogo" value={removeLogo ? "1" : ""} />
 
               {!canUploadLogo ? (
                 <div
@@ -127,27 +131,75 @@ export function SettingsDialog({
                   </div>
                 </div>
               ) : (
-                // UNLOCKED STATE
-                <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer">
+                // UNLOCKED: one file input; show current logo + Change/Remove or upload prompt
+                <div className="border-2 border-dashed border-slate-200 rounded-xl p-4">
                   <Input
                     type="file"
                     name="logo"
-                    accept="image/png,image/jpeg"
+                    accept="image/png,image/jpeg,image/jpg"
                     className="hidden"
                     id="logo-upload"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setRemoveLogo(false);
+                        if (logoPreview) URL.revokeObjectURL(logoPreview);
+                        setLogoPreview(URL.createObjectURL(file));
+                      }
+                    }}
                   />
-                  <Label
-                    htmlFor="logo-upload"
-                    className="cursor-pointer flex flex-col items-center gap-2"
-                  >
-                    <Upload className="h-6 w-6 text-slate-400" />
-                    <span className="text-sm font-bold text-slate-600">
-                      Click to Upload Logo
-                    </span>
-                    <span className="text-xs text-slate-400">
-                      PNG or JPG, max 2MB
-                    </span>
-                  </Label>
+                  {(currentSettings.logo_url && !removeLogo && !logoPreview) || logoPreview ? (
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="relative w-full max-w-[160px] aspect-video rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center border border-slate-200">
+                        {logoPreview ? (
+                          <img src={logoPreview} alt="New logo preview" className="w-full h-full object-contain" />
+                        ) : (
+                          <img
+                            src={
+                              typeof window !== "undefined" && process.env.NEXT_PUBLIC_SUPABASE_URL && currentSettings.logo_url
+                                ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${currentSettings.logo_url}`
+                                : ""
+                            }
+                            alt="Current logo"
+                            className="w-full h-full object-contain"
+                          />
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <Label
+                          htmlFor="logo-upload"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Upload className="h-3.5 w-3.5" /> Change
+                        </Label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="rounded-lg gap-1.5 text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+                          onClick={() => {
+                            setRemoveLogo(true);
+                            if (logoPreview) URL.revokeObjectURL(logoPreview);
+                            setLogoPreview(null);
+                            const el = document.getElementById("logo-upload") as HTMLInputElement;
+                            if (el) el.value = "";
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Remove
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Label htmlFor="logo-upload" className="cursor-pointer flex flex-col items-center gap-2 block py-2">
+                      <Upload className="h-6 w-6 text-slate-400" />
+                      <span className="text-sm font-bold text-slate-600">
+                        Click to upload logo
+                      </span>
+                      <span className="text-xs text-slate-400">
+                        PNG or JPG, max 2MB
+                      </span>
+                    </Label>
+                  )}
                 </div>
               )}
             </div>
