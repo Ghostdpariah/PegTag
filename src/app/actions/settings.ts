@@ -8,49 +8,54 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { encryptPaystackSecret } from "@/lib/encryption";
 
+function toMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  return "Update failed";
+}
+
 export async function updateMerchantSettingsAction(formData: FormData) {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { getAll: () => cookieStore.getAll() } },
-  );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, message: "Unauthorized" };
-
-  // 1. Fetch Current Tier
-  const { data: merchant } = await supabaseAdmin
-    .from("merchants")
-    .select("subscription_tier")
-    .eq("id", user.id)
-    .single();
-
-  if (!merchant) return { success: false, message: "Merchant not found." };
-
-  const tier = merchant.subscription_tier;
-  const canEditColor = tier === "growth" || tier === "business";
-  const canEditBusinessName = true; // All tiers can configure store name
-  const canEditPaystackKey = tier === "starter" || tier === "growth" || tier === "business";
-
-  // Free tier: only business name is editable; block logo/color/paystack
-  const isFreeTier = tier === "free";
-  const brandColor = formData.get("brandColor") as string | null;
-  const businessName = formData.get("businessName") as string | null;
-  const paystackPublicKey = (formData.get("paystackPublicKey") as string)?.trim() || null;
-  const paystackSecretKey = (formData.get("paystackSecretKey") as string)?.trim() || null;
-  const logoField = formData.get("logo");
-  const logoFile =
-    logoField && typeof logoField === "object" && "size" in logoField && "type" in logoField
-      ? (logoField as File)
-      : null;
-  const removeLogo = formData.get("removeLogo") === "1" || formData.get("removeLogo") === "true";
-
-  let logoUrl: string | null | undefined = undefined; // undefined = no change, null = clear
-
   try {
+    const cookieStore = await cookies();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: { getAll: () => cookieStore.getAll() } },
+    );
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Unauthorized" };
+
+    // 1. Fetch Current Tier
+    const { data: merchant } = await supabaseAdmin
+      .from("merchants")
+      .select("subscription_tier")
+      .eq("id", user.id)
+      .single();
+
+    if (!merchant) return { success: false, message: "Merchant not found." };
+
+    const tier = merchant.subscription_tier;
+    const canEditColor = tier === "growth" || tier === "business";
+    const canEditBusinessName = true; // All tiers can configure store name
+    const canEditPaystackKey = tier === "starter" || tier === "growth" || tier === "business";
+
+    // Free tier: only business name is editable; block logo/color/paystack
+    const isFreeTier = tier === "free";
+    const brandColor = formData.get("brandColor") as string | null;
+    const businessName = formData.get("businessName") as string | null;
+    const paystackPublicKey = (formData.get("paystackPublicKey") as string)?.trim() || null;
+    const paystackSecretKey = (formData.get("paystackSecretKey") as string)?.trim() || null;
+    const logoField = formData.get("logo");
+    const logoFile =
+      logoField && typeof logoField === "object" && "size" in logoField && "type" in logoField
+        ? (logoField as File)
+        : null;
+    const removeLogo = formData.get("removeLogo") === "1" || formData.get("removeLogo") === "true";
+
+    let logoUrl: string | null | undefined = undefined; // undefined = no change, null = clear
     // 2. Handle Logo: remove (Starter+) or upload (Starter+)
     if (!isFreeTier) {
       if (removeLogo) {
@@ -121,8 +126,8 @@ export async function updateMerchantSettingsAction(formData: FormData) {
 
     revalidatePath("/dashboard");
     return { success: true };
-  } catch (error: any) {
+  } catch (error) {
     console.error("Settings Error:", error);
-    return { success: false, message: error.message || "Update failed" };
+    return { success: false, message: toMessage(error) };
   }
 }

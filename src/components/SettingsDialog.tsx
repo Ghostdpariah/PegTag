@@ -57,16 +57,24 @@ export function SettingsDialog({
       if (removeLogo) formData.set("removeLogo", "1");
 
       const result = await updateMerchantSettingsAction(formData);
+      if (!result || typeof result !== "object") {
+        toast.error("Save failed. Try again or save without changing the logo.");
+        return;
+      }
       if (result.success) {
         toast.success("Branding Updated");
         onClose();
         router.refresh();
       } else {
-        toast.error(result.message ?? "Save failed");
+        toast.error(String(result.message ?? "Save failed"));
       }
     } catch (err) {
       console.error("Settings save error:", err);
-      toast.error(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      const msg = err instanceof Error ? err.message : "Something went wrong. Try again.";
+      if (/unexpected|server|failed/i.test(msg))
+        toast.error("Save failed. Try saving without the logo first, or use a smaller image (under 1MB).");
+      else
+        toast.error(msg);
     } finally {
       setIsSaving(false);
     }
