@@ -149,7 +149,7 @@ export default function DashboardClient({
   const isBlocked = isFreeTier && (merchantData.lock_credits ?? 5) <= 0;
 
   const handleTagSelect = useCallback((tagId: string) => {
-    router.push(`/verify/${tagId}`);
+    router.push(`/dashboard/tag/${tagId}`);
   }, [router]);
 
   const handleTagDelete = useCallback(

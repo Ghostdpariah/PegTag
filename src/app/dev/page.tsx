@@ -30,6 +30,15 @@ export default function DevIndexPage() {
           </li>
           <li>
             <Link
+              href="/dev/branded-card"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Branded tag card sample
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Card with logo + brand color</span>
+          </li>
+          <li>
+            <Link
               href="/dev/add-tag-preview"
               className="text-orange-600 hover:underline font-medium"
             >

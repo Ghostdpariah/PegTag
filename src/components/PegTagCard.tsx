@@ -192,7 +192,7 @@ export function PegTagCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+        <div className="flex items-center gap-1.5 text-[10px] text-slate-500" data-capture-hide="views">
           <Eye className="h-3.5 w-3.5" />
           <span>{(tag.viewCount ?? 0)} view{(tag.viewCount ?? 0) !== 1 ? "s" : ""}</span>
         </div>

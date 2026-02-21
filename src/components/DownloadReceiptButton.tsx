@@ -24,6 +24,11 @@ function withoutImages(node: HTMLElement) {
   return node.tagName !== "IMG";
 }
 
+/** Exclude elements marked for capture-only hiding (e.g. views on downloaded tag). */
+function excludeCaptureHidden(node: HTMLElement) {
+  return node.dataset?.captureHide !== "views";
+}
+
 /** Convert a data URL to a Blob so we can pass it to the Share sheet when fetch(dataUrl) fails (e.g. on iOS). */
 function dataUrlToBlob(dataUrl: string): Blob | null {
   try {
@@ -116,11 +121,14 @@ export function DownloadReceiptButton({
       },
     } as const;
 
+    const combineFilters = (base?: (n: HTMLElement) => boolean) =>
+      base ? (n: HTMLElement) => excludeCaptureHidden(n) && base(n) : excludeCaptureHidden;
+
     const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
       toPng(node, {
         ...baseOptions,
         pixelRatio: opts.pixelRatio,
-        filter: opts.filter,
+        filter: combineFilters(opts.filter),
       });
 
     const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
