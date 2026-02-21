@@ -52,18 +52,24 @@ export function SettingsDialog({
     if (!canUploadLogo && !canEditBrandColor && !canEditBusinessName && !canEditPaystackKey) return;
 
     setIsSaving(true);
-    const formData = new FormData(e.currentTarget);
-    if (removeLogo) formData.set("removeLogo", "1");
+    try {
+      const formData = new FormData(e.currentTarget);
+      if (removeLogo) formData.set("removeLogo", "1");
 
-    const result = await updateMerchantSettingsAction(formData);
-    if (result.success) {
-      toast.success("Branding Updated");
-      onClose();
-      router.refresh();
-    } else {
-      toast.error(result.message);
+      const result = await updateMerchantSettingsAction(formData);
+      if (result.success) {
+        toast.success("Branding Updated");
+        onClose();
+        router.refresh();
+      } else {
+        toast.error(result.message ?? "Save failed");
+      }
+    } catch (err) {
+      console.error("Settings save error:", err);
+      toast.error(err instanceof Error ? err.message : "Something went wrong. Try again.");
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
   };
 
   return (

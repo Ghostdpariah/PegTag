@@ -41,7 +41,11 @@ export async function updateMerchantSettingsAction(formData: FormData) {
   const businessName = formData.get("businessName") as string | null;
   const paystackPublicKey = (formData.get("paystackPublicKey") as string)?.trim() || null;
   const paystackSecretKey = (formData.get("paystackSecretKey") as string)?.trim() || null;
-  const logoFile = formData.get("logo") as File | null;
+  const logoField = formData.get("logo");
+  const logoFile =
+    logoField && typeof logoField === "object" && "size" in logoField && "type" in logoField
+      ? (logoField as File)
+      : null;
   const removeLogo = formData.get("removeLogo") === "1" || formData.get("removeLogo") === "true";
 
   let logoUrl: string | null | undefined = undefined; // undefined = no change, null = clear
@@ -53,7 +57,7 @@ export async function updateMerchantSettingsAction(formData: FormData) {
         logoUrl = null;
       } else if (logoFile && logoFile.size > 0) {
         if (logoFile.size > 2 * 1024 * 1024)
-          throw new Error("Logo must be under 2MB");
+          return { success: false, message: "Logo must be under 2MB" };
 
         const ext = (logoFile.type === "image/jpeg" || logoFile.type === "image/jpg") ? "jpg" : "png";
         const contentType = logoFile.type === "image/jpeg" || logoFile.type === "image/jpg" ? "image/jpeg" : "image/png";
