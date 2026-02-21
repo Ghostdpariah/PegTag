@@ -17,8 +17,8 @@ const UpgradeModal = dynamic(
   { ssr: false },
 );
 
-const LOGO_MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
-const LOGO_MAX_SIZE_LABEL = "2MB";
+const LOGO_MAX_SIZE_BYTES = 3 * 1024 * 1024; // 3MB
+const LOGO_MAX_SIZE_LABEL = "3MB";
 
 interface SettingsDialogProps {
   isOpen: boolean;

@@ -61,8 +61,8 @@ export async function updateMerchantSettingsAction(formData: FormData) {
       if (removeLogo) {
         logoUrl = null;
       } else if (logoFile && logoFile.size > 0) {
-        if (logoFile.size > 2 * 1024 * 1024)
-          return { success: false, message: "Logo must be under 2MB" };
+        if (logoFile.size > 3 * 1024 * 1024)
+          return { success: false, message: "Logo must be under 3MB" };
 
         const ext = (logoFile.type === "image/jpeg" || logoFile.type === "image/jpg") ? "jpg" : "png";
         const contentType = logoFile.type === "image/jpeg" || logoFile.type === "image/jpg" ? "image/jpeg" : "image/png";

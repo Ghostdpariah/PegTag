@@ -18,6 +18,23 @@ const PAD = 24;
 const SCALE_MIN = 0.4;
 const SCALE_MAX = 2.5;
 
+const TRANSPARENT_PLACEHOLDER =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+/** Exclude external images so capture doesn't fail on CORS/tainted canvas. */
+function withoutImages(node: HTMLElement) {
+  return node.tagName !== "IMG";
+}
+
+/** Exclude elements marked for capture-only hiding (e.g. views on tag). */
+function excludeCaptureHidden(node: HTMLElement) {
+  return node.dataset?.captureHide !== "views";
+}
+
+function combineFilters(base?: (n: HTMLElement) => boolean) {
+  return base ? (n: HTMLElement) => excludeCaptureHidden(n) && base(n) : excludeCaptureHidden;
+}
+
 type PreviewState = {
   productDataUrl: string;
   tagDataUrl: string;
@@ -177,20 +194,67 @@ export function AddTagToImageButton({
     try {
       toast.info("Adding tag to image...");
 
-      tagNode.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
-      const pngOpts = {
+      const node = tagNode as HTMLElement;
+      node.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await new Promise((r) => setTimeout(r, 200));
+
+      // Allow node to expand so we measure full content (same fix as download receipt).
+      const prevOverflow = node.style.overflow;
+      const prevMaxWidth = node.style.maxWidth;
+      node.style.overflow = "visible";
+      node.style.maxWidth = "none";
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await new Promise((r) => setTimeout(r, 50));
+
+      const w = Math.max(node.scrollWidth, node.offsetWidth, 1);
+      const h = Math.max(node.scrollHeight, node.offsetHeight, 1);
+
+      node.style.overflow = prevOverflow;
+      node.style.maxWidth = prevMaxWidth;
+      await new Promise((r) => requestAnimationFrame(r));
+
+      const baseOptions = {
         cacheBust: true,
         backgroundColor: "#ffffff",
-        pixelRatio: 2,
-        imagePlaceholder: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-      };
-      let tagDataUrl: string;
-      try {
-        tagDataUrl = await toPng(tagNode, pngOpts);
-      } catch {
-        await new Promise((r) => setTimeout(r, 400));
-        tagDataUrl = await toPng(tagNode, { ...pngOpts, pixelRatio: 1 });
+        imagePlaceholder: TRANSPARENT_PLACEHOLDER,
+        skipAutoScale: true,
+        width: w,
+        height: h,
+        canvasWidth: w,
+        canvasHeight: h,
+        style: {
+          transform: "none",
+          animation: "none",
+          transition: "none",
+          overflow: "visible",
+          maxWidth: "none",
+        },
+      } as const;
+
+      const tryPng = (opts: { pixelRatio: number; filter?: (n: HTMLElement) => boolean }) =>
+        toPng(node, {
+          ...baseOptions,
+          pixelRatio: opts.pixelRatio,
+          filter: opts.filter ? combineFilters(opts.filter) : excludeCaptureHidden,
+        });
+
+      const attempts: Array<{ pixelRatio: number; filter?: (n: HTMLElement) => boolean }> = [
+        { pixelRatio: 2, filter: withoutImages },
+        { pixelRatio: 1, filter: withoutImages },
+        { pixelRatio: 2 },
+        { pixelRatio: 1 },
+      ];
+      let tagDataUrl = "";
+      for (const opts of attempts) {
+        try {
+          tagDataUrl = await tryPng(opts);
+          break;
+        } catch {
+          await new Promise((r) => setTimeout(r, 200));
+        }
       }
+      if (!tagDataUrl) throw new Error("Could not capture tag");
 
       const productDataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
