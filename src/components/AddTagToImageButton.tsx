@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { saveImageAsFile } from "@/lib/save-image";
 import { isAndroid, isTouchDevice } from "@/lib/device";
 
@@ -33,6 +34,20 @@ function excludeCaptureHidden(node: HTMLElement) {
 
 function combineFilters(base?: (n: HTMLElement) => boolean) {
   return base ? (n: HTMLElement) => excludeCaptureHidden(n) && base(n) : excludeCaptureHidden;
+}
+
+/** Convert data URL to Blob when fetch(dataUrl) fails (e.g. on iOS). */
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  try {
+    const [header, base64] = dataUrl.split(",");
+    const mime = header?.match(/data:([^;]+)/)?.[1] ?? "image/png";
+    const binary = atob(base64 ?? "");
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
 }
 
 type PreviewState = {
@@ -68,6 +83,7 @@ export function AddTagToImageButton({
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0.5, y: 0.5 });
   const [showModal, setShowModal] = useState(false);
+  const [saveModalUrl, setSaveModalUrl] = useState<string | null>(null);
   const [isCopying, setIsCopying] = useState(false);
   const pinchRef = useRef<{ initialDistance: number; initialScale: number } | null>(null);
   const dragRef = useRef<{ startX: number; startY: number; startPointerX: number; startPointerY: number } | null>(null);
@@ -122,13 +138,33 @@ export function AddTagToImageButton({
     [preview],
   );
 
+  const handleSaveModalOpenChange = useCallback((open: boolean) => {
+    if (!open && saveModalUrl) {
+      if (saveModalUrl.startsWith("blob:")) {
+        try {
+          URL.revokeObjectURL(saveModalUrl);
+        } catch {}
+      }
+      setSaveModalUrl(null);
+    }
+  }, [saveModalUrl]);
+
   const handleDownload = async () => {
     if (!preview) return;
     try {
       if (isTouchDevice()) await new Promise((r) => setTimeout(r, 200));
       const dataUrl = await compositeAtScale(scale, position);
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
+      let blob: Blob | null = null;
+      try {
+        const res = await fetch(dataUrl);
+        blob = await res.blob();
+      } catch {
+        blob = dataUrlToBlob(dataUrl);
+      }
+      if (!blob) {
+        toast.error("Couldn't prepare image. Try again.");
+        return;
+      }
       const result = await saveImageAsFile(blob, `${filename}-on-product.png`, {
         shareTitle: filename,
         shareText: "Price tag on product",
@@ -137,16 +173,25 @@ export function AddTagToImageButton({
         toast.success("Tap “Save Image” or “Add to Photos” to save to your gallery.");
       } else if (result === "downloaded") {
         toast.success(isAndroid() ? "Image saved. Check Files or Downloads." : "Image saved. Check your Downloads folder.");
-      } else {
+      } else if (result === "opened_in_tab") {
         toast.success("Image opened in a new tab. Long-press it and choose \"Save Image\" to save.");
+      } else {
+        setSaveModalUrl(URL.createObjectURL(blob));
+        toast.info("Long-press the image below and choose \"Save Image\" or \"Add to Photos\" to save.");
       }
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      if (lockId) {
-        window.open(`${window.location.origin}/verify/${lockId}`, "_blank", "noopener,noreferrer");
-        toast.error("Opened tag in a new tab — use Share or screenshot there to save.");
-      } else {
-        toast.error("Couldn't generate image. Use Share and choose Save Image, or take a screenshot.");
+      try {
+        const dataUrl = await compositeAtScale(scale, position);
+        setSaveModalUrl(dataUrl);
+        toast.error("Save didn't complete. Long-press the image below to save it.");
+      } catch {
+        if (lockId) {
+          window.open(`${window.location.origin}/verify/${lockId}`, "_blank", "noopener,noreferrer");
+          toast.error("Opened tag in a new tab — use Share or screenshot there to save.");
+        } else {
+          toast.error("Couldn't generate image. Try again or take a screenshot.");
+        }
       }
     }
   };
@@ -156,8 +201,17 @@ export function AddTagToImageButton({
     try {
       if (isTouchDevice()) await new Promise((r) => setTimeout(r, 200));
       const dataUrl = await compositeAtScale(scale, position);
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
+      let blob: Blob | null = null;
+      try {
+        const res = await fetch(dataUrl);
+        blob = await res.blob();
+      } catch {
+        blob = dataUrlToBlob(dataUrl);
+      }
+      if (!blob) {
+        toast.error("Couldn't prepare image. Try again.");
+        return;
+      }
       const result = await saveImageAsFile(blob, `${filename}-on-product.png`, {
         shareTitle: filename,
         shareText: "Check out this price tag",
@@ -165,14 +219,23 @@ export function AddTagToImageButton({
       if (result === "shared") toast.success("Tap “Save Image” or “Add to Photos” to save to your gallery.");
       else if (result === "downloaded") toast.info("Image saved. Share it from your Downloads or gallery.");
       else if (result === "opened_in_tab") toast.success("Image opened in a new tab. Long-press and choose Save Image to save.");
-      else toast.info("Tap “Save Image” or “Add to Photos” to save.");
+      else if (result === "failed") {
+        setSaveModalUrl(URL.createObjectURL(blob));
+        toast.info("Long-press the image below and choose \"Save Image\" or \"Add to Photos\" to save.");
+      } else toast.info("Tap \"Save Image\" or \"Add to Photos\" to save.");
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
-      if (lockId) {
-        window.open(`${window.location.origin}/verify/${lockId}`, "_blank", "noopener,noreferrer");
-        toast.error("Opened tag in a new tab — use Share or screenshot there to save.");
-      } else {
-        toast.error("Couldn't share. Try Download instead.");
+      try {
+        const dataUrl = await compositeAtScale(scale, position);
+        setSaveModalUrl(dataUrl);
+        toast.error("Share didn't complete. Long-press the image below to save it.");
+      } catch {
+        if (lockId) {
+          window.open(`${window.location.origin}/verify/${lockId}`, "_blank", "noopener,noreferrer");
+          toast.error("Opened tag in a new tab — use Share or screenshot there to save.");
+        } else {
+          toast.error("Couldn't share. Try Download instead.");
+        }
       }
     }
   };
@@ -515,6 +578,27 @@ export function AddTagToImageButton({
               On phones: use Share and choose &quot;Save image&quot; to save. Or share to WhatsApp, Instagram, etc.
             </p>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!saveModalUrl} onOpenChange={handleSaveModalOpenChange}>
+        <DialogContent className="max-w-[95vw] w-full max-h-[90vh] flex flex-col items-center gap-4 bg-white">
+          <DialogTitle className="text-center text-base font-semibold">
+            Save image
+          </DialogTitle>
+          <p className="text-sm text-slate-600 text-center">
+            If the share menu didn&apos;t appear, long-press the image below and choose &quot;Save Image&quot; or &quot;Add to Photos&quot;.
+          </p>
+          {saveModalUrl && (
+            <ScrollArea className="max-h-[70vh] w-full rounded-lg border border-slate-200">
+              <img
+                src={saveModalUrl}
+                alt="Tag on product"
+                className="w-full h-auto min-w-0 object-contain rounded-lg"
+                draggable={false}
+              />
+            </ScrollArea>
+          )}
         </DialogContent>
       </Dialog>
     </>
