@@ -17,6 +17,9 @@ const UpgradeModal = dynamic(
   { ssr: false },
 );
 
+const LOGO_MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
+const LOGO_MAX_SIZE_LABEL = "2MB";
+
 interface SettingsDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -156,6 +159,11 @@ export function SettingsDialog({
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
+                        if (file.size > LOGO_MAX_SIZE_BYTES) {
+                          toast.error(`Logo must be under ${LOGO_MAX_SIZE_LABEL}. Choose a smaller image.`);
+                          e.target.value = "";
+                          return;
+                        }
                         setRemoveLogo(false);
                         if (logoPreview) URL.revokeObjectURL(logoPreview);
                         setLogoPreview(URL.createObjectURL(file));
@@ -202,6 +210,9 @@ export function SettingsDialog({
                           <Trash2 className="h-3.5 w-3.5" /> Remove
                         </Button>
                       </div>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        PNG or JPG, under {LOGO_MAX_SIZE_LABEL}
+                      </p>
                     </div>
                   ) : (
                     <Label htmlFor="logo-upload" className="cursor-pointer flex flex-col items-center gap-2 block py-2">
@@ -210,7 +221,7 @@ export function SettingsDialog({
                         Click to upload logo
                       </span>
                       <span className="text-xs text-slate-400">
-                        PNG or JPG, max 2MB
+                        PNG or JPG, under {LOGO_MAX_SIZE_LABEL}
                       </span>
                     </Label>
                   )}
