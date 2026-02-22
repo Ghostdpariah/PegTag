@@ -46,6 +46,8 @@ export async function updateMerchantSettingsAction(formData: FormData) {
     const isFreeTier = tier === "free";
     const brandColor = formData.get("brandColor") as string | null;
     const businessName = formData.get("businessName") as string | null;
+    const profileSlugRaw = (formData.get("profileSlug") as string)?.trim() || null;
+    const contactWhatsappRaw = (formData.get("contactWhatsapp") as string)?.trim() || null;
     const paystackPublicKey = (formData.get("paystackPublicKey") as string)?.trim() || null;
     const paystackSecretKey = (formData.get("paystackSecretKey") as string)?.trim() || null;
     const logoField = formData.get("logo");
@@ -79,11 +81,44 @@ export async function updateMerchantSettingsAction(formData: FormData) {
       }
     }
 
+    // Profile slug: link-in-bio URL (all tiers). Lowercase, a-z0-9 and hyphen only, 3–30 chars.
+    let profileSlug: string | null = null;
+    if (profileSlugRaw !== null) {
+      if (profileSlugRaw === "") {
+        profileSlug = null;
+      } else {
+        const normalized = profileSlugRaw.toLowerCase().replace(/[^a-z0-9-]/g, "");
+        if (normalized.length < 3) return { success: false, message: "Link name must be at least 3 characters." };
+        if (normalized.length > 30) return { success: false, message: "Link name must be 30 characters or less." };
+        if (!/^[a-z][a-z0-9-]*$/.test(normalized)) return { success: false, message: "Link name must start with a letter." };
+        profileSlug = normalized;
+      }
+    }
+
+    // Contact WhatsApp: optional. Store phone (digits only) or full wa.me URL.
+    let contactWhatsapp: string | null = null;
+    if (contactWhatsappRaw !== null) {
+      if (contactWhatsappRaw === "") {
+        contactWhatsapp = null;
+      } else if (/^https?:\/\//i.test(contactWhatsappRaw)) {
+        if (!contactWhatsappRaw.startsWith("https://wa.me/") && !contactWhatsappRaw.startsWith("https://api.whatsapp.com/")) {
+          return { success: false, message: "Contact link must be a WhatsApp link (wa.me or api.whatsapp.com)." };
+        }
+        contactWhatsapp = contactWhatsappRaw;
+      } else {
+        const digits = contactWhatsappRaw.replace(/\D/g, "");
+        if (digits.length < 10) return { success: false, message: "Enter a valid phone number with country code (e.g. 2348012345678)." };
+        contactWhatsapp = digits;
+      }
+    }
+
     // 3. Update Merchant Profile
     const updateData: Record<string, unknown> = {};
     if (logoUrl !== undefined) updateData.logo_url = logoUrl;
     if (canEditColor && brandColor) updateData.brand_color = brandColor;
     if (canEditBusinessName) updateData.business_name = businessName?.trim() || null;
+    if (profileSlugRaw !== null) updateData.profile_slug = profileSlug;
+    if (contactWhatsappRaw !== null) updateData.contact_whatsapp = contactWhatsapp;
     if (canEditPaystackKey && !isFreeTier) {
       const hasPublic = !!paystackPublicKey;
       const hasSecret = !!paystackSecretKey;
@@ -121,6 +156,7 @@ export async function updateMerchantSettingsAction(formData: FormData) {
 
     if (dbError) {
       console.error("Settings DB error:", dbError);
+      if (dbError.code === "23505") return { success: false, message: "That link name is already taken. Try another." };
       return { success: false, message: dbError.message ?? "Update failed" };
     }
 

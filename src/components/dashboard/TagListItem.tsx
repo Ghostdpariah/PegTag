@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ShieldCheck, AlertTriangle, Trash2, Loader2, Eye, TrendingDown, Copy, RefreshCw } from "lucide-react";
-import { formatNaira, getValidityStatus, getVolatilityInfo, VOLATILITY_THRESHOLD_PCT, type PegTagData } from "@/lib/pegtag";
+import { formatNaira, getValidityStatus, getLockStatusDisplay, getVolatilityInfo, VOLATILITY_THRESHOLD_PCT, type PegTagData } from "@/lib/pegtag";
 import { getStateAccentColor } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { updatePegTagPriceAction } from "@/app/actions/tags";
@@ -83,16 +83,17 @@ export function TagListItem({
     }
   };
 
-  const status = getValidityStatus(tag.validUntil);
-  const canUpdatePrice = status.isNotStarted;
+  const validityStatus = getValidityStatus(tag.validUntil);
+  const lockStatusDisplay = getLockStatusDisplay(tag.status, validityStatus);
+  const canUpdatePrice = validityStatus.isNotStarted;
   const currentRate = currentRatesByCurrency[tag.pegCurrency] ?? 0;
   const volatility = getVolatilityInfo(tag.fxRateSnapshot, currentRate, tag.pegCurrency);
   const isStaleRate =
     showPriceChangeNotification &&
-    status.isValid &&
+    validityStatus.isValid &&
     volatility != null &&
     volatility.pct >= VOLATILITY_THRESHOLD_PCT;
-  const stateAccentColor = getStateAccentColor(tag.status, status.variant);
+  const stateAccentColor = getStateAccentColor(lockStatusDisplay.variant, null);
   const isBranded = (tag.useBrandedTag ?? true) && !!brandColor && !!businessName;
 
   return (
@@ -178,15 +179,13 @@ export function TagListItem({
           <span
             className={cn(
               "inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-widest border",
-              status.variant === "expired"
-                ? "bg-red-50 text-red-700 border-red-200"
-                : "bg-emerald-50 text-emerald-700 border-emerald-200",
+              lockStatusDisplay.colorClass,
             )}
           >
-            {status.variant === "expired" ? "Expired" : "Active"}
+            {lockStatusDisplay.label}
           </span>
         </div>
-        {canUpdatePrice && (
+        {canUpdatePrice && lockStatusDisplay.variant !== "PAID" && lockStatusDisplay.variant !== "PENDING_VERIFICATION" && (
           <>
             <button
               onClick={(e) => {

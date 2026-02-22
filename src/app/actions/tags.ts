@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { type CurrencyCode, type PegTagData } from "@/lib/pegtag";
 import { revalidatePath } from "next/cache";
 import { calculateSecurePrice } from "./oracle";
+import { getPaystackChargeAmount } from "@/lib/paystack-fee";
 import { logLockAction } from "./analytics";
 import { fetchLiveRate } from "@/lib/pricing";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
@@ -149,7 +150,8 @@ export async function createPegTagAction(data: {
         : serverRate;
 
     // 2. SECURE CALCULATION (Server-Side)
-    const { finalPrice } = await calculateSecurePrice(
+    let finalPrice: number;
+    const { finalPrice: basePrice } = await calculateSecurePrice(
       costInput,
       margin,
       validatedRate,
@@ -157,6 +159,11 @@ export async function createPegTagAction(data: {
       parsed.data.includeVat ?? false,
       parsed.data.marginMode ?? "on_cost",
     );
+    if (effectivePaymentMethod === "PAYSTACK") {
+      finalPrice = getPaystackChargeAmount(basePrice).amountToCharge;
+    } else {
+      finalPrice = basePrice;
+    }
 
     const tagId = `TAG-${generateShortId()}`;
     const lockId = `LOCK-${generateShortId()}`;
@@ -376,7 +383,7 @@ export async function updatePegTagPriceAction(lockId: string) {
 
     const isProtected = lock.payment_method === "PAYSTACK";
     const includeVat = lock.includes_vat ?? false;
-    const { finalPrice } = await calculateSecurePrice(
+    const { finalPrice: basePrice } = await calculateSecurePrice(
       Number(tagData.input_cost),
       Number(tagData.margin),
       serverRate,
@@ -384,6 +391,10 @@ export async function updatePegTagPriceAction(lockId: string) {
       includeVat,
       "on_cost",
     );
+    const finalPrice =
+      lock.payment_method === "PAYSTACK"
+        ? getPaystackChargeAmount(basePrice).amountToCharge
+        : basePrice;
 
     const { error: updateError } = await supabaseAdmin
       .from("price_locks")

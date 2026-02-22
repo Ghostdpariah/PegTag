@@ -372,6 +372,22 @@ export default function VerifyClient({
     }
   };
 
+  const tagRow = tag == null ? null : Array.isArray(tag) ? tag[0] : tag;
+  const productName = (tagRow as { product_name?: string } | null)?.product_name ?? "Item";
+  const lockShortId = lockData?.id?.split("-").pop() ?? "";
+  const contactWhatsapp = (merchant as { contact_whatsapp?: string | null } | null)?.contact_whatsapp?.trim() || null;
+  const buildContactMerchantUrl = () => {
+    if (!contactWhatsapp) return null;
+    const msg = `Hi, I just paid for ${productName} (Lock #${lockShortId}). Please let me know about delivery.`;
+    const encoded = encodeURIComponent(msg);
+    if (contactWhatsapp.startsWith("http")) {
+      const sep = contactWhatsapp.includes("?") ? "&" : "?";
+      return `${contactWhatsapp}${sep}text=${encoded}`;
+    }
+    return `https://wa.me/${contactWhatsapp}?text=${encoded}`;
+  };
+  const contactMerchantUrl = buildContactMerchantUrl();
+
   // Buyer clicked "I've paid, close window" (no receipt uploaded or upload failed)
   if (showDonePayingView) {
     return (
@@ -386,6 +402,14 @@ export default function VerifyClient({
           <p className="text-sm text-slate-500 leading-relaxed">
             You can return to this link anytime to upload a receipt if you have one. The merchant will confirm payment when the funds reach their account.
           </p>
+          {contactMerchantUrl && (
+            <Button
+              onClick={() => window.open(contactMerchantUrl, "_blank")}
+              className="w-full h-12 bg-[#25D366] hover:bg-[#128C7E] text-white font-bold rounded-xl flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="h-5 w-5" /> Contact merchant on WhatsApp
+            </Button>
+          )}
           <p className="text-sm font-medium text-slate-600 bg-slate-100 rounded-xl px-4 py-3">
             Close this tab when you&apos;re done: tap the X on the tab, or press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Cmd+W</kbd> (Mac) / <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Ctrl+W</kbd> (Windows).
           </p>
@@ -419,6 +443,14 @@ export default function VerifyClient({
               ? "The merchant's automated ledger has confirmed this transaction."
               : "You've confirmed you've paid and submitted your receipt. The merchant will verify in their Dashboard → Dispute Center. They’ll mark it paid once the funds are in their account."}
           </p>
+          {contactMerchantUrl && (
+            <Button
+              onClick={() => window.open(contactMerchantUrl, "_blank")}
+              className="w-full h-12 bg-[#25D366] hover:bg-[#128C7E] text-white font-bold rounded-xl flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="h-5 w-5" /> Contact merchant on WhatsApp
+            </Button>
+          )}
           <p className="text-sm font-medium text-slate-600 bg-slate-100 rounded-xl px-4 py-3">
             Close this tab when you&apos;re done: tap the X on the tab, or press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Cmd+W</kbd> (Mac) / <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200">Ctrl+W</kbd> (Windows).
           </p>

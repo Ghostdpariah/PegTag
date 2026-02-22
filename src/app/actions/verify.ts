@@ -2,7 +2,7 @@
 "use server";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { sendBuyerLockedPriceEmail } from "@/lib/mail";
+import { sendBuyerLockedPriceEmail, sendManualProofUploadedMerchantEmail } from "@/lib/mail";
 
 /** Cookie name for claimer (buyer who started validity). Reduces disputes: only claimer can pay. */
 const CLAIMER_COOKIE_NAME = "pegtag_claim";
@@ -208,6 +208,28 @@ export async function uploadManualProofAction(formData: FormData) {
         event_type: "PROOF_UPLOADED",
       }),
     ]);
+
+    // 6. Email merchant: proof uploaded — confirm you received the money
+    const { data: lockRow } = await supabaseAdmin
+      .from("price_locks")
+      .select("merchant_id, final_price, tags(product_name)")
+      .eq("id", lockId)
+      .single();
+    if (lockRow?.merchant_id) {
+      supabaseAdmin.auth.admin.getUserById(lockRow.merchant_id).then(({ data: authUser }) => {
+        const email = authUser?.user?.email;
+        const tag = lockRow.tags == null ? null : Array.isArray(lockRow.tags) ? lockRow.tags[0] : lockRow.tags;
+        const productName = (tag as { product_name?: string } | null)?.product_name ?? "Item";
+        const finalPrice = Number(lockRow.final_price ?? 0);
+        if (email) {
+          sendManualProofUploadedMerchantEmail(email, {
+            productName,
+            finalPrice,
+            lockId,
+          }).catch((err) => console.warn("Manual proof uploaded email failed:", err));
+        }
+      });
+    }
 
     return { success: true };
   } catch (error) {

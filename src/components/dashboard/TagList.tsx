@@ -51,11 +51,20 @@ export function TagList({
       const matchesSearch =
         tag.productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         tag.id.toLowerCase().includes(searchQuery.toLowerCase());
-      const status = getValidityStatus(tag.validUntil);
+      const validityStatus = getValidityStatus(tag.validUntil);
+      const isActuallyActive =
+        (tag.status === "ACTIVE" || tag.status == null) && validityStatus.isValid;
+      const isEndState =
+        tag.status === "PAID" ||
+        tag.status === "PENDING_VERIFICATION" ||
+        tag.status === "EXPIRED" ||
+        tag.status === "DISPUTED" ||
+        tag.status === "CANCELLED" ||
+        validityStatus.variant === "expired";
       const matchesFilter =
         statusFilter === "all" ||
-        (statusFilter === "valid" && status.isValid) ||
-        (statusFilter === "expired" && !status.isValid);
+        (statusFilter === "valid" && isActuallyActive) ||
+        (statusFilter === "expired" && isEndState);
       return matchesSearch && matchesFilter;
     });
   }, [tags, searchQuery, statusFilter]);

@@ -55,6 +55,15 @@ export default function DevIndexPage() {
             </Link>
             <span className="text-slate-500 text-sm ml-2">— Preview buyer page (mock data, no DB)</span>
           </li>
+          <li>
+            <Link
+              href="/dev/link-in-bio"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Link-in-bio
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Public /s/[slug] page (Instagram one-link)</span>
+          </li>
         </ul>
       </div>
     </div>

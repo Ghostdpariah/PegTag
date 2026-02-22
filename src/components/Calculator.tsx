@@ -27,6 +27,7 @@ import {
   getEffectiveRate,
   type MarginMode,
 } from "@/lib/pricing-formula";
+import { getPaystackChargeAmount, getMerchantReceivesFromCharge } from "@/lib/paystack-fee";
 import { createPegTagAction } from "../app/actions/tags";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -126,6 +127,7 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
   lastFetch,
   manualRate,
   setManualRate,
+  devControls,
 }: {
   pegCurrency: CurrencyCode;
   setPegCurrency: (c: CurrencyCode) => void;
@@ -135,6 +137,7 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
   lastFetch: Date | null;
   manualRate: string;
   setManualRate: (s: string) => void;
+  devControls?: React.ReactNode;
 }) {
   const isLive = ["LIVE", "LIVE_SINGLE", "LIVE_TRIANGULATED"].includes(oracle.status);
   const rateValue = oracle.rate > 0 ? Math.round(oracle.rate).toLocaleString() : "";
@@ -168,12 +171,42 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
               : "border-slate-200 bg-slate-50/30",
           )}
         >
-          {/* Direction tint: green = rate dropping (good), red = rate rising */}
+          {/* Rate-change badge: top-right of card, like superscript */}
+          {isLive && pctChange != null && (
+            <motion.span
+              key={pctChange.toFixed(3)}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className={cn(
+                "absolute top-1.5 right-2 text-[9px] font-semibold tabular-nums leading-none select-none",
+                pctChange > 0
+                  ? "text-emerald-600"
+                  : pctChange < 0
+                    ? "text-red-600"
+                    : "text-slate-500",
+              )}
+              style={{ transformOrigin: "top right" }}
+              title={
+                pctChange > 0
+                  ? "Rate increased vs last refresh"
+                  : pctChange < 0
+                    ? "Rate decreased vs last refresh"
+                    : "No change"
+              }
+            >
+              {pctChange > 0 ? "+" : ""}
+              {Math.abs(pctChange) < 0.01 && pctChange !== 0
+                ? pctChange.toFixed(3)
+                : pctChange.toFixed(2)}
+              %
+            </motion.span>
+          )}
+          {/* Direction tint: green = rate up (+), red = rate down (−) */}
           {isLive && pctChange != null && (
             <div
               className={cn(
                 "absolute inset-0 pointer-events-none rounded-xl opacity-[0.12] transition-colors duration-500",
-                pctChange > 0 ? "bg-red-500" : pctChange < 0 ? "bg-emerald-500" : "bg-transparent",
+                pctChange > 0 ? "bg-emerald-500" : pctChange < 0 ? "bg-red-500" : "bg-transparent",
               )}
               aria-hidden
             />
@@ -219,18 +252,18 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
                     filter: "brightness(1)",
                     boxShadow: isLive && pctChange != null
                       ? pctChange > 0
-                        ? "0 0 0 2px rgba(239, 68, 68, 0.25)"
+                        ? "0 0 0 2px rgba(16, 185, 129, 0.25)"
                         : pctChange < 0
-                          ? "0 0 0 2px rgba(16, 185, 129, 0.25)"
+                          ? "0 0 0 2px rgba(239, 68, 68, 0.25)"
                           : "none"
                       : "none",
                   }}
                   transition={{ duration: 0.4 }}
                   className={cn(
-                    "relative flex items-baseline gap-1 rounded-lg px-1 -mx-1 pr-12",
+                    "relative flex items-baseline gap-1 rounded-lg px-1 -mx-1",
                     isLive && pctChange != null && "animate-pulse",
-                    isLive && pctChange != null && pctChange > 0 && "text-red-600",
-                    isLive && pctChange != null && pctChange < 0 && "text-emerald-600",
+                    isLive && pctChange != null && pctChange > 0 && "text-emerald-600",
+                    isLive && pctChange != null && pctChange < 0 && "text-red-600",
                     isLive && pctChange == null && "text-slate-900",
                     !isLive && "text-slate-900",
                   )}
@@ -239,36 +272,16 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
                     ₦{rateValue}
                   </span>
                   <span className="text-xs font-bold text-slate-500">/{pegCurrency}</span>
-                  {isLive && pctChange != null && (
-                    <motion.span
-                      key={pctChange.toFixed(2)}
-                      initial={{ scale: 0.9, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      className={cn(
-                        "absolute -top-0.5 right-0 text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums",
-                        pctChange > 0
-                          ? "bg-red-500/20 text-red-600"
-                          : pctChange < 0
-                            ? "bg-emerald-500/20 text-emerald-600"
-                            : "bg-slate-200/60 text-slate-600",
-                      )}
-                      title={
-                        pctChange > 0
-                          ? "Rate increased vs last refresh"
-                          : pctChange < 0
-                            ? "Rate decreased vs last refresh"
-                            : "No change"
-                      }
-                    >
-                      {pctChange > 0 ? "+" : ""}
-                      {pctChange.toFixed(2)}%
-                    </motion.span>
-                  )}
                 </motion.div>
               )}
             </div>
             <LiveRateTicker lastFetch={lastFetch} isLive={isLive} />
           </div>
+          {devControls && (
+            <div className="relative mt-2 flex flex-wrap items-center gap-2 border-t border-slate-200/60 pt-2">
+              {devControls}
+            </div>
+          )}
           {isLive && lastFetch && (
             <LiveCountdownBar lastFetch={lastFetch} intervalMs={60_000} />
           )}
@@ -597,6 +610,10 @@ interface CalculatorProps {
   };
   onBankDetailsSaved?: () => void;
   onOpenSettings?: () => void;
+  /** Dev only: override pctChange so the rate-change badge can be previewed (e.g. +0.02 or -0.01). */
+  devPctChangeOverride?: number | null;
+  /** Dev only: show inline controls next to the FX rate to preview the rate-change badge. */
+  showDevPctChangeControls?: boolean;
 }
 
 export function Calculator({
@@ -611,6 +628,8 @@ export function Calculator({
   currentBank = {},
   onBankDetailsSaved,
   onOpenSettings,
+  devPctChangeOverride,
+  showDevPctChangeControls = false,
 }: CalculatorProps) {
   const tierConfig = PRICING_TIERS[merchantTier];
 
@@ -652,6 +671,12 @@ export function Calculator({
     return parseFloat(manualRate) || oracle.rate;
   }, [uiMode, pegCurrency, manualRate, oracle.rate]);
   const [pctChange, setPctChange] = useState<number | null>(null);
+  const [devPctOverride, setDevPctOverride] = useState<number | null>(null);
+  const effectivePctChange = showDevPctChangeControls
+    ? devPctOverride
+    : devPctChangeOverride !== undefined
+      ? devPctChangeOverride
+      : pctChange;
   const prevRateRef = useRef<number>(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -790,7 +815,26 @@ export function Calculator({
     );
   }, [totalCost, margin, effectiveRate, uiMode, includeVat, marginMode]);
 
-  const basePrice = finalPriceOverride ?? computedFinalPrice;
+  const isPaystackPriceDisplay =
+    (tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") && uiMode === "protected";
+  const displayPriceBeforeOverride = useMemo(
+    () =>
+      isPaystackPriceDisplay && computedFinalPrice > 0
+        ? getPaystackChargeAmount(computedFinalPrice).amountToCharge
+        : computedFinalPrice,
+    [isPaystackPriceDisplay, computedFinalPrice],
+  );
+
+  const basePrice = finalPriceOverride ?? displayPriceBeforeOverride;
+
+  // Snapshot of recommended safe price when user had no override (so "Below/Above safe price" doesn't flip after they edit)
+  const recommendedPriceRef = useRef(0);
+  useEffect(() => {
+    if (finalPriceOverride == null && displayPriceBeforeOverride > 0) {
+      recommendedPriceRef.current = displayPriceBeforeOverride;
+    }
+  }, [finalPriceOverride, displayPriceBeforeOverride]);
+  const recommendedPrice = finalPriceOverride == null ? displayPriceBeforeOverride : recommendedPriceRef.current;
 
   const setMarginAndClearOverride = useCallback(
     (v: string) => {
@@ -831,8 +875,10 @@ export function Calculator({
       const rounded = Math.max(0, Math.ceil(parsed / 100) * 100);
       setFinalPriceOverride(rounded);
       if (totalCost > 0 && effectiveRate > 0) {
+        const effectiveTagPrice =
+          isPaystackPriceDisplay ? getMerchantReceivesFromCharge(rounded) : rounded;
         const newMargin = computeMarginFromFinalPrice(
-          rounded,
+          effectiveTagPrice,
           totalCost,
           effectiveRate,
           uiMode === "protected",
@@ -842,7 +888,7 @@ export function Calculator({
         setMargin(String(Math.round(newMargin * 100) / 100));
       }
     },
-    [totalCost, effectiveRate, uiMode, includeVat, marginMode],
+    [totalCost, effectiveRate, uiMode, includeVat, marginMode, isPaystackPriceDisplay],
   );
 
   const handleFinalPriceChange = useCallback(
@@ -1248,23 +1294,53 @@ export function Calculator({
           setPegCurrency={setPegCurrency}
           uiMode={uiMode}
           oracle={oracle}
-          pctChange={pctChange}
+          pctChange={effectivePctChange}
           lastFetch={oracle.lastFetch}
           manualRate={manualRate}
           setManualRate={setManualRate}
+          devControls={
+            showDevPctChangeControls ? (
+              <>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Sample (one at a time):
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDevPctOverride(0.02)}
+                  className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                >
+                  +0.02%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDevPctOverride(-0.01)}
+                  className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700 hover:bg-red-100"
+                >
+                  −0.01%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDevPctOverride(null)}
+                  className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500 hover:bg-slate-200"
+                >
+                  Clear
+                </button>
+              </>
+            ) : undefined
+          }
         />
 
-        {pctChange != null &&
-          Math.abs(pctChange) >= VOLATILITY_THRESHOLD_PCT &&
+        {effectivePctChange != null &&
+          Math.abs(effectivePctChange) >= VOLATILITY_THRESHOLD_PCT &&
           totalCost > 0 &&
           effectiveRate > 0 &&
           pegCurrency !== "NGN" && (
             <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-[11px] text-amber-800">
-                <p className="font-semibold">Rate moved {pctChange > 0 ? "+" : ""}{pctChange.toFixed(1)}%</p>
+                <p className="font-semibold">Rate moved {effectivePctChange > 0 ? "+" : ""}{effectivePctChange.toFixed(1)}%</p>
                 <p className="mt-0.5 text-amber-700">
-                  Replacement cost is now {formatNaira(totalCost * effectiveRate)} NGN. Safe price is {formatNaira(computedFinalPrice)} NGN. Consider updating.
+                  Replacement cost is now {formatNaira(totalCost * effectiveRate)} NGN. Safe price is {formatNaira(displayPriceBeforeOverride)} NGN. Consider updating.
                 </p>
               </div>
             </div>
@@ -1336,11 +1412,11 @@ export function Calculator({
               placeholder="—"
               className={cn(
                 "h-14 min-h-14 w-full sm:max-w-[14rem] sm:flex-1 p-0 border-0 shadow-none text-center sm:text-right text-2xl sm:text-2xl md:text-3xl font-black tabular-nums leading-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent [appearance:textfield] min-w-0",
-                finalPriceOverride != null && basePrice < computedFinalPrice
+                finalPriceOverride != null && basePrice > 0 && basePrice < recommendedPrice
                   ? "text-amber-600"
                   : ""
               )}
-              style={finalPriceOverride == null || basePrice >= computedFinalPrice ? { color: customColor } : undefined}
+              style={finalPriceOverride == null || basePrice >= recommendedPrice || basePrice <= 0 ? { color: customColor } : undefined}
             />
           </div>
           {finalPriceOverride != null && basePrice > 0 && (
@@ -1348,17 +1424,27 @@ export function Calculator({
               If you sell at {formatNaira(basePrice)}, margin = {parseFloat(margin).toFixed(1)}%
             </p>
           )}
-          {finalPriceOverride != null && basePrice < computedFinalPrice && basePrice > 0 && (
+          {finalPriceOverride != null && basePrice > 0 && basePrice < recommendedPrice && (
             <p className="text-[10px] font-medium text-amber-600 flex items-center gap-1">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               Below safe price. Increase to meet your margin target.
+            </p>
+          )}
+          {finalPriceOverride != null && basePrice > 0 && basePrice > recommendedPrice && (
+            <p className="text-[10px] font-medium text-emerald-600 flex items-center gap-1">
+              Above safe price — you're earning more margin.
+            </p>
+          )}
+          {isPaystackPriceDisplay && basePrice > 0 && (
+            <p className="text-[10px] text-slate-500">
+              Includes Paystack fee (1.5% + ₦100). You receive {formatNaira(getMerchantReceivesFromCharge(basePrice))}.
             </p>
           )}
           {totalCost > 0 && basePrice > 0 && effectiveRate > 0 && (
             <p className="text-[10px] text-slate-500">
               Cost (₦): {formatNaira(Math.round(totalCost * getEffectiveRate(effectiveRate, uiMode === "protected")))}
               {" · "}
-              Profit (₦): {formatNaira(computeProfitNaira(basePrice, totalCost, effectiveRate, uiMode === "protected", marginMode))}
+              Profit (₦): {formatNaira(computeProfitNaira(isPaystackPriceDisplay ? getMerchantReceivesFromCharge(basePrice) : basePrice, totalCost, effectiveRate, uiMode === "protected", marginMode))}
               {uiMode === "protected" && pegCurrency !== "NGN" && (
                 <span className="text-slate-400"> (rate includes 1.5% buffer)</span>
               )}
@@ -1443,7 +1529,7 @@ export function Calculator({
               <div>
                 <p className="font-bold text-slate-900">Paystack</p>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Buyer pays instantly. One tap to verify. FX Protected. We encourage this for faster, smoother transactions.
+                  Buyer pays instantly. One tap to verify. FX Protected. The amount on the tag includes Paystack&apos;s fee (1.5% + ₦100); you receive the full tag price.
                 </p>
               </div>
             </button>

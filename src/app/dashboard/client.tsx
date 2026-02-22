@@ -53,6 +53,8 @@ interface DashboardClientProps {
     logo_url?: string;
     business_name?: string | null;
     paystack_public_key?: string | null;
+    profile_slug?: string | null;
+    contact_whatsapp?: string | null;
     bank_name?: string | null;
     bank_account_number?: string | null;
     bank_account_name?: string | null;
@@ -162,6 +164,7 @@ export default function DashboardClient({
         const result = await deletePegTagAction(tagId);
         if (result.success) {
           setTags((prev) => prev.filter((t) => t.id !== tagId));
+          router.refresh();
           toast.success("Liability removed");
         } else {
           if (result.message?.includes("Session expired")) {
@@ -196,6 +199,8 @@ export default function DashboardClient({
           logo_url: merchantData.logo_url || null,
           business_name: merchantData.business_name ?? null,
           paystack_public_key: merchantData.paystack_public_key ?? null,
+          profile_slug: merchantData.profile_slug ?? null,
+          contact_whatsapp: merchantData.contact_whatsapp ?? null,
         }}
         tier={merchantData.subscription_tier}
         userEmail={userEmail}

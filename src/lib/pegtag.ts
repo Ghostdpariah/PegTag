@@ -88,6 +88,26 @@ export function getValidityStatus(validUntilStr: string, validityMinutes?: numbe
   };
 }
 
+/** Display label and style for dashboard tag list — use lock status (DB) so Paid/Pending are not shown as Active. */
+export function getLockStatusDisplay(
+  lockStatus: LockStatus | undefined | null,
+  validityStatus: ReturnType<typeof getValidityStatus>,
+) {
+  if (lockStatus === "PAID")
+    return { label: "Paid", variant: "PAID" as const, colorClass: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+  if (lockStatus === "PENDING_VERIFICATION")
+    return { label: "Pending verification", variant: "PENDING_VERIFICATION" as const, colorClass: "bg-amber-50 text-amber-700 border-amber-200" };
+  if (lockStatus === "DISPUTED")
+    return { label: "Disputed", variant: "DISPUTED" as const, colorClass: "bg-red-50 text-red-700 border-red-200" };
+  if (lockStatus === "CANCELLED")
+    return { label: "Cancelled", variant: "CANCELLED" as const, colorClass: "bg-slate-100 text-slate-600 border-slate-200" };
+  if (lockStatus === "EXPIRED" || validityStatus.variant === "expired")
+    return { label: "Expired", variant: "expired" as const, colorClass: "bg-red-50 text-red-700 border-red-200" };
+  if (validityStatus.variant === "not_started")
+    return { label: validityStatus.label, variant: "not_started" as const, colorClass: "bg-amber-50 text-amber-600 border-amber-200" };
+  return { label: "Active", variant: "active" as const, colorClass: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+}
+
 // --- MANIFESTO-COMPLIANT TYPES ---
 export type CurrencyCode = "USD" | "GBP" | "EUR" | "CNY" | "NGN";
 export type PricingMode = "protected" | "manual";

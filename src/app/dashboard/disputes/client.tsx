@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { formatNaira, formatTagDate } from "@/lib/pegtag";
 import {
   ShieldCheck,
@@ -38,6 +39,7 @@ export default function DisputesClient({
   merchantId: string;
   disputesAwayFromRestricted?: number;
 }) {
+  const router = useRouter();
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [rejectDialogLockId, setRejectDialogLockId] = useState<string | null>(null);
 
@@ -56,6 +58,7 @@ export default function DisputesClient({
           : await rejectManualProofAction(lockId, merchantId, rejectionReason ?? "OTHER");
 
       if (result.success) {
+        router.refresh();
         const overridden = "overriddenToOther" in result && result.overriddenToOther;
         toast.success(
           action === "APPROVE"

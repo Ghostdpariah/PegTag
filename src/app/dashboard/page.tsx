@@ -200,6 +200,8 @@ export default async function DashboardPage() {
     bank_account_number: null,
     bank_account_name: null,
     business_name: null,
+    profile_slug: null,
+    contact_whatsapp: null,
   };
 
   return (

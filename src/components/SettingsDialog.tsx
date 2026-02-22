@@ -28,6 +28,8 @@ interface SettingsDialogProps {
     logo_url: string | null;
     business_name: string | null;
     paystack_public_key: string | null;
+    profile_slug: string | null;
+    contact_whatsapp: string | null;
   };
   tier: "free" | "starter" | "growth" | "business";
   userEmail: string;
@@ -52,7 +54,9 @@ export function SettingsDialog({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!canUploadLogo && !canEditBrandColor && !canEditBusinessName && !canEditPaystackKey) return;
+    const canEditSomething =
+      canUploadLogo || canEditBrandColor || canEditBusinessName || canEditPaystackKey || true; // profile_slug is editable by all
+    if (!canEditSomething) return;
 
     setIsSaving(true);
     try {
@@ -103,6 +107,42 @@ export function SettingsDialog({
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6 mt-4" encType="multipart/form-data">
+            {/* Link-in-bio (Instagram / one link for many tags) */}
+            <div className="space-y-2 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+              <Label className="text-xs font-bold uppercase text-slate-500">
+                Your link name
+              </Label>
+              <Input
+                type="text"
+                name="profileSlug"
+                defaultValue={currentSettings.profile_slug ?? ""}
+                placeholder="e.g. janeshop or my-store"
+                className="rounded-xl font-mono"
+                maxLength={30}
+              />
+              <p className="text-[10px] text-slate-400">
+                One link for Instagram bio: <strong className="text-slate-600">pegtag.io/s/{currentSettings.profile_slug || "your-name"}</strong>. Buyers tap it and see all your active tags, then pick one to pay. Use letters, numbers or hyphens (3–30 characters).
+              </p>
+            </div>
+
+            {/* Contact after payment (WhatsApp) — buyers who paid can message for delivery */}
+            <div className="space-y-2 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+              <Label className="text-xs font-bold uppercase text-slate-500">
+                Contact link (WhatsApp)
+              </Label>
+              <Input
+                type="text"
+                name="contactWhatsapp"
+                defaultValue={currentSettings.contact_whatsapp ?? ""}
+                placeholder="e.g. 2348012345678"
+                className="rounded-xl font-mono"
+                maxLength={200}
+              />
+              <p className="text-[10px] text-slate-400">
+                Buyers who have paid will see a &quot;Contact merchant&quot; button to message you on WhatsApp (e.g. to arrange delivery). Enter your number with country code (no +) or a full WhatsApp link. Leave blank to hide.
+              </p>
+            </div>
+
             {/* Business / Brand Name - Starter+ */}
             {canEditBusinessName && (
               <div className="space-y-2">
@@ -309,7 +349,7 @@ export function SettingsDialog({
               )}
             </div>
 
-            {(canUploadLogo || canEditBrandColor || canEditBusinessName || canEditPaystackKey) && (
+            {(canUploadLogo || canEditBrandColor || canEditBusinessName || canEditPaystackKey || true) && (
               <Button
                 type="submit"
                 disabled={isSaving}

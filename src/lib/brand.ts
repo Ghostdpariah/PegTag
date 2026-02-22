@@ -23,13 +23,16 @@ export type LockStatusForAccent =
   | "DISPUTED"
   | "CANCELLED";
 
-/** Resolve vertical accent color from lock status (DB) or validity variant. Active = green. */
+/** Display variant from getLockStatusDisplay — use this so bar and label stay in sync. */
+export type DisplayVariant = LockStatusForAccent | ValidityVariant;
+
+/** Resolve vertical accent color from lock status (DB) or validity variant. Prefer displayVariant (from getLockStatusDisplay) so the bar matches the label. */
 export function getStateAccentColor(
-  status?: LockStatusForAccent | null,
+  statusOrDisplayVariant?: DisplayVariant | LockStatusForAccent | null,
   validityVariant?: ValidityVariant | null
 ): string {
-  if (status && status in STATE_ACCENT_COLORS) {
-    return STATE_ACCENT_COLORS[status as keyof typeof STATE_ACCENT_COLORS];
+  if (statusOrDisplayVariant && statusOrDisplayVariant in STATE_ACCENT_COLORS) {
+    return STATE_ACCENT_COLORS[statusOrDisplayVariant as keyof typeof STATE_ACCENT_COLORS];
   }
   if (validityVariant === "not_started") return STATE_ACCENT_COLORS.not_started;
   if (validityVariant === "active") return STATE_ACCENT_COLORS.active;

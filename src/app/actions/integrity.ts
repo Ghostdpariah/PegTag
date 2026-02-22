@@ -205,6 +205,29 @@ export async function approveManualProofAction(
       .update({ status: "PAID" })
       .eq("id", id);
 
+    // 1b. Email merchant: payment confirmed (manual)
+    const { data: lockRow } = await supabaseAdmin
+      .from("price_locks")
+      .select("merchant_id, final_price, tags(product_name)")
+      .eq("id", id)
+      .single();
+    if (lockRow?.merchant_id) {
+      const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(lockRow.merchant_id);
+      const email = authUser?.user?.email;
+      const tag = lockRow.tags == null ? null : Array.isArray(lockRow.tags) ? lockRow.tags[0] : lockRow.tags;
+      const productName = (tag as { product_name?: string } | null)?.product_name ?? "Item";
+      const finalPrice = Number(lockRow.final_price ?? 0);
+      if (email) {
+        const { sendPaymentReceivedMerchantEmail } = await import("@/lib/mail");
+        sendPaymentReceivedMerchantEmail(email, {
+          productName,
+          finalPrice,
+          lockId: id,
+          paymentMethod: "MANUAL",
+        }).catch((err) => console.warn("Payment received (manual) email failed:", err));
+      }
+    }
+
     // 2. Fetch Merchant Stats
     const { data: merchant } = await supabaseAdmin
       .from("merchants")

@@ -304,6 +304,113 @@ export async function sendStaleRateEmail(
 }
 
 /**
+ * 📧 Notify merchant when someone paid for an item (Paystack or manual confirmed).
+ */
+export async function sendPaymentReceivedMerchantEmail(
+  merchantEmail: string,
+  data: {
+    productName: string;
+    finalPrice: number;
+    lockId: string;
+    paymentMethod: "PAYSTACK" | "MANUAL";
+  },
+) {
+  const { productName, finalPrice, lockId, paymentMethod } = data;
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(finalPrice);
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
+  const dashboardUrl = `${baseUrl}/dashboard`;
+  const methodLabel = paymentMethod === "PAYSTACK" ? "Paystack" : "Manual transfer";
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [merchantEmail],
+      subject: `💰 Payment received: ${productName} — ${formattedPrice}`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px;">Payment received</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              Someone paid for <strong>${productName}</strong> — <strong>${formattedPrice}</strong> (${methodLabel}).
+            </p>
+            <ul style="color: #475569; line-height: 1.8; margin: 20px 0;">
+              <li><strong>Product:</strong> ${productName}</li>
+              <li><strong>Amount:</strong> ${formattedPrice}</li>
+              <li><strong>Lock ID:</strong> #${lockId.split("-").pop()}</li>
+            </ul>
+            <a href="${dashboardUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Payment received merchant email error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
+ * 📧 Notify merchant when a buyer uploaded payment proof (manual). So they can confirm they received the money.
+ */
+export async function sendManualProofUploadedMerchantEmail(
+  merchantEmail: string,
+  data: { productName: string; finalPrice: number; lockId: string },
+) {
+  const { productName, finalPrice, lockId } = data;
+  const formattedPrice = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(finalPrice);
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
+  const disputesUrl = `${baseUrl}/dashboard/disputes`;
+
+  try {
+    const { data: res, error } = await resend.emails.send({
+      from: SENDERS.ALERTS,
+      to: [merchantEmail],
+      subject: `📤 Payment proof uploaded: ${productName} — confirm you received the money`,
+      html: `
+        <div style="background-color: #f8fafc; padding: 40px 0; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 16px; border: 1px solid #e2e8f0;">
+            <div style="margin-bottom: 24px;">${HTML_LOGO}</div>
+            <h1 style="color: #0f172a; font-size: 22px;">Payment proof uploaded</h1>
+            <p style="color: #475569; line-height: 1.6;">
+              A buyer uploaded payment proof for <strong>${productName}</strong> — <strong>${formattedPrice}</strong>.
+            </p>
+            <p style="color: #475569; line-height: 1.6;">
+              Confirm you have received the money in your Dispute Center. Once confirmed, the tag will be marked as paid.
+            </p>
+            <ul style="color: #475569; line-height: 1.8; margin: 20px 0;">
+              <li><strong>Product:</strong> ${productName}</li>
+              <li><strong>Amount:</strong> ${formattedPrice}</li>
+              <li><strong>Lock ID:</strong> #${lockId.split("-").pop()}</li>
+            </ul>
+            <a href="${disputesUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">Confirm in Dispute Center</a>
+            <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>
+          </div>
+        </div>
+      `,
+    });
+    if (error) return { success: false, error };
+    return { success: true, id: res?.id };
+  } catch (error) {
+    console.error("Manual proof uploaded merchant email error:", error);
+    return { success: false, error };
+  }
+}
+
+/**
  * 📧 Notify merchant when a buyer locks a price (starts validity window).
  */
 export async function sendBuyerLockedPriceEmail(

@@ -8,6 +8,7 @@ import { decryptPaystackSecret } from "@/lib/encryption";
 import { isLockPaymentReference } from "@/lib/payment-architecture";
 import { TRUST_BONUS_PAYMENT, TRUST_MAX } from "@/lib/trust-score";
 import { getWebhookLimiter, getClientIdentifier, checkRateLimit } from "@/lib/rate-limit";
+import { sendPaymentReceivedMerchantEmail } from "@/lib/mail";
 
 const WEBHOOK_BODY_LIMIT = 100 * 1024; // 100KB max payload
 
@@ -99,10 +100,10 @@ export async function POST(req: Request) {
         })
         .eq("id", lockId);
 
-      // B. Fetch the Lock to find the Merchant ID
+      // B. Fetch the Lock (merchant + tag for email)
       const { data: lock } = await supabaseAdmin
         .from("price_locks")
-        .select("merchant_id")
+        .select("merchant_id, final_price, tag_id, tags(product_name)")
         .eq("id", lockId)
         .single();
 
@@ -126,6 +127,21 @@ export async function POST(req: Request) {
             .update({ trust_score: newTrustScore })
             .eq("id", lock.merchant_id);
         }
+        // C2. Email merchant: payment received
+        supabaseAdmin.auth.admin.getUserById(lock.merchant_id).then(({ data: authUser }) => {
+          const email = authUser?.user?.email;
+          const tag = lock.tags == null ? null : Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
+          const productName = (tag as { product_name?: string } | null)?.product_name ?? "Item";
+          const finalPrice = Number(lock.final_price ?? 0);
+          if (email) {
+            sendPaymentReceivedMerchantEmail(email, {
+              productName,
+              finalPrice,
+              lockId,
+              paymentMethod: "PAYSTACK",
+            }).catch((err) => console.warn("Paystack payment-received email failed:", err));
+          }
+        });
       }
 
       // D. Record the Immutable Event with Metadata for Affiliate Tracking
