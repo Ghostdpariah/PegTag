@@ -1112,7 +1112,7 @@ export function Calculator({
               }
               className="flex-1 h-12 bg-[#25D366] hover:bg-[#128C7E] text-white font-bold rounded-xl shadow-lg shadow-green-100"
             >
-              <MessageCircle className="mr-2 h-5 w-5" /> Share on WhatsApp
+              <MessageCircle className="mr-2 h-5 w-5 shrink-0" /> WhatsApp
             </Button>
             <DownloadReceiptButton
               elementId="tag-receipt"
