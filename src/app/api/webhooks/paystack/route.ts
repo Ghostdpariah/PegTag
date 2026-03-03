@@ -127,21 +127,24 @@ export async function POST(req: Request) {
             .update({ trust_score: newTrustScore })
             .eq("id", lock.merchant_id);
         }
-        // C2. Email merchant: payment received
-        supabaseAdmin.auth.admin.getUserById(lock.merchant_id).then(({ data: authUser }) => {
-          const email = authUser?.user?.email;
-          const tag = lock.tags == null ? null : Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
-          const productName = (tag as { product_name?: string } | null)?.product_name ?? "Item";
-          const finalPrice = Number(lock.final_price ?? 0);
-          if (email) {
-            sendPaymentReceivedMerchantEmail(email, {
-              productName,
-              finalPrice,
-              lockId,
-              paymentMethod: "PAYSTACK",
-            }).catch((err) => console.warn("Paystack payment-received email failed:", err));
-          }
-        });
+        // C2. Email merchant: payment received (wrapped so webhook never breaks)
+        supabaseAdmin.auth.admin
+          .getUserById(lock.merchant_id)
+          .then(({ data: authUser }) => {
+            const email = authUser?.user?.email;
+            const tag = lock.tags == null ? null : Array.isArray(lock.tags) ? lock.tags[0] : lock.tags;
+            const productName = (tag as { product_name?: string } | null)?.product_name ?? "Item";
+            const finalPrice = Number(lock.final_price ?? 0);
+            if (email) {
+              sendPaymentReceivedMerchantEmail(email, {
+                productName,
+                finalPrice,
+                lockId,
+                paymentMethod: "PAYSTACK",
+              }).catch((err) => console.warn("Paystack payment-received email failed:", err));
+            }
+          })
+          .catch((err) => console.warn("Paystack payment-received email lookup failed:", err));
       }
 
       // D. Record the Immutable Event with Metadata for Affiliate Tracking

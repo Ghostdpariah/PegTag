@@ -46,7 +46,7 @@ export default function DisputesClient({
   const handleAction = async (
     lockId: string,
     action: "APPROVE" | "REJECT",
-    rejectionReason?: "INVALID_PROOF" | "OTHER",
+    rejectionReason?: "INVALID_PROOF" | "NO_PROOF" | "OTHER",
   ) => {
     if (action === "REJECT") setRejectDialogLockId(null);
 
@@ -67,7 +67,9 @@ export default function DisputesClient({
               ? `Proof Rejected (-${TRUST_PENALTY_REJECT} Trust). Credit Refunded. Counts as dispute — high invalid-proof rate.`
               : rejectionReason === "INVALID_PROOF"
                 ? "Proof Rejected (invalid/fraudulent). Credit Refunded. No penalty."
-                : `Proof Rejected (-${TRUST_PENALTY_REJECT} Trust). Credit Refunded.`,
+                : rejectionReason === "NO_PROOF"
+                  ? "Proof Rejected (buyer never uploaded). Credit Refunded. No penalty."
+                  : `Proof Rejected (-${TRUST_PENALTY_REJECT} Trust). Credit Refunded.`,
         );
       } else {
         toast.error(result.message);
@@ -202,10 +204,21 @@ export default function DisputesClient({
           <AlertDialogHeader>
             <AlertDialogTitle>Why are you rejecting this proof?</AlertDialogTitle>
             <AlertDialogDescription>
-              Choose the reason so we can treat it fairly. If the buyer uploaded an invalid or fraudulent proof, you will not be penalized.
+              Choose the reason so we can treat it fairly. Invalid/fraudulent proof or buyer never uploading proof — no penalty.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            {rejectDialogLockId && !pendingLocks.find((l) => l.id === rejectDialogLockId)?.proof_url && (
+              <AlertDialogAction
+                onClick={() =>
+                  rejectDialogLockId &&
+                  handleAction(rejectDialogLockId, "REJECT", "NO_PROOF")
+                }
+                className="bg-amber-600 hover:bg-amber-700 w-full sm:w-auto"
+              >
+                Buyer never uploaded proof
+              </AlertDialogAction>
+            )}
             <AlertDialogAction
               onClick={() =>
                 rejectDialogLockId &&

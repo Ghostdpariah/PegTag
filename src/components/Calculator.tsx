@@ -1437,7 +1437,12 @@ export function Calculator({
           )}
           {isPaystackPriceDisplay && basePrice > 0 && (
             <p className="text-[10px] text-slate-500">
-              Includes Paystack fee (1.5% + ₦100). You receive {formatNaira(getMerchantReceivesFromCharge(basePrice))}.
+              Paystack only: Includes fee (1.5% + ₦100). You receive {formatNaira(getMerchantReceivesFromCharge(basePrice))}.
+            </p>
+          )}
+          {!isPaystackPriceDisplay && basePrice > 0 && (tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") && (
+            <p className="text-[10px] text-slate-500">
+              Manual transfer: No Paystack fee. You receive the full amount shown.
             </p>
           )}
           {totalCost > 0 && basePrice > 0 && effectiveRate > 0 && (
@@ -1529,7 +1534,7 @@ export function Calculator({
               <div>
                 <p className="font-bold text-slate-900">Paystack</p>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Buyer pays instantly. One tap to verify. FX Protected. The amount on the tag includes Paystack&apos;s fee (1.5% + ₦100); you receive the full tag price.
+                  Buyer pays instantly. One tap to verify. FX Protected. Paystack fee (1.5% + ₦100) is added to the buyer&apos;s amount — you receive the full tag price.
                 </p>
               </div>
             </button>
@@ -1547,7 +1552,7 @@ export function Calculator({
               <div>
                 <p className="font-bold text-slate-900">Manual transfer</p>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Buyer pays to your bank account and uploads proof. You confirm payment before fulfilling.
+                  Buyer pays to your bank account and uploads proof. No Paystack fee — you receive the full tag price.
                 </p>
               </div>
             </button>

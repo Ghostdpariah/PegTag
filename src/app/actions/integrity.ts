@@ -28,13 +28,14 @@ async function getAuthUserId(): Promise<string | null> {
 /**
  * Executes the Dispute Logic & Trust Score Penalties (Reject)
  * Manifesto Rule III.1 & III.2
- * When rejectionReason === "INVALID_PROOF" (buyer uploaded fake proof): no penalty.
- * When "OTHER" or unspecified: counts as dispute, trust score reduced.
+ * INVALID_PROOF (buyer uploaded fake proof): no penalty.
+ * NO_PROOF (buyer claimed paid but never uploaded receipt): no penalty — buyer's fault.
+ * OTHER or unspecified: counts as dispute, trust score reduced.
  */
 export async function rejectManualProofAction(
   lockId: string,
   merchantId: string,
-  rejectionReason?: "INVALID_PROOF" | "OTHER",
+  rejectionReason?: "INVALID_PROOF" | "NO_PROOF" | "OTHER",
 ) {
   try {
     const parsed = approveRejectSchema.safeParse({
@@ -57,7 +58,7 @@ export async function rejectManualProofAction(
     }
     const { data: lock } = await supabaseAdmin
       .from("price_locks")
-      .select("merchant_id")
+      .select("merchant_id, proof_url")
       .eq("id", id)
       .single();
     if (!lock || lock.merchant_id !== userId) {
@@ -88,18 +89,23 @@ export async function rejectManualProofAction(
     if (!merchant) throw new Error("Merchant not found");
 
     const invalidCount = (merchant as { invalid_proof_rejections_count?: number }).invalid_proof_rejections_count ?? 0;
+    const hasProof = !!lock.proof_url;
 
-    // Medium approach: cap no-penalty INVALID_PROOF claims. If >50% of rejections are INVALID_PROOF, treat new claims as OTHER.
+    // NO_PROOF: buyer claimed paid but never uploaded — objectively verifiable, no penalty. (If proof exists, treat as OTHER.)
+    const isNoProof = reason === "NO_PROOF" && !hasProof;
+
+    // INVALID_PROOF: cap abuse. If >50% of rejections are INVALID_PROOF, treat new claims as OTHER.
     const totalRejections = merchant.manual_disputes_count + invalidCount;
     const ratioIfAccepted = (invalidCount + 1) / (totalRejections + 1);
     const abuseThreshold = 0.5;
-
     const isInvalidProof =
       reason === "INVALID_PROOF" && ratioIfAccepted <= abuseThreshold;
-    const newDisputeCount = isInvalidProof
+
+    const isNoPenalty = isNoProof || isInvalidProof;
+    const newDisputeCount = isNoPenalty
       ? merchant.manual_disputes_count
       : merchant.manual_disputes_count + 1;
-    const newTrustScore = isInvalidProof
+    const newTrustScore = isNoPenalty
       ? merchant.trust_score
       : Math.max(TRUST_MIN, merchant.trust_score - TRUST_PENALTY_REJECT);
     const disputeRate =
@@ -108,8 +114,8 @@ export async function rejectManualProofAction(
     let newStatus = merchant.integrity_status;
     let enforcerReason = "Standard Dispute";
 
-    // 3. The Enforcer Logic (Tiered Penalties) — only when reason is OTHER
-    if (!isInvalidProof && merchant.manual_proofs_count >= 10) {
+    // 3. The Enforcer Logic (Tiered Penalties) — only when penalty applies
+    if (!isNoPenalty && merchant.manual_proofs_count >= 10) {
       if (disputeRate > 40 && merchant.integrity_status !== "RESTRICTED") {
         newStatus = "RESTRICTED";
         enforcerReason = "Dispute rate exceeded 40%. Forced Paystack enabled.";
@@ -127,6 +133,7 @@ export async function rejectManualProofAction(
         trust_score: newTrustScore,
         integrity_status: newStatus,
         ...(isInvalidProof ? { invalid_proof_rejections_count: invalidCount + 1 } : {}),
+        // NO_PROOF never increments invalid_proof_rejections_count — it's a separate "buyer fault" category
         ...(newStatus === "RESTRICTED" &&
         merchant.integrity_status !== "RESTRICTED"
           ? { restricted_at: new Date().toISOString() }
@@ -143,7 +150,7 @@ export async function rejectManualProofAction(
       });
     }
 
-    // 5. Telemetry (log override when INVALID_PROOF was selected but treated as OTHER due to abuse)
+    // 5. Telemetry
     await supabaseAdmin
       .from("lock_events")
       .insert({
@@ -154,7 +161,9 @@ export async function rejectManualProofAction(
             ? isInvalidProof
               ? { rejection_reason: "INVALID_PROOF" }
               : { rejection_reason: "INVALID_PROOF", overridden_to_other: true }
-            : undefined,
+            : reason === "NO_PROOF"
+              ? { rejection_reason: "NO_PROOF" }
+              : undefined,
       });
 
     revalidatePath("/dashboard");

@@ -17,9 +17,9 @@ export default function DevLinkInBioPage() {
         <Link href="/dev" className="text-sm text-slate-500 hover:text-slate-700">
           ← Dev
         </Link>
-        <h1 className="text-2xl font-bold text-slate-900">Link-in-bio preview</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Store / link-in-bio preview</h1>
         <p className="text-sm text-slate-500">
-          Public page at <strong>/s/[slug]</strong>: one URL for Instagram bio that lists all of a merchant&apos;s active tags. Buyers tap a product → go to verify page.
+          Public store at <strong>/s/[slug]</strong>: merchant header (logo, name, brand color) + grid of items ready for sale. Enter a merchant&apos;s link name below to open their store.
         </p>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">

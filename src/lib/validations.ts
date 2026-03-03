@@ -79,8 +79,8 @@ export const approveRejectSchema = z.object({
   merchantId: z.string().uuid("Invalid merchant ID"),
 });
 
-/** Reason for rejecting proof. INVALID_PROOF = buyer uploaded fake/invalid proof; no penalty. OTHER = counts as dispute. */
-export const rejectProofReasonSchema = z.enum(["INVALID_PROOF", "OTHER"]);
+/** Reason for rejecting proof. INVALID_PROOF = buyer uploaded fake/invalid proof; no penalty. NO_PROOF = buyer claimed paid but never uploaded receipt; no penalty. OTHER = counts as dispute. */
+export const rejectProofReasonSchema = z.enum(["INVALID_PROOF", "NO_PROOF", "OTHER"]);
 export type RejectProofReason = z.infer<typeof rejectProofReasonSchema>;
 
 export type CreateTagInput = z.infer<typeof createTagSchema>;

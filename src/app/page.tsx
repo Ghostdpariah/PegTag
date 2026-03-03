@@ -2,6 +2,7 @@
 import { Metadata } from "next";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { HowItWorks } from "@/components/landing/HowItWorks";
+import { CalculatorSection } from "@/components/landing/CalculatorSection";
 import { FeaturesSection } from "@/components/landing/FeaturesSection";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { Footer } from "@/components/landing/Footer";
@@ -41,6 +42,7 @@ export default function LandingPage() {
       <main className="flex-grow">
         <HeroSection />
         <HowItWorks />
+        <CalculatorSection />
         <FeaturesSection />
         <PricingSection />
       </main>

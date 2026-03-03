@@ -30,6 +30,24 @@ export default function DevIndexPage() {
           </li>
           <li>
             <Link
+              href="/dev/calculator-screenshot"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Calculator screenshot (2×)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Capture calculator at 2× resolution for landing preview</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/landing-calculator-preview"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Full landing page preview
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Hero → HowItWorks → Calculator → Features → Pricing (production flow)</span>
+          </li>
+          <li>
+            <Link
               href="/dev/branded-card"
               className="text-orange-600 hover:underline font-medium"
             >
@@ -63,6 +81,15 @@ export default function DevIndexPage() {
               Link-in-bio
             </Link>
             <span className="text-slate-500 text-sm ml-2">— Public /s/[slug] page (Instagram one-link)</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/delivery"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Delivery (affiliate) preview
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Buyer + merchant &quot;Book delivery&quot; flow (dev only)</span>
           </li>
         </ul>
       </div>

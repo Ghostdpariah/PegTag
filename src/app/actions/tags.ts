@@ -150,6 +150,7 @@ export async function createPegTagAction(data: {
         : serverRate;
 
     // 2. SECURE CALCULATION (Server-Side)
+    // Paystack fee (1.5% + ₦100) applies ONLY to Paystack tags. Manual tags: no fee — merchant receives basePrice.
     let finalPrice: number;
     const { finalPrice: basePrice } = await calculateSecurePrice(
       costInput,
@@ -162,7 +163,7 @@ export async function createPegTagAction(data: {
     if (effectivePaymentMethod === "PAYSTACK") {
       finalPrice = getPaystackChargeAmount(basePrice).amountToCharge;
     } else {
-      finalPrice = basePrice;
+      finalPrice = basePrice; // Manual: no fee
     }
 
     const tagId = `TAG-${generateShortId()}`;

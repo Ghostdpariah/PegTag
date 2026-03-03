@@ -1,6 +1,17 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
+
+async function sendEmail(
+  options: Parameters<InstanceType<typeof Resend>["emails"]["send"]>[0],
+) {
+  if (!resend) {
+    console.warn("RESEND_API_KEY not set, skipping email");
+    return { data: null, error: { message: "Email not configured" } };
+  }
+  return resend.emails.send(options);
+}
 
 // ✅ CONFIG: Professional Sender Addresses
 const SENDERS = {
@@ -25,7 +36,7 @@ const HTML_LOGO = `
  */
 export async function sendWelcomeEmail(userEmail: string, userName: string) {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await sendEmail({
       from: SENDERS.SUPPORT, // ✅ Uses support@pegtag.io
       to: [userEmail],
       subject: "Welcome to PegTag! 🚀",
@@ -156,7 +167,7 @@ export async function sendMerchantDailyDigestEmail(
     : `<a href="${baseUrl}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View Dashboard</a>`;
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [userEmail],
       subject,
@@ -199,7 +210,7 @@ export async function sendCoachDigestEmail(
     : 100;
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [userEmail],
       subject: `PegTag Daily: You captured ${captureRate}% of lock intent yesterday`,
@@ -239,7 +250,7 @@ export async function sendDisputeWarningEmail(
 ) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [userEmail],
       subject: `⚠️ PegTag: ${disputesAway} dispute${disputesAway === 1 ? "" : "s"} from RESTRICTED status`,
@@ -277,7 +288,7 @@ export async function sendStaleRateEmail(
   const dashboardUrl = `${baseUrl}/dashboard`;
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [userEmail],
       subject: `📉 PegTag: ${staleRateCount} tag${staleRateCount === 1 ? "" : "s"} with stale rates`,
@@ -327,7 +338,7 @@ export async function sendPaymentReceivedMerchantEmail(
   const methodLabel = paymentMethod === "PAYSTACK" ? "Paystack" : "Manual transfer";
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [merchantEmail],
       subject: `💰 Payment received: ${productName} — ${formattedPrice}`,
@@ -376,7 +387,7 @@ export async function sendManualProofUploadedMerchantEmail(
   const disputesUrl = `${baseUrl}/dashboard/disputes`;
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [merchantEmail],
       subject: `📤 Payment proof uploaded: ${productName} — confirm you received the money`,
@@ -428,7 +439,7 @@ export async function sendBuyerLockedPriceEmail(
   const dashboardUrl = `${baseUrl}/dashboard`;
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [merchantEmail],
       subject: `🔒 Buyer locked price: ${productName} — ${formattedPrice}`,
@@ -477,7 +488,7 @@ export async function sendMerchantPriceRequestEmail(
   const dashboardUrl = `${baseUrl}/dashboard`;
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [merchantEmail],
       subject: `📩 Price request: ${productName} — ${formattedPrice}`,
@@ -522,7 +533,7 @@ export async function sendNegotiationAcceptedEmail(
   }).format(newPrice);
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [buyerEmail],
       subject: `✓ Your price was accepted — ${productName} at ${formattedPrice}`,
@@ -561,7 +572,7 @@ export async function sendNegotiationRejectedEmail(
   const { productName, verifyUrl } = data;
 
   try {
-    const { data: res, error } = await resend.emails.send({
+    const { data: res, error } = await sendEmail({
       from: SENDERS.ALERTS,
       to: [buyerEmail],
       subject: `Update on your price request — ${productName}`,
