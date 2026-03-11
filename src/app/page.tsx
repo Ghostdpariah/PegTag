@@ -10,13 +10,13 @@ import { Footer } from "@/components/landing/Footer";
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
 
 export const metadata: Metadata = {
-  title: "PegTag | Trade Like a Professional",
+  title: "PegTag | The Volatility-Proof Price Tag",
   description:
-    "Our calculator and pricing formula secure replacement cost, support your profit model, and protect you from exchange rate volatility. Optional negotiation, one link valid until payment—built for serious merchants.",
+    "Buy abroad, sell in Nigeria? We protect your price from exchange rate volatility and your replacement cost so you can restock. One link, price under control.",
   openGraph: {
-    title: "PegTag | Market-Verified Price Tags",
+    title: "PegTag | The Volatility-Proof Price Tag",
     description:
-      "Calculator, protected FX rates, analytics, one link. Secure pricing for volatile markets—built for serious merchants.",
+      "Buy abroad, sell in Nigeria? We protect your price from exchange rate volatility and your replacement cost so you can restock. One link, price under control.",
     url: baseUrl,
   },
 };
@@ -26,7 +26,7 @@ const jsonLd = {
   "@type": "WebApplication",
   name: "PegTag",
   description:
-    "Market-verified price tags for volatile markets. Calculator, protected FX rates, analytics, and one shareable link. Built for serious merchants.",
+    "Price tags for merchants who buy abroad and sell in Nigeria. Protects your price from exchange rate volatility and your replacement cost. One link, price under control.",
   url: baseUrl,
   applicationCategory: "BusinessApplication",
   offers: { "@type": "Offer", price: "0", priceCurrency: "NGN" },
@@ -40,14 +40,14 @@ export default function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <main className="flex-grow">
-        <HeroSection />
-        <HowItWorks />
-        <CalculatorSection />
-        <FeaturesSection />
-        <PricingSection />
+        <HeroSection variant="fx" />
+        <HowItWorks variant="fx" />
+        <CalculatorSection variant="fx" />
+        <FeaturesSection variant="fx" />
+        <PricingSection variant="fx" />
       </main>
 
-      <Footer />
+      <Footer variant="fx" />
     </div>
   );
 }

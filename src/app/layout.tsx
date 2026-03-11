@@ -19,19 +19,20 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io";
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "PegTag | Market-Verified Price Tags",
+    default: "PegTag | The Volatility-Proof Price Tag",
     template: "%s | PegTag",
   },
   description:
-    "Market-verified price tags for volatile markets. Calculator, protected FX rates, analytics, and one shareable link. Built for serious merchants.",
+    "Buy abroad, sell in Nigeria? We protect your price from exchange rate volatility and your replacement cost so you can restock. One link, price under control.",
   keywords: [
     "price tags",
-    "market verified pricing",
     "exchange rate",
+    "Nigeria",
+    "profit margin",
     "Naira",
     "merchant tools",
+    "volatility",
     "payment verification",
-    "Nigeria",
   ],
   openGraph: {
     type: "website",
