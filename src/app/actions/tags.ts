@@ -15,6 +15,11 @@ import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { logSecurityEvent } from "@/lib/security-log";
 import { createTagSchema, deleteLockSchema } from "@/lib/validations";
 import { getCreateTagBlockers, getPaymentMethod } from "@/lib/create-tag-rules";
+import {
+  optimizeProductImage,
+  isAcceptedProductImageType,
+  PRODUCT_IMAGE_UPLOAD_MAX_BYTES,
+} from "@/lib/product-image";
 
 type CreateTagResponse =
   | { success: true; tag: PegTagData }
@@ -30,6 +35,63 @@ function generateShortId(length = 10) {
 
 const RATE_TOLERANCE = 0.1;
 
+const PRODUCT_IMAGES_BUCKET = "product-images";
+
+/**
+ * Upload and optimize a product image. Max 10MB upload; stored as WebP max 1200px.
+ * Returns storage path for use in createPegTagAction(productImagePath).
+ */
+export async function uploadProductImageAction(
+  formData: FormData,
+): Promise<{ success: true; path: string } | { success: false; message: string }> {
+  try {
+    const cookieStore = await cookies();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { cookies: { getAll: () => cookieStore.getAll() } },
+    );
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { success: false, message: "Session expired. Please sign in again." };
+
+    const file = formData.get("file");
+    if (!file || !(file instanceof File)) return { success: false, message: "No image selected." };
+    if (file.size > PRODUCT_IMAGE_UPLOAD_MAX_BYTES) {
+      return {
+        success: false,
+        message: `Image must be under 10MB. Yours is ${(file.size / 1024 / 1024).toFixed(1)}MB.`,
+      };
+    }
+    const mime = (file.type || "").toLowerCase();
+    if (!isAcceptedProductImageType(mime)) {
+      return { success: false, message: "Use a JPEG, PNG or WebP image." };
+    }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const inputBuffer = Buffer.from(arrayBuffer);
+    const { buffer, contentType } = await optimizeProductImage(inputBuffer, mime);
+
+    const path = `${user.id}/${Date.now()}.webp`;
+    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
+      .from(PRODUCT_IMAGES_BUCKET)
+      .upload(path, buffer, { contentType, upsert: false });
+
+    if (uploadError) {
+      console.error("Product image upload error:", uploadError);
+      return {
+        success: false,
+        message: uploadError.message ?? "Upload failed. Create a public bucket 'product-images' in Supabase if needed.",
+      };
+    }
+    return { success: true, path: uploadData.path };
+  } catch (err) {
+    console.error("uploadProductImageAction error:", err);
+    return { success: false, message: "Image processing failed. Try a smaller or different image." };
+  }
+}
+
 /**
  * ⚡ CREATE ACTION (Enforces Manifesto Rule I.2: Atomic Enclosure)
  */
@@ -39,7 +101,7 @@ export async function createPegTagAction(data: {
   margin: number;
   marginMode?: "on_cost" | "on_price";
   validityMinutes: number;
-  uiMode: "protected" | "manual"; // FX: protected = rate locked, manual = unprotected
+  uiMode: "protected" | "manual"; // FX: protected = rate fixed for payment window, manual = unprotected
   paymentMethod?: "PAYSTACK" | "MANUAL"; // When provided (from modal), used for payment; else derived from tier + uiMode
   currentRate: number;
   pegCurrency: CurrencyCode;
@@ -47,6 +109,9 @@ export async function createPegTagAction(data: {
   includeVat?: boolean; // Nigeria VAT 7.5% — only for VAT-registered businesses
   useBrandedTag?: boolean; // Starter+: true = branded, false = PegTag. Free tier always PegTag.
   priceNegotiable?: boolean; // If true, buyer can request different price before locking.
+  productImagePath?: string | null; // Optional storage path from uploadProductImageAction (Phase 2).
+  /** B2B: optional quantity tiers for bulk/wholesale. If set, initial lock uses first tier (qty 1). */
+  quantityTiers?: Array<{ min_qty: number; max_qty: number | null; unit_price_peg: number }>;
 }): Promise<CreateTagResponse> {
   try {
     const cookieStore = await cookies();
@@ -85,6 +150,7 @@ export async function createPegTagAction(data: {
       includeVat: data.includeVat,
       useBrandedTag: data.useBrandedTag,
       priceNegotiable: data.priceNegotiable ?? false,
+      quantityTiers: data.quantityTiers,
     });
     if (!parsed.success) {
       const msg = parsed.error.issues[0]?.message ?? "Invalid input.";
@@ -99,6 +165,7 @@ export async function createPegTagAction(data: {
       .eq("id", user.id)
       .single();
     const tier = (merchant?.subscription_tier as SubscriptionTier) || "free";
+    const hasB2B = (PRICING_TIERS[tier] as { hasB2B?: boolean })?.hasB2B ?? false;
 
     const resolvedPaymentMethod =
       parsed.data.paymentMethod ?? getPaymentMethod(tier, parsed.data.uiMode);
@@ -109,6 +176,10 @@ export async function createPegTagAction(data: {
     );
     if (blocker.blocked) {
       return { success: false, message: blocker.message };
+    }
+
+    if (!hasB2B && parsed.data.quantityTiers && parsed.data.quantityTiers.length > 0) {
+      return { success: false, message: "Bulk/wholesale pricing is available on Growth plan. Upgrade to unlock." };
     }
 
     // Never persist PAYSTACK if merchant has no key (all tiers): verify page would show "requires Paystack" otherwise.
@@ -150,20 +221,34 @@ export async function createPegTagAction(data: {
         : serverRate;
 
     // 2. SECURE CALCULATION (Server-Side)
-    // Paystack fee (1.5% + ₦100) applies ONLY to Paystack tags. Manual tags: no fee — merchant receives basePrice.
+    // B2B: If quantityTiers is set, use first tier's unit_price_peg for initial lock (qty 1). Else use cost+margin.
     let finalPrice: number;
-    const { finalPrice: basePrice } = await calculateSecurePrice(
-      costInput,
-      margin,
-      validatedRate,
-      parsed.data.uiMode === "protected",
-      parsed.data.includeVat ?? false,
-      parsed.data.marginMode ?? "on_cost",
-    );
-    if (effectivePaymentMethod === "PAYSTACK") {
-      finalPrice = getPaystackChargeAmount(basePrice).amountToCharge;
+    const tiers = parsed.data.quantityTiers;
+    if (tiers && tiers.length > 0) {
+      const firstTier = tiers.find((t) => t.min_qty <= 1) ?? tiers[0];
+      let tierBase = firstTier.unit_price_peg * validatedRate;
+      if (parsed.data.uiMode === "protected") tierBase *= 1.015;
+      if (parsed.data.includeVat) tierBase *= 1.075;
+      const basePrice = Math.round(tierBase);
+      if (effectivePaymentMethod === "PAYSTACK") {
+        finalPrice = getPaystackChargeAmount(basePrice).amountToCharge;
+      } else {
+        finalPrice = basePrice;
+      }
     } else {
-      finalPrice = basePrice; // Manual: no fee
+      const { finalPrice: basePrice } = await calculateSecurePrice(
+        costInput,
+        margin,
+        validatedRate,
+        parsed.data.uiMode === "protected",
+        parsed.data.includeVat ?? false,
+        parsed.data.marginMode ?? "on_cost",
+      );
+      if (effectivePaymentMethod === "PAYSTACK") {
+        finalPrice = getPaystackChargeAmount(basePrice).amountToCharge;
+      } else {
+        finalPrice = basePrice; // Manual: no fee
+      }
     }
 
     const tagId = `TAG-${generateShortId()}`;
@@ -177,6 +262,8 @@ export async function createPegTagAction(data: {
       input_cost: costInput,
       margin: margin,
       peg_currency: parsed.data.pegCurrency,
+      product_image_url: data.productImagePath ?? null,
+      quantity_tiers: tiers && tiers.length > 0 ? tiers : null,
     });
 
     if (tagError) throw new Error("Asset Creation Failed");
@@ -299,6 +386,94 @@ export async function deletePegTagAction(lockId: string) {
 
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
+type LockRowForRefresh = {
+  merchant_id: string;
+  valid_until: string;
+  status: string;
+  tag_id: string;
+  includes_vat: boolean | null;
+  payment_method: string | null;
+  quantity?: number | null;
+  tags: {
+    input_cost: number;
+    margin: number;
+    peg_currency: string;
+    quantity_tiers?: Array<{ min_qty: number; max_qty: number | null; unit_price_peg: number }> | null;
+  } | { input_cost: number; margin: number; peg_currency: string; quantity_tiers?: Array<{ min_qty: number; max_qty: number | null; unit_price_peg: number }> | null }[] | null;
+};
+
+/**
+ * Apply a new exchange rate to a single lock and update final_price + fx_rate_snapshot.
+ * Only for ACTIVE locks whose validity has not started (no buyer lock yet).
+ * Used by updatePegTagPriceAction (user) and cron auto-refresh. No auth inside.
+ */
+export async function applyNewRateToLock(
+  lockId: string,
+  newRate: number,
+): Promise<{ success: true } | { success: false; message: string }> {
+  if (!newRate || newRate <= 0) {
+    return { success: false, message: "Invalid rate." };
+  }
+  const { data: lock, error: lockError } = await supabaseAdmin
+    .from("price_locks")
+    .select(
+      "merchant_id, valid_until, status, tag_id, includes_vat, payment_method, quantity, tags ( input_cost, margin, peg_currency, quantity_tiers )",
+    )
+    .eq("id", lockId)
+    .single();
+
+  if (lockError || !lock) {
+    return { success: false, message: "Lock not found." };
+  }
+  const row = lock as unknown as LockRowForRefresh;
+  const validUntil = new Date(row.valid_until);
+  if (validUntil.getTime() - Date.now() <= ONE_YEAR_MS) {
+    return { success: false, message: "Validity already started." };
+  }
+  if (row.status !== "ACTIVE") {
+    return { success: false, message: "Lock not active." };
+  }
+
+  const tagsRow = row.tags;
+  const tag = Array.isArray(tagsRow) ? tagsRow[0] : tagsRow;
+  const tagData = tag as { input_cost: number; margin: number; peg_currency: string; quantity_tiers?: Array<{ min_qty: number; max_qty: number | null; unit_price_peg: number }> | null } | null;
+  if (!tagData) return { success: false, message: "Tag data missing." };
+
+  const includeVat = row.includes_vat ?? false;
+  const isPaystack = row.payment_method === "PAYSTACK";
+  let basePrice: number;
+
+  const tiers = (tagData.quantity_tiers ?? []).filter(Boolean);
+  const qty = Math.max(1, Number(row.quantity) || 1);
+  if (tiers.length > 0) {
+    const sorted = [...tiers].sort((a, b) => a.min_qty - b.min_qty);
+    const tier = sorted.find((t) => qty >= t.min_qty && (t.max_qty == null || qty <= t.max_qty)) ?? sorted[0];
+    let base = qty * tier.unit_price_peg * newRate;
+    if (isPaystack) base *= 1.015;
+    if (includeVat) base *= 1.075;
+    basePrice = Math.round(base);
+  } else {
+    const out = await calculateSecurePrice(
+      Number(tagData.input_cost),
+      Number(tagData.margin),
+      newRate,
+      isPaystack,
+      includeVat,
+      "on_cost",
+    );
+    basePrice = out.finalPrice;
+  }
+
+  const finalPrice = isPaystack ? getPaystackChargeAmount(basePrice).amountToCharge : basePrice;
+  const { error: updateError } = await supabaseAdmin
+    .from("price_locks")
+    .update({ final_price: finalPrice, fx_rate_snapshot: newRate })
+    .eq("id", lockId);
+
+  if (updateError) return { success: false, message: updateError.message };
+  return { success: true };
+}
+
 /**
  * Update tag price to current market rate. Only when validity has not started
  * (buyer has not opened verify link). Recalculates from stored cost/margin.
@@ -328,25 +503,11 @@ export async function updatePegTagPriceAction(lockId: string) {
 
     const { data: lock, error: lockError } = await supabaseAdmin
       .from("price_locks")
-      .select(
-        `
-        merchant_id,
-        valid_until,
-        status,
-        tag_id,
-        includes_vat,
-        payment_method,
-        tags (
-          input_cost,
-          margin,
-          peg_currency
-        )
-      `,
-      )
+      .select("merchant_id, tags ( peg_currency )")
       .eq("id", id)
       .single();
 
-    if (lockError || !lock || lock.merchant_id !== user.id) {
+    if (lockError || !lock || (lock as { merchant_id: string }).merchant_id !== user.id) {
       await logSecurityEvent({
         eventType: "update_tag_price",
         userId: user.id,
@@ -357,52 +518,17 @@ export async function updatePegTagPriceAction(lockId: string) {
       return { success: false, message: "Lock not found or access denied." };
     }
 
-    const tagsRow = lock.tags;
-    const tag = Array.isArray(tagsRow) ? tagsRow[0] : tagsRow;
-    const tagData = tag as { input_cost: number; margin: number; peg_currency: string } | null;
-    if (!tagData) return { success: false, message: "Tag data missing." };
-
-    const validUntil = new Date(lock.valid_until);
-    const isNotStarted = validUntil.getTime() - Date.now() > ONE_YEAR_MS;
-    if (!isNotStarted) {
-      return {
-        success: false,
-        message: "Cannot refresh: buyer has already opened this link. Create a new tag instead.",
-      };
-    }
-
-    if (lock.status !== "ACTIVE") {
-      return { success: false, message: "Cannot refresh: lock is no longer active." };
-    }
-
-    const pegCurrency = tagData.peg_currency;
+    const tagsRow = (lock as { tags: { peg_currency?: string } | { peg_currency?: string }[] | null }).tags;
+    const tag = tagsRow == null ? null : Array.isArray(tagsRow) ? tagsRow[0] : tagsRow;
+    const pegCurrency = (tag && "peg_currency" in tag ? tag.peg_currency : null) ?? "USD";
     const oracleResult = await fetchLiveRate(pegCurrency);
     const serverRate = oracleResult.rate;
     if (!serverRate || serverRate <= 0) {
       return { success: false, message: "Exchange rate unavailable. Please try again." };
     }
 
-    const isProtected = lock.payment_method === "PAYSTACK";
-    const includeVat = lock.includes_vat ?? false;
-    const { finalPrice: basePrice } = await calculateSecurePrice(
-      Number(tagData.input_cost),
-      Number(tagData.margin),
-      serverRate,
-      isProtected,
-      includeVat,
-      "on_cost",
-    );
-    const finalPrice =
-      lock.payment_method === "PAYSTACK"
-        ? getPaystackChargeAmount(basePrice).amountToCharge
-        : basePrice;
-
-    const { error: updateError } = await supabaseAdmin
-      .from("price_locks")
-      .update({ final_price: finalPrice, fx_rate_snapshot: serverRate })
-      .eq("id", id);
-
-    if (updateError) throw updateError;
+    const result = await applyNewRateToLock(id, serverRate);
+    if (!result.success) return result;
 
     revalidatePath("/dashboard");
     revalidatePath("/history");

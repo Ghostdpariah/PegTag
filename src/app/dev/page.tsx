@@ -48,6 +48,15 @@ export default function DevIndexPage() {
           </li>
           <li>
             <Link
+              href="/dev/landing-fx"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              FX-focused landing (review)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Same layout, FX-exposed merchant copy (dev only)</span>
+          </li>
+          <li>
+            <Link
               href="/dev/branded-card"
               className="text-orange-600 hover:underline font-medium"
             >
@@ -81,6 +90,69 @@ export default function DevIndexPage() {
               Link-in-bio
             </Link>
             <span className="text-slate-500 text-sm ml-2">— Public /s/[slug] page (Instagram one-link)</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/pro-phase1"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Pro Phase 1 (store + trust)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Store blurb, trust badge, FX pill, policy strip, buyer hint</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/pro-phase2"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Pro Phase 2 (product images)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Store cards with images, create flow with optional image upload</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/pro-phase3"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Pro Phase 3 (opinionated workflow)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Your setup box, calculator emphasis, pro checklist</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/pro-phase4"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Pro Phase 4 (calculator staging)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Two-layer layout (core + advanced), contextual FX coverage</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/pro-phase5"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Pro Phase 5 (instrumentation)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— FX-exposed cohort, metrics (Paystack ratio, dispute rate, store visits, verify conversion)</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/pro-phase6"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Pro Phase 6 (B2B, mobile, onboarding)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Invoices & wholesale, mobile polish checklist, FX importer onboarding flow</span>
+          </li>
+          <li>
+            <Link
+              href="/dev/auto-refresh"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              Auto-refresh rules (volatility)
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Set threshold % and/or daily UTC time; cron refreshes unlocked tags (dev)</span>
           </li>
           <li>
             <Link

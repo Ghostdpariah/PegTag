@@ -13,6 +13,14 @@ import {
   ImagePlus,
   Plus,
   Building2,
+  Copy,
+  ExternalLink,
+  CreditCard,
+  Store,
+  Palette,
+  Tag,
+  CheckCircle2,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +66,8 @@ interface DashboardClientProps {
     bank_name?: string | null;
     bank_account_number?: string | null;
     bank_account_name?: string | null;
+    vat_number?: string | null;
+    business_address?: string | null;
   };
   metrics: {
     manualDisputeRate: number;
@@ -201,6 +211,9 @@ export default function DashboardClient({
           paystack_public_key: merchantData.paystack_public_key ?? null,
           profile_slug: merchantData.profile_slug ?? null,
           contact_whatsapp: merchantData.contact_whatsapp ?? null,
+          store_blurb: (merchantData as { store_blurb?: string | null }).store_blurb ?? null,
+          vat_number: (merchantData as { vat_number?: string | null }).vat_number ?? null,
+          business_address: (merchantData as { business_address?: string | null }).business_address ?? null,
         }}
         tier={merchantData.subscription_tier}
         userEmail={userEmail}
@@ -368,6 +381,158 @@ export default function DashboardClient({
             </div>
           </div>
         </header>
+
+        {/* Phase 3: Your setup — FX onboarding (Paystack, Store link, Branding, First FX tag) */}
+        {(() => {
+          const paystackConnected = !!((merchantData.paystack_public_key ?? "") as string).trim();
+          const storeSlugSet = !!merchantData.profile_slug?.trim();
+          const brandingSet = !!(merchantData.logo_url || (merchantData.business_name ?? "").trim());
+          const hasFirstTag = tags.length > 0;
+          const slugDisplay = merchantData.profile_slug?.trim().toLowerCase().replace(/[^a-z0-9-]/g, "") || "";
+          const stepsComplete = [paystackConnected, storeSlugSet, brandingSet, hasFirstTag].filter(Boolean).length;
+          const stepsTotal = 4;
+          const allComplete = paystackConnected && storeSlugSet && brandingSet && hasFirstTag;
+          return (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-sm font-bold text-slate-800 mb-2 flex items-center gap-2">
+                <Settings className="w-4 h-4 text-slate-500" />
+                Your setup
+                {allComplete && (
+                  <span className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider ml-1">✓ All set</span>
+                )}
+              </h2>
+              {!allComplete && (
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1.5 flex-1 rounded-full bg-slate-200 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-orange-500 transition-all duration-300"
+                      style={{ width: `${(stepsComplete / stepsTotal) * 100}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-semibold text-slate-500 tabular-nums">{stepsComplete}/{stepsTotal}</span>
+                </div>
+              )}
+              <p className="text-xs text-slate-500 mb-4">
+                {allComplete
+                  ? "You're ready to create tags and share your store link with buyers."
+                  : "Get set up for FX: connect Paystack, set your store link, add branding, then create your first tag."}
+              </p>
+              {!allComplete && (
+                <Link
+                  href="/onboarding"
+                  className="mb-4 inline-flex items-center gap-2 rounded-lg bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 hover:bg-orange-100"
+                >
+                  Guided setup →
+                </Link>
+              )}
+              <ul className="space-y-3">
+                <li className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <CreditCard className="w-5 h-5 text-slate-500 shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Connect Paystack</p>
+                    <p className="text-xs text-slate-500">
+                      {paystackConnected ? "Connected — accept card payments with instant verification" : "Accept cards & lock FX rates automatically"}
+                    </p>
+                    </div>
+                  </div>
+                  {paystackConnected ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                  ) : (
+                    <Button variant="ghost" size="sm" className="text-xs font-semibold text-orange-600 shrink-0" onClick={() => setShowSettings(true)}>
+                      Connect →
+                    </Button>
+                  )}
+                </li>
+                <li className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <Store className="w-5 h-5 text-slate-500 shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Store link</p>
+                      <p className="text-xs text-slate-500">
+                        {storeSlugSet ? `Live at /s/${slugDisplay} — one link for your Instagram bio` : "One link for your bio so buyers see all items"}
+                      </p>
+                    </div>
+                  </div>
+                  {storeSlugSet ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                  ) : (
+                    <Button variant="ghost" size="sm" className="text-xs font-semibold text-orange-600 shrink-0" onClick={() => setShowSettings(true)}>
+                      Set link →
+                    </Button>
+                  )}
+                </li>
+                <li className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50/50 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <Palette className="w-5 h-5 text-slate-500 shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Branding</p>
+                      <p className="text-xs text-slate-500">
+                        {brandingSet ? "Logo & business name set" : "Default — add logo and business name"}
+                      </p>
+                    </div>
+                  </div>
+                  {brandingSet ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                  ) : (
+                    <Button variant="ghost" size="sm" className="text-xs font-semibold text-orange-600 shrink-0" onClick={() => setShowSettings(true)}>
+                      Brand settings →
+                    </Button>
+                  )}
+                </li>
+                {!hasFirstTag && (
+                  <li className="flex items-center justify-between gap-4 rounded-xl border border-amber-100 bg-amber-50/50 px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <Tag className="w-5 h-5 text-slate-500 shrink-0" />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">Create first FX tag</p>
+                        <p className="text-xs text-slate-500">Add a product in USD, GBP or EUR — we lock the rate so you don&apos;t lose margin</p>
+                      </div>
+                    </div>
+                    <Link href="/create" className="text-xs font-semibold text-orange-600 hover:underline shrink-0">
+                      Create tag →
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </section>
+          );
+        })()}
+
+        {/* Store link — copy for Instagram bio (compact when setup box shown) */}
+        {merchantData.profile_slug?.trim() && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 flex flex-wrap items-center gap-3">
+            <span className="text-xs font-medium text-slate-600">Store link:</span>
+            <code className="text-sm font-mono text-slate-800 truncate max-w-[200px] sm:max-w-none">
+              {typeof window !== "undefined" ? window.location.origin : ""}/s/{merchantData.profile_slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")}
+            </code>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={async () => {
+                  const url = `${typeof window !== "undefined" ? window.location.origin : ""}/s/${merchantData.profile_slug!.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+                  await navigator.clipboard.writeText(url);
+                  toast.success("Store link copied — paste in Instagram bio");
+                }}
+              >
+                <Copy className="w-3.5 h-3.5 mr-1" />
+                Copy
+              </Button>
+              <a
+                href={`/s/${merchantData.profile_slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center h-8 px-3 rounded-md border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <ExternalLink className="w-3.5 h-3.5 mr-1" />
+                Open store
+              </a>
+            </div>
+          </div>
+        )}
 
         {/* Analytics Section */}
         <section className="space-y-4">

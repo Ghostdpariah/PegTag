@@ -4,7 +4,7 @@
  *
  * - On cost: profit = margin% of cost. price = cost × (1 + margin/100).
  * - On price: profit = margin% of selling price. price = cost / (1 - margin/100).
- * - FX protected: we apply a safety buffer to the rate so locked price covers slippage.
+ * - FX protected: we apply a safety buffer to the rate so the fixed price covers slippage.
  * - Unprotected (manual): we use the rate as-is (oracle or user-entered).
  */
 

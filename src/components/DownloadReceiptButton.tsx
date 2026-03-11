@@ -14,8 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const isDev = process.env.NODE_ENV === "development";
-
 const TRANSPARENT_PLACEHOLDER =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -152,7 +150,6 @@ export function DownloadReceiptButton({
   }, [elementId]);
 
   const handlePreview = useCallback(async () => {
-    if (!isDev) return;
     setIsGenerating(true);
     toast.info("Capturing preview...");
     try {
@@ -263,18 +260,16 @@ export function DownloadReceiptButton({
             <Download className="h-5 w-5" />
           )}
         </button>
-        {isDev && (
-          <button
-            type="button"
-            onClick={handlePreview}
-            disabled={isGenerating}
-            className="flex items-center justify-center min-touch p-2.5 bg-slate-100 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-200 hover:border-slate-300 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none text-xs font-medium"
-            title="Preview how the downloaded image will look (dev only)"
-            aria-label="Preview download image"
-          >
-            <Eye className="h-5 w-5" />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handlePreview}
+          disabled={isGenerating}
+          className="flex items-center justify-center min-touch p-2.5 bg-slate-100 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-200 hover:border-slate-300 transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+          title="Preview how the downloaded image will look"
+          aria-label="Preview download image"
+        >
+          <Eye className="h-5 w-5" />
+        </button>
       </div>
 
       <Dialog open={!!previewImageUrl} onOpenChange={(open) => !open && setPreviewImageUrl(null)}>
@@ -283,7 +278,7 @@ export function DownloadReceiptButton({
             Preview — this is what will be downloaded
           </DialogTitle>
           <p className="text-xs text-slate-500 text-center">
-            Dev only. Check for distortion or missing logo before pushing.
+            Use the download button to save this image.
           </p>
           {previewImageUrl && (
             <img

@@ -32,7 +32,7 @@ export function CTASection() {
               <span className="text-primary">Not Yesterday</span>
             </h2>
             <p className="text-background/50 max-w-lg mx-auto">
-              Join merchants who protect their margins with real-time FX-locked
+              Join merchants who protect their profit margins with real-time FX-protected
               pricing. Start with 5 free locks today.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">

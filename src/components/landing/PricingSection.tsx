@@ -85,6 +85,7 @@ const plans: Array<{
       "Overage: ₦100/lock",
       "45 Minute Duration",
       "Analytics + Audit Export",
+      "B2B Invoices & Bulk Pricing",
       { text: "API Access", included: false },
       "Priority Support",
     ],
@@ -112,7 +113,21 @@ const plans: Array<{
   },
 ];
 
-export function PricingSection() {
+const PRICING_COPY = {
+  default: {
+    label: "Pricing",
+    title: "Scale With Confidence",
+    subtitle: "Start free, upgrade when you need more locks and automation.",
+  },
+  fx: {
+    label: "Pricing",
+    title: "Scale With Confidence",
+    subtitle: "Start free. Upgrade when volume grows. Rate fixed at tag creation on every plan—your margin, protected.",
+  },
+} as const;
+
+export function PricingSection({ variant = "default" }: { variant?: "default" | "fx" }) {
+  const copy = PRICING_COPY[variant];
   return (
     <section id="pricing" className="py-24 md:py-32 bg-secondary/50">
       <div className="container mx-auto px-4 md:px-6">
@@ -123,13 +138,13 @@ export function PricingSection() {
           className="text-center mb-16"
         >
           <span className="text-xs font-black uppercase tracking-widest text-primary">
-            Pricing
+            {copy.label}
           </span>
           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
-            Scale With Confidence
+            {copy.title}
           </h2>
           <p className="text-muted-foreground mt-4 max-w-xl mx-auto">
-            Start free, upgrade when you need more locks and automation.
+            {copy.subtitle}
           </p>
         </motion.div>
 

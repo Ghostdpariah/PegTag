@@ -202,6 +202,7 @@ export default async function DashboardPage() {
     business_name: null,
     profile_slug: null,
     contact_whatsapp: null,
+    store_blurb: null,
   };
 
   return (

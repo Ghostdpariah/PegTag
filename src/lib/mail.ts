@@ -155,7 +155,7 @@ export async function sendMerchantDailyDigestEmail(
       <div style="margin: 24px 0; padding: 20px; background: #fffbeb; border-radius: 12px; border-left: 4px solid #b45309;">
         <h2 style="color: #b45309; font-size: 18px; margin: 0 0 8px 0;">Rate Change Alert</h2>
         <p style="color: #475569; line-height: 1.6; margin: 0;">
-          ${sections.staleRateCount} of your active tag${sections.staleRateCount === 1 ? "" : "s"} ${sections.staleRateCount === 1 ? "has" : "have"} a rate more than 3% from the current market. Create new tag${sections.staleRateCount === 1 ? "" : "s"} so buyers see accurate prices.
+          ${sections.staleRateCount} of your active tag${sections.staleRateCount === 1 ? "" : "s"} ${sections.staleRateCount === 1 ? "has" : "have"} a rate more than 3% from the current market. If auto-refresh rules are off or too conservative, turn them on or adjust them, or create new tag${sections.staleRateCount === 1 ? "" : "s"} so buyers see accurate prices.
         </p>
         <a href="${baseUrl}/create" style="display: inline-block; background: #b45309; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 12px;">Create new tags</a>
       </div>
@@ -546,7 +546,7 @@ export async function sendNegotiationAcceptedEmail(
               The merchant accepted your offer for <strong>${productName}</strong> at <strong>${formattedPrice}</strong>.
             </p>
             <p style="color: #475569; line-height: 1.6;">
-              You can lock the price and complete payment at the link below.
+              You can start a lock (reserve the price) and complete payment at the link below.
             </p>
             <a href="${verifyUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; margin-top: 16px;">View tag & pay</a>
             <p style="color: #94a3b8; font-size: 12px; margin-top: 24px;">&copy; ${new Date().getFullYear()} PegTag Inc.</p>

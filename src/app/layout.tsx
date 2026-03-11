@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | PegTag",
   },
   description:
-    "Market-verified price tags for volatile markets. Calculator, locked rates, analytics, and one shareable link. Built for serious merchants.",
+    "Market-verified price tags for volatile markets. Calculator, protected FX rates, analytics, and one shareable link. Built for serious merchants.",
   keywords: [
     "price tags",
     "market verified pricing",

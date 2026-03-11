@@ -3,7 +3,7 @@
  * Extracted for unit testing and single source of truth.
  *
  * Manual transfer (payment method) can be used in both FX protected and unprotected modes.
- * FX mode = whether the rate is locked (protected) or used at creation only (unprotected).
+ * FX mode = whether the rate is fixed for the payment window (protected) or used at creation only (unprotected).
  * Payment method = how the buyer pays: Paystack or manual transfer (bank + upload).
  */
 

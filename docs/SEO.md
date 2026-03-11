@@ -22,8 +22,8 @@ Recommendations and what’s already in place.
 
 ### 1. Content & keywords
 
-- **Landing copy** – Keep the hero and subhead focused on “market-verified price tags,” “locked rate,” “one link,” “analytics,” “Nigeria/Naira” where it fits naturally.
-- **Blog or use-case pages** – Add a few pages like “Price tags for Instagram vendors,” “Pricing in volatile markets,” “How to lock your Naira price.” Target long-tail queries (e.g. “how to price products in Naira,” “share price tag link Nigeria”).
+- **Landing copy** – Keep the hero and subhead focused on “market-verified price tags,” “protected FX rate,” “one link,” “analytics,” “Nigeria/Naira” where it fits naturally.
+- **Blog or use-case pages** – Add a few pages like “Price tags for Instagram vendors,” “Pricing in volatile markets,” “How to protect your Naira price for the payment window.” Target long-tail queries (e.g. “how to price products in Naira,” “share price tag link Nigeria”).
 - **FAQ** – Add an FAQ section or page (e.g. “What is a PegTag?”, “How does the calculator work?”, “Is my payment secure?”). Consider FAQ schema if you add a dedicated FAQ page.
 
 ### 2. Technical

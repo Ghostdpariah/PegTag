@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Bell,
   Palette,
+  FileText,
+  Store,
 } from "lucide-react";
 
 export default function FeaturesPage() {
@@ -17,12 +19,17 @@ export default function FeaturesPage() {
     {
       icon: Globe,
       title: "Calculator & pricing formula",
-      desc: "Our calculator and pricing formula secure your replacement cost and support your chosen profit model. Multiple FX rate sources feed the formula; you get the right price from the start, and we protect you from exchange rate volatility so your margin stays safe.",
+      desc: "Our calculator and pricing formula secure your replacement cost and support your chosen profit model. Multiple FX rate sources feed the formula; you get the right price from the start, and we protect you from exchange rate volatility so your profit margin stays safe.",
     },
     {
       icon: Bell,
-      title: "Rate Change Alerts",
-      desc: "When FX moves enough to affect your tag’s rate, we flag it in the dashboard and notify you (in-app and email on paid tiers). Update tags before your margin erodes.",
+      title: "Volatility Proof",
+      desc: "We monitor the exchange rate in the background and flag tags whose rate has moved against you, threatening your profit margin. We automatically update prices from your rules, surface a volatility report, and protect your replacement cost and profit margin—even when you’re not paying attention.",
+    },
+    {
+      icon: Store,
+      title: "Your Store (Link-in-Bio)",
+      desc: "One shareable link for all your items. Set your store slug and short description in settings; buyers see your store name, trust badge, and active tags in one place. Ideal for Instagram bio or any single link you need.",
     },
     {
       icon: ShieldAlert,
@@ -53,6 +60,11 @@ export default function FeaturesPage() {
       icon: Palette,
       title: "Brand & Customization",
       desc: "Add your logo, custom colors, and white-label options. Tags can be embedded in product images or shared via QR and link.",
+    },
+    {
+      icon: FileText,
+      title: "B2B Tools (Growth)",
+      desc: "Generate formal invoices for paid orders, bulk/wholesale pricing with quantity tiers, and VAT/tax settings for FIRS compliance. Growth plan only.",
     },
   ];
 

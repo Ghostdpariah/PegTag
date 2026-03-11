@@ -131,7 +131,7 @@ export function PegTagCard({
         </div>
         <div className="text-right shrink-0 ml-4">
           <p className="text-[9px] font-semibold uppercase text-white/80 tracking-widest">
-            Locked Rate
+            FX Rate
           </p>
           <p className="text-base font-bold tabular-nums">
             ₦{tag.fxRateSnapshot.toLocaleString()}

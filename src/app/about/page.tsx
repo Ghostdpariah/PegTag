@@ -20,7 +20,7 @@ export default function AboutPage() {
           </motion.h1>
           <p className="text-xl text-slate-500 leading-relaxed">
             PegTag is the intelligence layer that sits between Nigerian
-            merchants and currency fluctuation. We protect margins, not
+            merchants and currency fluctuation. We protect profit margins, not
             deposits.
           </p>
         </div>
@@ -36,7 +36,7 @@ export default function AboutPage() {
             {
               icon: Shield,
               title: "Our Solution",
-              desc: "We provide an immutable locked price. A 'Peg' that ensures the price on the tag always matches the cost of replacement.",
+              desc: "We provide a price protected for the payment window. A 'Peg' that ensures the price on the tag always matches the cost of replacement.",
             },
             {
               icon: Users,

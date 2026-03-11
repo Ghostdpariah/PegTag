@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Save, Upload, Lock, Trash2 } from "lucide-react";
+import { Loader2, Save, Upload, Lock, Trash2, Copy, ExternalLink, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { updateMerchantSettingsAction } from "@/app/actions/settings";
 import dynamic from "next/dynamic"; // For Upgrade Modal
@@ -30,6 +30,9 @@ interface SettingsDialogProps {
     paystack_public_key: string | null;
     profile_slug: string | null;
     contact_whatsapp: string | null;
+    store_blurb: string | null;
+    vat_number?: string | null;
+    business_address?: string | null;
   };
   tier: "free" | "starter" | "growth" | "business";
   userEmail: string;
@@ -107,10 +110,10 @@ export function SettingsDialog({
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6 mt-4" encType="multipart/form-data">
-            {/* Link-in-bio (Instagram / one link for many tags) */}
+            {/* Store URL (link-in-bio for Instagram) */}
             <div className="space-y-2 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
               <Label className="text-xs font-bold uppercase text-slate-500">
-                Your link name
+                Your store link (for Instagram bio)
               </Label>
               <Input
                 type="text"
@@ -121,9 +124,97 @@ export function SettingsDialog({
                 maxLength={30}
               />
               <p className="text-[10px] text-slate-400">
-                One link for Instagram bio: <strong className="text-slate-600">pegtag.io/s/{currentSettings.profile_slug || "your-name"}</strong>. Buyers tap it and see all your active tags, then pick one to pay. Use letters, numbers or hyphens (3–30 characters).
+                Set a link name above, then save. Your store will be one URL that shows all items ready for sale. Use letters, numbers or hyphens (3–30 characters).
+              </p>
+              {currentSettings.profile_slug?.trim() && (
+                <div className="mt-3 pt-3 border-t border-slate-200">
+                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Copy your store URL</p>
+                  <div className="flex gap-2 items-center">
+                    <input
+                      type="text"
+                      readOnly
+                      value={`${typeof window !== "undefined" ? window.location.origin : "https://pegtag.io"}/s/${currentSettings.profile_slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")}`}
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-mono text-slate-700"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={async () => {
+                        const url = `${typeof window !== "undefined" ? window.location.origin : "https://pegtag.io"}/s/${currentSettings.profile_slug!.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+                        await navigator.clipboard.writeText(url);
+                        toast.success("Store link copied");
+                      }}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                    <a
+                      href={`/s/${currentSettings.profile_slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="shrink-0 rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50"
+                      title="Open store"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
+                  </div>
+                  <p className="text-[10px] text-slate-500 mt-1">Paste this link in your Instagram bio so buyers can see your items.</p>
+                </div>
+              )}
+            </div>
+
+            {/* Short store description — shown on public store page under store name (Phase 1) */}
+            <div className="space-y-2 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+              <Label className="text-xs font-bold uppercase text-slate-500">
+                Short store description
+              </Label>
+              <Input
+                type="text"
+                name="storeBlurb"
+                defaultValue={currentSettings.store_blurb ?? ""}
+                placeholder="e.g. UK-sourced phones. Lagos & Abuja delivery. FX-protected prices."
+                className="rounded-xl"
+                maxLength={200}
+              />
+              <p className="text-[10px] text-slate-400">
+                Shown on your public store page under your store name. Optional, max 200 characters.
               </p>
             </div>
+
+            {/* B2B: VAT number & address for invoices — Growth only */}
+            {tier === "growth" && (
+            <div className="space-y-2 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+              <Label className="text-xs font-bold uppercase text-slate-500">
+                B2B / Invoices
+              </Label>
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-[10px] font-semibold text-slate-500">VAT or Tax ID (optional)</Label>
+                  <Input
+                    type="text"
+                    name="vatNumber"
+                    defaultValue={currentSettings.vat_number ?? ""}
+                    placeholder="e.g. NG-123-45678"
+                    className="mt-1 rounded-xl font-mono text-sm"
+                    maxLength={50}
+                  />
+                  <p className="text-[10px] text-slate-400 mt-0.5">Shown on generated invoices if you are VAT registered.</p>
+                </div>
+                <div>
+                  <Label className="text-[10px] font-semibold text-slate-500">Business address (optional)</Label>
+                  <Input
+                    type="text"
+                    name="businessAddress"
+                    defaultValue={currentSettings.business_address ?? ""}
+                    placeholder="e.g. Lagos, Nigeria"
+                    className="mt-1 rounded-xl text-sm"
+                    maxLength={200}
+                  />
+                </div>
+              </div>
+            </div>
+            )}
 
             {/* Contact after payment (WhatsApp) — buyers who paid can message for delivery */}
             <div className="space-y-2 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
@@ -141,6 +232,17 @@ export function SettingsDialog({
               <p className="text-[10px] text-slate-400">
                 Buyers who have paid will see a &quot;Contact merchant&quot; button to message you on WhatsApp (e.g. to arrange delivery). Enter your number with country code (no +) or a full WhatsApp link. Leave blank to hide.
               </p>
+            </div>
+
+            {/* Trust & dispute policy — Phase 1 */}
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden />
+              <div>
+                <p className="text-xs font-semibold text-emerald-900">Trust & dispute policy</p>
+                <p className="text-sm text-emerald-800 mt-0.5 leading-relaxed">
+                  If the buyer uploads fake proof or never uploads proof, you are not penalized. Disputes only count when you reject a fair claim.
+                </p>
+              </div>
             </div>
 
             {/* Business / Brand Name - Starter+ */}

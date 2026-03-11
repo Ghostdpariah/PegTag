@@ -18,7 +18,7 @@ const HELP_SUBJECT = "PegTag Help Request";
 const faqs = [
   {
     q: "How do I create a price tag?",
-    a: "Sign in, go to Create (or Dashboard → New Tag). Enter your product name, cost, margin, and choose manual or Paystack. Set whether the price is negotiable, then generate. Share the link or QR with your buyer.",
+    a: "Sign in, go to Create (or Dashboard → New Tag). Enter your product name, cost, profit margin, and choose manual or Paystack. Set whether the price is negotiable, then generate. Share the link or QR with your buyer.",
   },
   {
     q: "What do On cost and On price mean?",

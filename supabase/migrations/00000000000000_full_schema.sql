@@ -8,7 +8,7 @@
 --   NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY      - Paystack public key
 --   PAYSTACK_SECRET_KEY                  - Paystack secret key
 --
--- Storage buckets (create in Supabase Dashboard): logos, proofs
+-- Storage buckets (create in Supabase Dashboard): logos, proofs, product-images (public for store page)
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

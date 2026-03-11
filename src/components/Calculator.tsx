@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
-import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal, AlertTriangle } from "lucide-react";
+import { Loader2, Lock, Crown, Tag, ShieldAlert, Info, ShieldCheck, CreditCard, SlidersHorizontal, AlertTriangle, ImagePlus, Upload, X, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +28,7 @@ import {
   type MarginMode,
 } from "@/lib/pricing-formula";
 import { getPaystackChargeAmount, getMerchantReceivesFromCharge } from "@/lib/paystack-fee";
-import { createPegTagAction } from "../app/actions/tags";
+import { createPegTagAction, uploadProductImageAction } from "../app/actions/tags";
 import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
@@ -56,32 +56,6 @@ const CURRENCY_FLAGS: Record<string, string> = {
 
 const CURRENCIES_PROTECTED = ["USD", "GBP", "EUR", "CNY", "NGN"] as const;
 const CURRENCIES_UNPROTECTED = ["NGN", "USD", "GBP", "EUR", "CNY"] as const;
-
-// Countdown bar: drains until next refresh
-function LiveCountdownBar({ lastFetch, intervalMs }: { lastFetch: Date; intervalMs: number }) {
-  const [progress, setProgress] = useState(100);
-
-  useEffect(() => {
-    const update = () => {
-      const elapsed = Date.now() - lastFetch.getTime();
-      const remaining = Math.max(0, 1 - elapsed / intervalMs);
-      setProgress(remaining * 100);
-    };
-    update();
-    const t = setInterval(update, 500);
-    return () => clearInterval(t);
-  }, [lastFetch, intervalMs]);
-
-  return (
-    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-200/50 overflow-hidden rounded-b-xl">
-      <motion.div
-        className="h-full bg-emerald-500/60"
-        style={{ width: `${progress}%` }}
-        transition={{ duration: 0.5 }}
-      />
-    </div>
-  );
-}
 
 // Live rate ticker: updates every second when fresh, feels alive
 function LiveRateTicker({ lastFetch, isLive }: { lastFetch: Date | null; isLive: boolean }) {
@@ -123,7 +97,6 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
   setPegCurrency,
   uiMode,
   oracle,
-  pctChange,
   lastFetch,
   manualRate,
   setManualRate,
@@ -133,16 +106,17 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
   setPegCurrency: (c: CurrencyCode) => void;
   uiMode: "protected" | "manual";
   oracle: { rate: number; status: OracleStatus };
-  pctChange: number | null;
   lastFetch: Date | null;
   manualRate: string;
   setManualRate: (s: string) => void;
   devControls?: React.ReactNode;
 }) {
-  const isLive = ["LIVE", "LIVE_SINGLE", "LIVE_TRIANGULATED"].includes(oracle.status);
+  // Show LIVE badge and pulse whenever we have rate data (LIVE_*, STALE = still showing a rate; only hide for LOADING/FALLBACK)
+  const isLive = ["LIVE", "LIVE_SINGLE", "LIVE_TRIANGULATED", "STALE"].includes(oracle.status);
   const rateValue = oracle.rate > 0 ? Math.round(oracle.rate).toLocaleString() : "";
+  // Phase 4–style: FX rate block full width when protected so it feels live and prominent (not squeezed next to Currency).
   return (
-    <div className={cn("grid gap-3", uiMode === "protected" ? "grid-cols-2" : "grid-cols-1")}>
+    <div className="grid gap-3 grid-cols-1">
       <div className="space-y-1.5">
         <Label className="text-[9px] font-black uppercase text-slate-400">Currency</Label>
         <Select value={pegCurrency} onValueChange={(v) => setPegCurrency(v as CurrencyCode)}>
@@ -163,60 +137,8 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
         </Select>
       </div>
       {uiMode === "protected" && (
-        <div
-          className={cn(
-            "relative overflow-hidden space-y-2 rounded-xl p-3 -m-2 transition-all duration-300 border",
-            isLive
-              ? "border-emerald-200/60 bg-emerald-50/40 animate-live-pulse"
-              : "border-slate-200 bg-slate-50/30",
-          )}
-        >
-          {/* Rate-change badge: top-right of card, like superscript */}
-          {isLive && pctChange != null && (
-            <motion.span
-              key={pctChange.toFixed(3)}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className={cn(
-                "absolute top-1.5 right-2 text-[9px] font-semibold tabular-nums leading-none select-none",
-                pctChange > 0
-                  ? "text-emerald-600"
-                  : pctChange < 0
-                    ? "text-red-600"
-                    : "text-slate-500",
-              )}
-              style={{ transformOrigin: "top right" }}
-              title={
-                pctChange > 0
-                  ? "Rate increased vs last refresh"
-                  : pctChange < 0
-                    ? "Rate decreased vs last refresh"
-                    : "No change"
-              }
-            >
-              {pctChange > 0 ? "+" : ""}
-              {Math.abs(pctChange) < 0.01 && pctChange !== 0
-                ? pctChange.toFixed(3)
-                : pctChange.toFixed(2)}
-              %
-            </motion.span>
-          )}
-          {/* Direction tint: green = rate up (+), red = rate down (−) */}
-          {isLive && pctChange != null && (
-            <div
-              className={cn(
-                "absolute inset-0 pointer-events-none rounded-xl opacity-[0.12] transition-colors duration-500",
-                pctChange > 0 ? "bg-emerald-500" : pctChange < 0 ? "bg-red-500" : "bg-transparent",
-              )}
-              aria-hidden
-            />
-          )}
-          {isLive && (
-            <div
-              className="absolute inset-0 pointer-events-none rounded-xl animate-live-shimmer"
-              aria-hidden
-            />
-          )}
+        <div className="relative overflow-visible space-y-2 rounded-xl p-3 -m-2 transition-all duration-300">
+          {/* Header row: FX Rate + LIVE badge | time ago */}
           <div className="relative flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap">
               <Label className="text-[9px] font-black uppercase text-slate-400">FX Rate</Label>
@@ -227,16 +149,17 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
                   className="inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 border border-emerald-300/50"
                   title="Live market rate — refreshes every 60s"
                 >
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 animate-ping opacity-75" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                  <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 animate-live-dot-ping" />
+                    <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-500 ring-2 ring-emerald-400/60" />
                   </span>
                   LIVE
                 </motion.span>
               )}
             </div>
+            <LiveRateTicker lastFetch={lastFetch} isLive={isLive} />
           </div>
-          <div className="relative flex items-end justify-between gap-2">
+          <div className="relative flex items-baseline gap-2 mt-1">
             <div className="min-h-[2.5rem] flex flex-col justify-center">
               {oracle.status === "LOADING" ? (
                 <div className="flex items-center gap-2 text-slate-500">
@@ -246,26 +169,12 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
               ) : (
                 <motion.div
                   key={oracle.rate}
-                  initial={{ opacity: 0.6, filter: "brightness(1.2)" }}
-                  animate={{
-                    opacity: 1,
-                    filter: "brightness(1)",
-                    boxShadow: isLive && pctChange != null
-                      ? pctChange > 0
-                        ? "0 0 0 2px rgba(16, 185, 129, 0.25)"
-                        : pctChange < 0
-                          ? "0 0 0 2px rgba(239, 68, 68, 0.25)"
-                          : "none"
-                      : "none",
-                  }}
+                  initial={{ opacity: 0.6 }}
+                  animate={{ opacity: 1 }}
                   transition={{ duration: 0.4 }}
                   className={cn(
-                    "relative flex items-baseline gap-1 rounded-lg px-1 -mx-1",
-                    isLive && pctChange != null && "animate-pulse",
-                    isLive && pctChange != null && pctChange > 0 && "text-emerald-600",
-                    isLive && pctChange != null && pctChange < 0 && "text-red-600",
-                    isLive && pctChange == null && "text-slate-900",
-                    !isLive && "text-slate-900",
+                    "relative flex items-baseline gap-1 rounded-lg px-1 -mx-1 text-slate-900",
+                    isLive && "animate-live-rate-soft",
                   )}
                 >
                   <span className="text-2xl font-black tracking-tight tabular-nums">
@@ -275,16 +184,34 @@ const CalculatorFXSection = memo(function CalculatorFXSection({
                 </motion.div>
               )}
             </div>
-            <LiveRateTicker lastFetch={lastFetch} isLive={isLive} />
           </div>
           {devControls && (
             <div className="relative mt-2 flex flex-wrap items-center gap-2 border-t border-slate-200/60 pt-2">
               {devControls}
             </div>
           )}
-          {isLive && lastFetch && (
-            <LiveCountdownBar lastFetch={lastFetch} intervalMs={60_000} />
-          )}
+        </div>
+      )}
+      {uiMode === "manual" && pegCurrency !== "NGN" && (
+        <div className="space-y-2 rounded-xl border border-amber-200/60 bg-amber-50/30 p-3 -m-2">
+          <Label className="text-[9px] font-black uppercase text-slate-400">
+            Your rate (₦/{pegCurrency})
+          </Label>
+          <p className="text-[10px] text-amber-800 font-medium leading-relaxed">
+            Unprotected does not keep you covered when the exchange rate moves against you. Your profit margin and replacement cost are at risk (restocking may cost more).
+          </p>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={1}
+            placeholder={oracle.rate > 0 ? String(Math.round(oracle.rate)) : "e.g. 1650"}
+            value={manualRate}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "" || /^\d*\.?\d*$/.test(v)) setManualRate(v);
+            }}
+            className="h-10 font-mono font-bold bg-white"
+          />
         </div>
       )}
     </div>
@@ -400,10 +327,85 @@ const CalculatorVatSection = memo(function CalculatorVatSection({
         <div className="flex gap-2 text-[10px] text-amber-800">
           <Info className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
           <p className="font-medium leading-relaxed">
-            VAT (7.5%) applies only if you are registered with FIRS. Under the Finance Act 2019, registration is
-            required when your annual taxable turnover reaches ₦25 million or more. If you are below that threshold
-            or not registered, you must not charge VAT. Verify your status with FIRS before using this option.
+            VAT (7.5%) applies only if you are registered with FIRS. Under the Finance Act 2020 and Nigeria Tax
+            Act 2025, registration is required when your annual taxable turnover reaches ₦25 million or more. If
+            you are below that threshold or not registered, you must not charge VAT. Verify your status with FIRS
+            before using this option.
           </p>
+        </div>
+      )}
+    </div>
+  );
+});
+
+const PRODUCT_IMAGE_MAX_MB = 10;
+const PRODUCT_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
+
+const CalculatorProductImageSection = memo(function CalculatorProductImageSection({
+  productImageFile,
+  productImagePreviewUrl,
+  onFileChange,
+  onClear,
+}: {
+  productImageFile: File | null;
+  productImagePreviewUrl: string | null;
+  onFileChange: (file: File | null) => void;
+  onClear: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) {
+        onFileChange(null);
+        return;
+      }
+      if (file.size > PRODUCT_IMAGE_MAX_MB * 1024 * 1024) {
+        return; // validation message shown in UI
+      }
+      onFileChange(file);
+    },
+    [onFileChange],
+  );
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+      <div className="flex items-center gap-2">
+        <ImagePlus className="w-4 h-4 text-slate-500 shrink-0" aria-hidden />
+        <div>
+          <Label className="text-[9px] font-black uppercase text-slate-500">Product image (optional)</Label>
+          <p className="text-[10px] text-slate-400 mt-0.5">Shown on your store. Max {PRODUCT_IMAGE_MAX_MB}MB — we resize for best quality.</p>
+        </div>
+      </div>
+      {!productImageFile ? (
+        <label className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-200 bg-white p-6 cursor-pointer hover:border-orange-300 hover:bg-orange-50/30 transition-colors">
+          <input
+            ref={inputRef}
+            type="file"
+            accept={PRODUCT_IMAGE_ACCEPT}
+            onChange={handleFileChange}
+            className="sr-only"
+          />
+          <Upload className="w-8 h-8 text-slate-400 mb-2" aria-hidden />
+          <span className="text-xs font-medium text-slate-600">Choose JPEG, PNG or WebP</span>
+        </label>
+      ) : (
+        <div className="relative rounded-lg border border-slate-200 bg-white overflow-hidden aspect-video max-h-32">
+          {productImagePreviewUrl && (
+            <img src={productImagePreviewUrl} alt="" className="w-full h-full object-contain" />
+          )}
+          <div className="absolute top-2 right-2 flex items-center gap-2">
+            <span className="text-[10px] font-mono text-slate-600 bg-white/95 px-2 py-0.5 rounded truncate max-w-[120px]">
+              {productImageFile.name}
+            </span>
+            <button
+              type="button"
+              onClick={onClear}
+              className="p-1.5 rounded-lg bg-white/95 text-slate-600 hover:bg-slate-200 transition-colors"
+              title="Remove image"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -660,6 +662,10 @@ export function Calculator({
   const [includeVat, setIncludeVat] = useState(false);
   const [useBrandedTag, setUseBrandedTag] = useState(false); // Default to PegTag branding
   const [priceNegotiable, setPriceNegotiable] = useState(false); // Default: non-negotiable (buyers cannot request different price)
+  const [advancedOpen, setAdvancedOpen] = useState(false); // Phase 4: collapsible Advanced section
+  const [bulkPricingEnabled, setBulkPricingEnabled] = useState(false); // B2B: quantity tiers
+  const [productImageFile, setProductImageFile] = useState<File | null>(null);
+  const [productImagePreviewUrl, setProductImagePreviewUrl] = useState<string | null>(null);
   const [generatedTag, setGeneratedTag] = useState<PegTagData | null>(null);
   const [finalPriceOverride, setFinalPriceOverride] = useState<number | null>(null);
   const [finalPriceInput, setFinalPriceInput] = useState("");
@@ -696,12 +702,29 @@ export function Calculator({
     includeVat: boolean;
     useBrandedTag: boolean;
     priceNegotiable: boolean;
+    productImagePath?: string | null;
+    quantityTiers?: Array<{ min_qty: number; max_qty: number | null; unit_price_peg: number }>;
   } | null>(null);
 
   // 🔒 SECURITY: Anti-Bot State
   const [showCaptcha, setShowCaptcha] = useState(false);
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaProblem, setCaptchaProblem] = useState({ q: "", a: 0 });
+
+  const handleProductImageChange = useCallback((file: File | null) => {
+    setProductImageFile(file);
+    setProductImagePreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
+    });
+  }, []);
+  const handleProductImageClear = useCallback(() => {
+    setProductImageFile(null);
+    setProductImagePreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }, []);
 
   useEffect(() => {
     setMounted(true);
@@ -997,11 +1020,50 @@ export function Calculator({
       tierConfig.durationMax,
     );
 
+    setIsGenerating(true);
+    let productImagePath: string | null = null;
+    try {
+      if (productImageFile) {
+        if (productImageFile.size > PRODUCT_IMAGE_MAX_MB * 1024 * 1024) {
+          toast.error(`Image must be under ${PRODUCT_IMAGE_MAX_MB}MB.`);
+          setIsGenerating(false);
+          return;
+        }
+        const formData = new FormData();
+        formData.append("file", productImageFile);
+        const uploadResult = await uploadProductImageAction(formData);
+        if (!uploadResult.success) {
+          toast.error(uploadResult.message);
+          setIsGenerating(false);
+          return;
+        }
+        productImagePath = uploadResult.path;
+      }
+    } catch {
+      toast.error("Image upload failed. Try again or create without an image.");
+      setIsGenerating(false);
+      return;
+    }
+
     const resolvedPaymentMethod =
       paymentMethodOverride ??
       (modeForCreate === "protected" && (tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api")
         ? "PAYSTACK"
         : "MANUAL");
+    const rate = rateForCreate as number;
+    const merchantReceives = (tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") && modeForCreate === "protected"
+      ? getMerchantReceivesFromCharge(basePrice)
+      : basePrice;
+    const multProtected = modeForCreate === "protected" ? 1.015 : 1;
+    const multVat = includeVat ? 1.075 : 1;
+    const unitPegFromPrice = merchantReceives / (Math.max(rate, 0.001) * multProtected * multVat);
+    const quantityTiersForCreate = tierConfig.hasB2B && bulkPricingEnabled && basePrice > 0 && rate > 0
+      ? [
+          { min_qty: 1, max_qty: 9, unit_price_peg: unitPegFromPrice },
+          { min_qty: 10, max_qty: null as number | null, unit_price_peg: unitPegFromPrice * 0.95 },
+        ]
+      : undefined;
+
     const createParams = {
       productName,
       costInput: totalCostVal,
@@ -1010,18 +1072,21 @@ export function Calculator({
       validityMinutes: clampedValidity,
       uiMode: modeForCreate,
       ...(paymentMethodOverride !== undefined && { paymentMethod: paymentMethodOverride }),
-      currentRate: rateForCreate as number,
+      currentRate: rate,
       pegCurrency,
       riskScore,
       includeVat,
       useBrandedTag: canChooseBranding(merchantTier) ? useBrandedTag : false,
       priceNegotiable,
+      ...(productImagePath != null && { productImagePath }),
+      ...(quantityTiersForCreate && { quantityTiers: quantityTiersForCreate }),
     };
 
     // Paystack selected but not configured: tell user to configure in Settings; do not create tag.
     if (resolvedPaymentMethod === "PAYSTACK" && !paystackConfigured) {
       toast.error("Configure Paystack in Settings to create Paystack tags.");
       onOpenSettings?.();
+      setIsGenerating(false);
       return;
     }
 
@@ -1030,6 +1095,7 @@ export function Calculator({
       toast.info("Add your bank account to create this manual tag. It will be saved for future tags too.");
       setPendingCreateAfterBankDetails(createParams);
       setShowBankDetailsRequired(true);
+      setIsGenerating(false);
       return;
     }
 
@@ -1037,10 +1103,10 @@ export function Calculator({
     if (!hasBankDetails) {
       toast.info("Add your bank account to create tags.");
       setShowBankDetailsRequired(true);
+      setIsGenerating(false);
       return;
     }
 
-    setIsGenerating(true);
     try {
       const result = await createPegTagAction(createParams);
 
@@ -1076,6 +1142,8 @@ export function Calculator({
     pegCurrency,
     includeVat,
     useBrandedTag,
+    bulkPricingEnabled,
+    basePrice,
     merchantTier,
     showCaptcha,
     captchaAnswer,
@@ -1088,6 +1156,7 @@ export function Calculator({
     initCaptcha,
     hasBankDetails,
     paystackConfigured,
+    productImageFile,
   ]);
 
   if (generatedTag) {
@@ -1262,20 +1331,27 @@ export function Calculator({
             </span>
           )}
         </div>
-        {(tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") && uiMode === "protected" && (
+        {(tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") && uiMode === "protected" && pegCurrency !== "NGN" && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 flex items-start gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-emerald-800 font-medium leading-relaxed">
-              FX Protected keeps you covered when the market moves. We use live market rates so your cost stays locked and your margin stays safe. Choose how you earn, set your safe price, and share. When rates move enough to matter, we'll let you know so you can adjust price on your active tags if movement is unfavorable.
+              FX Protected keeps you covered when the exchange rate moves against you. It protects your profit margin and replacement cost (so you can restock).
             </p>
           </div>
         )}
         {(tierConfig.paymentMethod === "paystack" || tierConfig.paymentMethod === "api") && uiMode === "manual" && (
           <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 flex items-start gap-2">
             <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <p className="text-[11px] text-amber-800 font-medium leading-relaxed">
-              Unprotected: The FX rate is used at creation but not locked to live market rates. Your Naira price can move with the market. Use FX Protected for automatic rate locking.
-            </p>
+            <div className="space-y-1">
+              <p className="text-[11px] text-amber-800 font-medium leading-relaxed">
+                Unprotected does not keep you covered when the exchange rate moves against you. Your profit margin and replacement cost are at risk (restocking may cost more).
+              </p>
+              {totalCost > 0 && effectiveRate > 0 && totalCost * effectiveRate >= 500_000 && (
+                <p className="text-[11px] text-amber-900 font-semibold leading-relaxed">
+                  For high-ticket items (e.g. over ₦500k), FX Protected is especially recommended so the rate is protected and you can accept Paystack.
+                </p>
+              )}
+            </div>
           </div>
         )}
         {tierConfig.paymentMethod === "manual" && (
@@ -1289,45 +1365,15 @@ export function Calculator({
       </div>
 
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+        <h2 className="text-xs font-black uppercase text-slate-500 tracking-widest">Core</h2>
         <CalculatorFXSection
           pegCurrency={pegCurrency}
           setPegCurrency={setPegCurrency}
           uiMode={uiMode}
           oracle={oracle}
-          pctChange={effectivePctChange}
           lastFetch={oracle.lastFetch}
           manualRate={manualRate}
           setManualRate={setManualRate}
-          devControls={
-            showDevPctChangeControls ? (
-              <>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                  Sample (one at a time):
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setDevPctOverride(0.02)}
-                  className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-100"
-                >
-                  +0.02%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDevPctOverride(-0.01)}
-                  className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700 hover:bg-red-100"
-                >
-                  −0.01%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDevPctOverride(null)}
-                  className="rounded-md border border-slate-200 bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500 hover:bg-slate-200"
-                >
-                  Clear
-                </button>
-              </>
-            ) : undefined
-          }
         />
 
         {effectivePctChange != null &&
@@ -1360,23 +1406,64 @@ export function Calculator({
           pegCurrency={pegCurrency}
         />
 
-        <CalculatorVatSection includeVat={includeVat} setIncludeVat={setIncludeVat} />
+        {/* Phase 4: Advanced — collapsible (VAT, branding, negotiable, product image) */}
+        <div className="border-t border-slate-200 pt-4">
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen(!advancedOpen)}
+            className="flex w-full items-center justify-between gap-2 text-left rounded-lg hover:bg-slate-50/80 py-2 -mx-1 px-1 transition-colors"
+          >
+            <div>
+              <h3 className="text-xs font-black uppercase text-slate-500 tracking-widest">Advanced</h3>
+              <p className="text-[10px] text-slate-400 mt-0.5 font-medium">VAT · Branding · Negotiable{tierConfig.hasB2B ? " · Bulk" : ""} · Product image</p>
+            </div>
+            {advancedOpen ? (
+              <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+            )}
+          </button>
+          {advancedOpen && (
+            <div className="mt-4 space-y-4">
+              <CalculatorProductImageSection
+                productImageFile={productImageFile}
+                productImagePreviewUrl={productImagePreviewUrl}
+                onFileChange={handleProductImageChange}
+                onClear={handleProductImageClear}
+              />
 
-        <CalculatorBrandingSection
-          useBrandedTag={useBrandedTag}
-          setUseBrandedTag={setUseBrandedTag}
-          merchantTier={merchantTier}
-          hasBranding={!!(customLogo || businessName?.trim())}
-        />
+              <CalculatorVatSection includeVat={includeVat} setIncludeVat={setIncludeVat} />
 
-        <CalculatorPriceNegotiableSection
-          priceNegotiable={priceNegotiable}
-          setPriceNegotiable={setPriceNegotiable}
-        />
+              <CalculatorBrandingSection
+                useBrandedTag={useBrandedTag}
+                setUseBrandedTag={setUseBrandedTag}
+                merchantTier={merchantTier}
+                hasBranding={!!(customLogo || businessName?.trim())}
+              />
+
+              <CalculatorPriceNegotiableSection
+                priceNegotiable={priceNegotiable}
+                setPriceNegotiable={setPriceNegotiable}
+              />
+
+              {tierConfig.hasB2B && (
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                  <div>
+                    <Label htmlFor="bulk-toggle" className="text-xs font-bold text-slate-700">Bulk / wholesale pricing</Label>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Buyer selects quantity; 1–9 at retail, 10+ at 5% off. Growth only.
+                    </p>
+                  </div>
+                  <Switch id="bulk-toggle" checked={bulkPricingEnabled} onCheckedChange={setBulkPricingEnabled} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {totalCost > 0 && effectiveRate > 0 && (
           <p className="text-[10px] text-slate-500">
-            It will cost you <span className="text-sm font-bold text-slate-700">{formatNaira(pegCurrency === "NGN" ? totalCost : totalCost * getEffectiveRate(effectiveRate, uiMode === "protected"))}</span> to replace this item{uiMode === "protected" && pegCurrency !== "NGN" ? " (FX protected: rate includes 1.5% buffer)" : ""}.
+            It will cost you <span className="text-sm font-bold text-slate-700">{formatNaira(pegCurrency === "NGN" ? totalCost : totalCost * getEffectiveRate(effectiveRate, uiMode === "protected"))}</span> to replace this item.
           </p>
         )}
         <CalculatorValiditySection
@@ -1450,9 +1537,6 @@ export function Calculator({
               Cost (₦): {formatNaira(Math.round(totalCost * getEffectiveRate(effectiveRate, uiMode === "protected")))}
               {" · "}
               Profit (₦): {formatNaira(computeProfitNaira(isPaystackPriceDisplay ? getMerchantReceivesFromCharge(basePrice) : basePrice, totalCost, effectiveRate, uiMode === "protected", marginMode))}
-              {uiMode === "protected" && pegCurrency !== "NGN" && (
-                <span className="text-slate-400"> (rate includes 1.5% buffer)</span>
-              )}
             </p>
           )}
           {totalCost > 0 && (() => {
@@ -1522,7 +1606,7 @@ export function Calculator({
                 handleGenerate("protected", "PAYSTACK");
               }}
               disabled={tierConfig.paymentMethod === "manual"}
-              aria-label="Pay with Paystack - buyer pays instantly, one tap to verify"
+                  aria-label="Online payment (via Paystack) - buyer pays instantly, one tap to verify"
               className={cn(
                 "w-full flex items-start gap-3 p-4 rounded-xl border-2 text-left transition-all",
                 tierConfig.paymentMethod === "manual"

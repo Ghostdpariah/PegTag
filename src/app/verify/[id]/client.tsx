@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { uploadManualProofAction, verifyLockPaymentAction, startLockValidityAction, claimManualPaidAction } from "@/app/actions/verify";
+import { uploadManualProofAction, verifyLockPaymentAction, startLockValidityAction, claimManualPaidAction, updateLockQuantityAction } from "@/app/actions/verify";
 import { submitPriceRequestAction, getNegotiationStatusAction } from "@/app/actions/negotiation";
 import { logPaymentStartAction } from "@/app/actions/analytics";
 import { PegTagLogo } from "@/components/PegTagLogo";
@@ -95,7 +95,7 @@ function PaystackPaymentButton({
         ) : (
           <CreditCard className="w-5 h-5" />
         )}{" "}
-        {isVerifying ? "Verifying..." : "Pay with Paystack"}
+        {isVerifying ? "Verifying..." : "Pay online"}
       </span>
       <ShieldCheck className="w-5 h-5 text-green-400" />
     </Button>
@@ -119,20 +119,31 @@ function generateBuyerRiskScore(): number {
   return score;
 }
 
+const EMPTY_MERCHANT_FOR_FLAGS = {
+  integrity_status: null,
+  paystack_public_key: null,
+  bank_name: null,
+  bank_account_number: null,
+  bank_account_name: null,
+} as const;
+
 export default function VerifyClient({
   lockData,
   isClaimer = true,
 }: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- lock shape varies from DB; validated before use
   lockData: any;
   isClaimer?: boolean;
 }) {
-  const [validUntil, setValidUntil] = useState(lockData.valid_until);
+  const [validUntil, setValidUntil] = useState(
+    () => (typeof lockData?.valid_until === "string" ? lockData.valid_until : "2099-12-31T23:59:59Z"),
+  );
   const validityNotStarted = isValidityNotStarted(validUntil);
   const [timeLeft, setTimeLeft] = useState<string>("");
   const [isExpired, setIsExpired] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isStartingValidity, setIsStartingValidity] = useState(false);
-  const [currentStatus, setCurrentStatus] = useState(lockData.status);
+  const [currentStatus, setCurrentStatus] = useState(lockData?.status ?? "ACTIVE");
   const [buyerCaptchaPassed, setBuyerCaptchaPassed] = useState(false);
   const [showBuyerCaptcha, setShowBuyerCaptcha] = useState(false);
   const [captchaProblem, setCaptchaProblem] = useState({ q: "", a: 0 });
@@ -148,35 +159,19 @@ export default function VerifyClient({
   const [buyerConfirmedPaid, setBuyerConfirmedPaid] = useState(false);
   const [showDonePayingView, setShowDonePayingView] = useState(false);
   const [isClaimingPaid, setIsClaimingPaid] = useState(false);
+  const [displayFinalPrice, setDisplayFinalPrice] = useState<number>(Number(lockData?.final_price) || 0);
+  const [displayQuantity, setDisplayQuantity] = useState<number>(Number(lockData?.quantity) || 1);
+  const [isUpdatingQuantity, setIsUpdatingQuantity] = useState(false);
+  const [, setProofGraceTick] = useState(0);
 
   const router = useRouter();
   const merchant = lockData?.merchants;
   const tag = lockData?.tags;
 
-  if (!lockData || !merchant || !tag) {
-    return (
-      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans">
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-10 text-center border border-slate-200/80">
-          <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-900">Invalid or expired tag</h2>
-          <p className="text-sm text-slate-500 mt-2">This price tag may have been removed. Ask the merchant for a new link.</p>
-        </div>
-      </main>
-    );
-  }
-
-  const priceNegotiable = lockData.price_negotiable === true;
-  // payment_method set at tag creation: MANUAL = bank details + upload after lock; PAYSTACK = Paystack button after lock
-  const lockPaymentMethod = normalizeLockPaymentMethod(lockData.payment_method);
+  const lockPaymentMethod = normalizeLockPaymentMethod(lockData?.payment_method as string | null | undefined);
   const paymentFlags = getVerifyPaymentFlags({
     lockPaymentMethod,
-    merchant: {
-      integrity_status: merchant.integrity_status,
-      paystack_public_key: merchant.paystack_public_key,
-      bank_name: merchant.bank_name,
-      bank_account_number: merchant.bank_account_number,
-      bank_account_name: merchant.bank_account_name,
-    },
+    merchant: merchant ?? EMPTY_MERCHANT_FOR_FLAGS,
   });
   const {
     showManualUpload,
@@ -186,8 +181,6 @@ export default function VerifyClient({
     isRestricted,
   } = paymentFlags;
 
-  // Allow proof upload for 24h after payment window expires (buyer paid but forgot to upload)
-  const [tick, setTick] = useState(0);
   const proofGraceEndMs = validUntil ? new Date(validUntil).getTime() + PROOF_GRACE_MS : 0;
   const now = Date.now();
   const withinProofGracePeriod =
@@ -198,14 +191,8 @@ export default function VerifyClient({
       : 0;
   const canUploadProof = showManualUpload && (!isExpired || withinProofGracePeriod);
 
-  useEffect(() => {
-    if (!withinProofGracePeriod) return;
-    const id = setInterval(() => setTick((t) => t + 1), 60 * 1000);
-    return () => clearInterval(id);
-  }, [withinProofGracePeriod]);
-
   const buyerRiskScore = typeof window !== "undefined" ? generateBuyerRiskScore() : 10;
-  const lockRiskSnapshot = Number(lockData.risk_score_snapshot ?? 10);
+  const lockRiskSnapshot = Number(lockData?.risk_score_snapshot ?? 10);
   const isHighValueLock = lockRiskSnapshot > 30;
   const needsBuyerCaptcha = (buyerRiskScore > 30 || isHighValueLock) && !buyerCaptchaPassed;
 
@@ -217,12 +204,6 @@ export default function VerifyClient({
     setShowBuyerCaptcha(true);
   };
 
-  useEffect(() => {
-    if (typeof window !== "undefined" && (generateBuyerRiskScore() > 30 || lockRiskSnapshot > 30)) {
-      initBuyerCaptcha();
-    }
-  }, [lockRiskSnapshot]);
-
   const verifyBuyerCaptcha = () => {
     if (parseInt(captchaAnswer) === captchaProblem.a) {
       setBuyerCaptchaPassed(true);
@@ -233,21 +214,34 @@ export default function VerifyClient({
     }
   };
 
-  // Manifesto II.1: Scan is read-only. No database writes on QR scan.
+  useEffect(() => {
+    if (!withinProofGracePeriod) return;
+    const id = setInterval(() => setProofGraceTick((t) => t + 1), 60 * 1000);
+    return () => clearInterval(id);
+  }, [withinProofGracePeriod]);
 
-  // When lock is EXPIRED from server, show expired state
+  useEffect(() => {
+    if (typeof window !== "undefined" && (generateBuyerRiskScore() > 30 || lockRiskSnapshot > 30)) {
+      initBuyerCaptcha();
+    }
+  }, [lockRiskSnapshot]);
+
+  useEffect(() => {
+    if (lockData?.final_price != null) setDisplayFinalPrice(Number(lockData.final_price));
+    if (lockData?.quantity != null) setDisplayQuantity(Number(lockData.quantity));
+  }, [lockData?.id, lockData?.final_price, lockData?.quantity]);
+
   useEffect(() => {
     if (currentStatus === "EXPIRED") setIsExpired(true);
   }, [currentStatus]);
 
-  // Countdown Timer Logic (only when validity has started)
   useEffect(() => {
     if (currentStatus !== "ACTIVE" || validityNotStarted) return;
 
     const interval = setInterval(() => {
-      const now = new Date().getTime();
+      const nowMs = new Date().getTime();
       const until = new Date(validUntil).getTime();
-      const distance = until - now;
+      const distance = until - nowMs;
 
       if (distance < 0) {
         clearInterval(interval);
@@ -263,6 +257,20 @@ export default function VerifyClient({
     }, 1000);
     return () => clearInterval(interval);
   }, [validUntil, currentStatus, validityNotStarted]);
+
+  if (!lockData || !merchant || !tag) {
+    return (
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-10 text-center border border-slate-200/80">
+          <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-slate-900">Invalid or expired tag</h2>
+          <p className="text-sm text-slate-500 mt-2">This price tag may have been removed. Ask the merchant for a new link.</p>
+        </div>
+      </main>
+    );
+  }
+
+  const priceNegotiable = lockData.price_negotiable === true;
 
   // Handle File Upload (Manual Proof)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -374,8 +382,28 @@ export default function VerifyClient({
 
   const tagRow = tag == null ? null : Array.isArray(tag) ? tag[0] : tag;
   const productName = (tagRow as { product_name?: string } | null)?.product_name ?? "Item";
+  const quantityTiers = (tagRow as { quantity_tiers?: Array<{ min_qty: number; max_qty: number | null; unit_price_peg: number }> } | null)?.quantity_tiers ?? null;
+  const hasQuantityTiers = Array.isArray(quantityTiers) && quantityTiers.length > 0;
   const lockShortId = lockData?.id?.split("-").pop() ?? "";
   const contactWhatsapp = (merchant as { contact_whatsapp?: string | null } | null)?.contact_whatsapp?.trim() || null;
+
+  const handleQuantityChange = async (qty: number) => {
+    if (!hasQuantityTiers || !lockData?.id || qty < 1 || !validityNotStarted) return;
+    setIsUpdatingQuantity(true);
+    try {
+      const result = await updateLockQuantityAction(lockData.id, qty);
+      if (result.success && "finalPrice" in result) {
+        setDisplayFinalPrice(result.finalPrice);
+        setDisplayQuantity(result.quantity);
+      } else {
+        toast.error(typeof result === "object" && "message" in result ? result.message : "Failed to update quantity.");
+      }
+    } catch {
+      toast.error("Failed to update quantity.");
+    } finally {
+      setIsUpdatingQuantity(false);
+    }
+  };
   const buildContactMerchantUrl = () => {
     if (!contactWhatsapp) return null;
     const msg = `Hi, I just paid for ${productName} (Lock #${lockShortId}). Please let me know about delivery.`;
@@ -502,8 +530,15 @@ export default function VerifyClient({
         : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/logos/${logoUrl}`
       : null;
 
+  const showStickyLockCta = validityNotStarted && (showPaystack || showManualUpload);
+
   return (
-    <main className="min-h-screen bg-slate-100 flex flex-col items-center py-10 sm:py-14 px-4 font-sans">
+    <main
+      className={cn(
+        "min-h-screen bg-slate-100 flex flex-col items-center py-6 sm:py-10 px-4 font-sans pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]",
+        showStickyLockCta && "pb-28 md:pb-[max(2rem,env(safe-area-inset-bottom))]",
+      )}
+    >
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden">
         {/* Brand header — PegTag or merchant color */}
         <div
@@ -533,10 +568,30 @@ export default function VerifyClient({
               </div>
             )}
             <p className="text-[10px] font-bold uppercase tracking-widest break-words max-w-full text-white/90">
-              {merchant.business_name ? `${merchant.business_name} · ${tag.product_name}` : tag.product_name}
+              {merchant.business_name ? `${merchant.business_name} · ${(tagRow as { product_name?: string })?.product_name ?? "Item"}` : (tagRow as { product_name?: string })?.product_name ?? "Item"}
             </p>
+            {hasQuantityTiers && validityNotStarted && (
+              <div className="flex items-center justify-center gap-2 mt-3">
+                <Label className="text-white/90 text-[10px] font-semibold uppercase">Qty</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={displayQuantity}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    if (!Number.isNaN(v) && v >= 1) setDisplayQuantity(v);
+                  }}
+                  onBlur={() => {
+                    if (displayQuantity >= 1) handleQuantityChange(displayQuantity);
+                  }}
+                  disabled={isUpdatingQuantity}
+                  className="w-20 h-11 text-center font-bold bg-white/20 text-white border-white/30 rounded-lg text-base min-h-[44px]"
+                />
+                {isUpdatingQuantity && <Loader2 className="w-4 h-4 animate-spin text-white/80" />}
+              </div>
+            )}
             <h1 className="text-3xl sm:text-4xl font-black tabular-nums tracking-tight font-sans w-full text-white">
-              {formatNaira(lockData.final_price)}
+              {formatNaira(hasQuantityTiers ? displayFinalPrice : lockData.final_price)}
             </h1>
             <div className="flex items-center justify-center gap-1.5 text-[10px] font-medium text-white/80">
               <Receipt className="w-3.5 h-3.5 shrink-0" />
@@ -612,14 +667,25 @@ export default function VerifyClient({
               </Button>
             </div>
           )}
-          <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest text-center mb-4">
+          <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest text-center mb-1">
             {validityNotStarted
               ? "Start payment"
               : showPaystack && showManualUpload
                 ? "Payment method"
                 : showPaystack
-                  ? "Pay with Paystack"
+                  ? "Online payment"
                   : "Bank transfer"}
+          </p>
+          {validityNotStarted && (
+            <p className="text-[11px] text-slate-600 text-center mb-3 px-2">
+              This price may be updated if the exchange rate moves against the merchant before you lock. This protects the merchant&apos;s profit margin and replacement cost (ability to restock). <strong>Lock and pay</strong> to secure this price <strong>NOW</strong> for your payment window.
+            </p>
+          )}
+          <p className="text-[11px] text-slate-500 text-center mb-4">
+            Pay the exact amount; if paying by transfer, upload your receipt so the merchant can confirm quickly.
+          </p>
+          <p className="text-[10px] text-slate-400 text-center mb-4">
+            Uploading fake receipts or claiming you paid when you haven&apos;t will hurt your standing; merchants are protected.
           </p>
 
           <div className="space-y-5 min-h-0">
@@ -766,7 +832,7 @@ export default function VerifyClient({
                     <AlertDialogHeader>
                       <AlertDialogTitle>Lock and pay?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        You&apos;re about to start your {lockData.validity_minutes ?? "X"}-minute payment window at {formatNaira(lockData.final_price)}.
+                        You&apos;re about to start your {lockData.validity_minutes ?? "X"}-minute payment window at {formatNaira(hasQuantityTiers ? displayFinalPrice : lockData.final_price)}.
                         {showManualUpload
                           ? " Account details will appear and you must transfer within the window, then upload your receipt."
                           : " Complete payment before time runs out."}
@@ -799,7 +865,7 @@ export default function VerifyClient({
             {!validityNotStarted && showPaystack && (
               <PaystackPaymentButton
                 lockId={lockData.id}
-                amount={Math.round(Number(lockData.final_price) * 100)}
+                amount={Math.round(Number(hasQuantityTiers ? displayFinalPrice : lockData.final_price) * 100)}
                 publicKey={(merchant.paystack_public_key || "").trim()}
                 disabled={isExpired || needsBuyerCaptcha || isVerifyingPayment}
                 isVerifying={isVerifyingPayment}
@@ -929,6 +995,23 @@ export default function VerifyClient({
           )}
         </div>
       </div>
+
+      {/* Phase 6 mobile: sticky Lock & pay CTA — thumb-reachable on scroll */}
+      {showStickyLockCta && (
+        <div
+          className="fixed bottom-0 left-0 right-0 z-40 px-4 py-3 bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+          aria-label="Lock and pay"
+        >
+          <Button
+            onClick={() => setShowLockConfirm(true)}
+            disabled={isStartingValidity || needsBuyerCaptcha}
+            className="w-full h-14 min-touch bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-base"
+          >
+            {isStartingValidity ? <Loader2 className="w-5 h-5 animate-spin" /> : <Clock className="w-5 h-5 shrink-0" />}
+            <span className="ml-2">Lock price for {lockData.validity_minutes ?? "X"} min</span>
+          </Button>
+        </div>
+      )}
     </main>
   );
 }

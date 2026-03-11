@@ -30,6 +30,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+const TRUST_POLICY_COPY =
+  "If the buyer uploads fake proof or never uploads proof, you are not penalized. Disputes only count when you reject a fair claim.";
+
 export default function DisputesClient({
   locks,
   merchantId,
@@ -100,6 +103,16 @@ export default function DisputesClient({
             </p>
           </div>
         )}
+        {/* Phase 1: Trust policy strip */}
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden />
+          <div>
+            <p className="text-xs font-semibold text-emerald-900">Your protection</p>
+            <p className="text-sm text-emerald-800 mt-0.5 leading-relaxed">
+              {TRUST_POLICY_COPY}
+            </p>
+          </div>
+        </div>
       </div>
 
       {pendingLocks.length === 0 ? (

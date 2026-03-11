@@ -18,7 +18,7 @@ const HELP_SUBJECT = "PegTag Help Request";
 const faqs = [
   {
     q: "How do I create a price tag?",
-    a: "Sign in, go to Create (or Dashboard → New Tag). Enter your product name, cost, margin, and choose manual or Paystack. Set whether the price is negotiable, then generate. Share the link or QR with your buyer.",
+    a: "Sign in, go to Create (or Dashboard → New Tag). Enter your product name, cost, profit margin, and choose manual or Paystack. Set whether the price is negotiable, then generate. Share the link or QR with your buyer.",
   },
   {
     q: "What do On cost and On price mean?",
@@ -31,6 +31,18 @@ const faqs = [
   {
     q: "How does price negotiation work?",
     a: "If you created a tag as negotiable, the buyer can propose a different price and add an optional note. We send you an email and show the request in your dashboard (Alerts). You can Accept (tag price updates) or Reject. We send the buyer an email when you respond so they know to check the tag again. After that, they can lock and pay at the current price or submit another proposal.",
+  },
+  {
+    q: "How does auto-refresh protect me from exchange rate volatility?",
+    a: "When you enable auto-refresh rules, PegTag checks your unlocked FX tags against the current exchange rate on a schedule. If the rate has moved against you beyond your threshold, we automatically update the tag’s price using your existing cost and profit margin. We only ever move the price up (never down when Naira strengthens), so your profit margin and replacement cost stay protected. Once a buyer locks, their price is fixed for their payment window; they also see a clear note on the verify page that the amount may update until they lock.",
+  },
+  {
+    q: "What is my store link and how do buyers see my items?",
+    a: "Your store link is a single URL like pegtag.io/s/yourname that you set from Dashboard → Brand Settings (Store link). Buyers who open it see your store name, short description, trust badge, and all active tags that are still valid. You can paste this link in your Instagram bio or share it anywhere you want buyers to see everything you have ready for sale.",
+  },
+  {
+    q: "What B2B features are available (invoices, quantity tiers, VAT)?",
+    a: "On the Growth plan you get B2B tools: quantity tiers (set min/max quantity and unit price so buyers see bulk pricing on the verify page), formal invoices for paid orders, and VAT/tax settings (optional VAT number and business address in Brand Settings for FIRS compliance). Invoices are generated for completed payments; quantity tiers are set when you create a tag in the calculator.",
   },
   {
     q: "Manual vs Paystack — what's the difference?",

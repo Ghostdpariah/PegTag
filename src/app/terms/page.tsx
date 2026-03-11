@@ -33,7 +33,7 @@ export default function TermsPage() {
       title: "3. Oracle & Pricing Accuracy",
       icon: Scale,
       content:
-        "Our system utilizes a consensus of multiple independent FX sources to calculate 'True Rates'. While we apply safety buffers for slippage protection, PegTag does not guarantee that the locked price will perfectly match every specific liquidity source at lock expiry or payment.",
+        "Our system utilizes a consensus of multiple independent FX sources to calculate 'True Rates'. While we apply safety buffers for slippage protection, PegTag does not guarantee that the protected price will perfectly match every specific liquidity source at lock expiry or payment.",
     },
     {
       title: "4. Integrity & Anti-Griefing",

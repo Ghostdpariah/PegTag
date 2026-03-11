@@ -3,6 +3,7 @@
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendBuyerLockedPriceEmail, sendManualProofUploadedMerchantEmail } from "@/lib/mail";
+import { getPaystackChargeAmount } from "@/lib/paystack-fee";
 
 /** Cookie name for claimer (buyer who started validity). Reduces disputes: only claimer can pay. */
 const CLAIMER_COOKIE_NAME = "pegtag_claim";
@@ -92,6 +93,74 @@ export async function startLockValidityAction(lockId: string): Promise<
   if (row?.valid_until) return { success: true, validUntil: row.valid_until };
   return { success: false, message: "Lock not found." };
 }
+
+/** B2B: Update lock quantity and final_price from tag quantity_tiers. Lock must be ACTIVE. */
+export async function updateLockQuantityAction(
+  lockId: string,
+  quantity: number
+): Promise<
+  { success: true; finalPrice: number; quantity: number } | { success: false; message: string }
+> {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return { success: false, message: "Quantity must be at least 1." };
+  }
+  const lockIdResult = lockIdSchema.safeParse(lockId);
+  if (!lockIdResult.success) {
+    return { success: false, message: lockIdResult.error.issues[0]?.message ?? "Invalid lock ID." };
+  }
+
+  const { data: lock } = await supabaseAdmin
+    .from("price_locks")
+    .select("id, status, tag_id, fx_rate_snapshot, includes_vat, payment_method")
+    .eq("id", lockId)
+    .single();
+
+  if (!lock || lock.status !== "ACTIVE") {
+    return { success: false, message: "Lock not found or not active." };
+  }
+
+  const { data: tag } = await supabaseAdmin
+    .from("tags")
+    .select("quantity_tiers")
+    .eq("id", lock.tag_id)
+    .single();
+
+  const tiers = (tag?.quantity_tiers as Array<{ min_qty: number; max_qty: number | null; unit_price_peg: number }> | null) ?? [];
+  if (tiers.length === 0) {
+    return { success: false, message: "This tag has no quantity tiers." };
+  }
+
+  const sorted = [...tiers].sort((a, b) => a.min_qty - b.min_qty);
+  const tier = sorted.find(
+    (t) => quantity >= t.min_qty && (t.max_qty == null || quantity <= t.max_qty)
+  );
+  if (!tier) {
+    return { success: false, message: "Invalid quantity for this tag's tiers." };
+  }
+
+  const rate = Number(lock.fx_rate_snapshot ?? 0);
+  if (!rate || rate <= 0) return { success: false, message: "Invalid rate on lock." };
+
+  let base = quantity * tier.unit_price_peg * rate;
+  if (lock.includes_vat) base *= 1.075;
+  const baseRounded = Math.round(base);
+  const finalPrice =
+    lock.payment_method === "PAYSTACK"
+      ? getPaystackChargeAmount(baseRounded).amountToCharge
+      : baseRounded;
+
+  const { error } = await supabaseAdmin
+    .from("price_locks")
+    .update({ quantity, final_price: finalPrice })
+    .eq("id", lockId);
+
+  if (error) {
+    console.error("updateLockQuantity", error);
+    return { success: false, message: "Failed to update lock." };
+  }
+  return { success: true, finalPrice, quantity };
+}
+
 import crypto from "crypto";
 import { logSecurityEvent } from "@/lib/security-log";
 import { decryptPaystackSecret } from "@/lib/encryption";

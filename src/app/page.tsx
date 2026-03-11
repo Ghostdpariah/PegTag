@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "PegTag | Market-Verified Price Tags",
     description:
-      "Calculator, locked rates, analytics, one link. Secure pricing for volatile markets—built for serious merchants.",
+      "Calculator, protected FX rates, analytics, one link. Secure pricing for volatile markets—built for serious merchants.",
     url: baseUrl,
   },
 };
@@ -26,7 +26,7 @@ const jsonLd = {
   "@type": "WebApplication",
   name: "PegTag",
   description:
-    "Market-verified price tags for volatile markets. Calculator, locked rates, analytics, and one shareable link. Built for serious merchants.",
+    "Market-verified price tags for volatile markets. Calculator, protected FX rates, analytics, and one shareable link. Built for serious merchants.",
   url: baseUrl,
   applicationCategory: "BusinessApplication",
   offers: { "@type": "Offer", price: "0", priceCurrency: "NGN" },

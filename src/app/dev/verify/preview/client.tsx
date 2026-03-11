@@ -122,6 +122,12 @@ export function DevVerifyPreviewClient() {
         </div>
       </div>
       <div className="pt-24">
+        {/* Phase 1: Buyer hint — will move into verify page on promote */}
+        <div className="mx-4 mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center">
+          <p className="text-[11px] text-slate-600">
+            <strong className="text-slate-700">Phase 1 buyer hint:</strong> Uploading fake receipts or claiming you paid when you haven&apos;t will hurt your standing; merchants are protected.
+          </p>
+        </div>
         <VerifyClient key={`${mode}-${lockState}-${isClaimer}`} lockData={lockData} isClaimer={isClaimer} />
       </div>
     </div>

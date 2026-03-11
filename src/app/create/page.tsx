@@ -48,7 +48,7 @@ export default async function CreateTagPage() {
           Create Price Tag
         </h1>
         <p className="text-sm text-slate-500 font-medium">
-          Create a secure price tag for your product.
+          Core inputs always visible; Advanced (VAT, branding, negotiable) in a collapsible section.
         </p>
       </div>
 

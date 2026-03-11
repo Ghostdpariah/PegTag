@@ -1,18 +1,23 @@
 import { PegTagLogo } from "@/components/PegTagLogo";
 import { Separator } from "@/components/ui/separator";
-import Link from "next/link"; // ✅ Imported Link for routing
+import Link from "next/link";
 
-export function Footer() {
+const FOOTER_COPY = {
+  default:
+    "The intelligence-driven price infrastructure for Nigerian merchants. Create locks at live FX rates and protect your profit margins.",
+  fx: "You source abroad. We protect your price from exchange rate volatility when you tag. Buyer pays. Your profit margin stays yours. Built for Nigerian merchants who sell in Naira.",
+} as const;
+
+export function Footer({ variant = "default" }: { variant?: "default" | "fx" }) {
+  const tagline = FOOTER_COPY[variant];
   return (
     <footer className="bg-black text-white py-16">
       <div className="container mx-auto px-4 md:px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-y-12 gap-x-8 mb-12">
-          {/* Logo & Disclaimer */}
           <div className="space-y-4">
             <PegTagLogo theme="dark" size="md" />
             <p className="text-sm text-white/60 max-w-sm leading-relaxed">
-              The intelligence-driven price infrastructure for Nigerian
-              merchants. Lock prices to live FX rates and protect your margins.
+              {tagline}
             </p>
             <p className="text-[10px] text-white/40 font-medium uppercase tracking-widest mt-6">
               PegTag verifies payment provider events; it does not verify bank

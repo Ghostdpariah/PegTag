@@ -2,18 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ShieldAlert, Plus, HelpCircle, Bug } from "lucide-react";
+import { LayoutDashboard, ShieldAlert, Plus, HelpCircle, Bug, BarChart3, RefreshCw } from "lucide-react";
 import { PegTagLogo } from "@/components/PegTagLogo";
 import { cn } from "@/lib/utils";
 
-const navItems = [
+const baseNavItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/disputes", label: "Disputes", icon: ShieldAlert },
+  { href: "/dashboard/auto-refresh", label: "Volatility", icon: RefreshCw },
   { href: "/create", label: "New Tag", icon: Plus },
 ];
 
-export function DashboardSidebar() {
+export function DashboardSidebar({ showCohortAnalytics = false }: { showCohortAnalytics?: boolean }) {
   const pathname = usePathname();
+  const navItems = [
+    ...baseNavItems,
+    ...(showCohortAnalytics ? [{ href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 }] : []),
+  ];
 
   return (
     <aside className="hidden lg:flex w-20 xl:w-64 flex-col bg-[#0f172a] text-white">

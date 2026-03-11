@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PegTagCard } from "@/components/PegTagCard";
 import { DownloadReceiptButton } from "@/components/DownloadReceiptButton";
 import { AddTagToImageButton } from "@/components/AddTagToImageButton";
+import { InvoiceButton } from "@/components/InvoiceButton";
 import { formatNaira } from "@/lib/pegtag";
 import type { PegTagData } from "@/lib/pegtag";
 import type { SubscriptionTier } from "@/lib/tiers";
@@ -75,6 +76,7 @@ export default function TagViewClient({
                 useBrandedTag: tag.useBrandedTag,
               }}
             />
+            {tag.status === "PAID" && merchantTier === "growth" && <InvoiceButton lockId={tag.id} />}
             {(merchantTier === "starter" || merchantTier === "growth") && (
               <AddTagToImageButton
                 elementId="tag-receipt"

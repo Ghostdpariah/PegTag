@@ -50,6 +50,7 @@ const FEATURES_BY_TIER: Record<
     { text: "Overage: ₦100/tag", included: true },
     { text: "45 Minute Duration", included: true },
     { text: "Analytics + Audit Export", included: true },
+    { text: "B2B Invoices & Bulk Pricing", included: true },
     { text: "Full Data Export", included: false },
     { text: "API Access", included: false },
     { text: "Priority Support", included: true },

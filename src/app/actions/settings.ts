@@ -48,6 +48,9 @@ export async function updateMerchantSettingsAction(formData: FormData) {
     const businessName = formData.get("businessName") as string | null;
     const profileSlugRaw = (formData.get("profileSlug") as string)?.trim() || null;
     const contactWhatsappRaw = (formData.get("contactWhatsapp") as string)?.trim() || null;
+    const storeBlurbRaw = (formData.get("storeBlurb") as string)?.trim() || null;
+    const vatNumberRaw = (formData.get("vatNumber") as string)?.trim() || null;
+    const businessAddressRaw = (formData.get("businessAddress") as string)?.trim() || null;
     const paystackPublicKey = (formData.get("paystackPublicKey") as string)?.trim() || null;
     const paystackSecretKey = (formData.get("paystackSecretKey") as string)?.trim() || null;
     const logoField = formData.get("logo");
@@ -119,6 +122,14 @@ export async function updateMerchantSettingsAction(formData: FormData) {
     if (canEditBusinessName) updateData.business_name = businessName?.trim() || null;
     if (profileSlugRaw !== null) updateData.profile_slug = profileSlug;
     if (contactWhatsappRaw !== null) updateData.contact_whatsapp = contactWhatsapp;
+    // Store blurb: short description for /s/[slug] (Phase 1). Max 200 chars.
+    if (storeBlurbRaw !== null) {
+      const blurb = storeBlurbRaw.length > 200 ? storeBlurbRaw.slice(0, 200) : storeBlurbRaw;
+      updateData.store_blurb = blurb || null;
+    }
+    // B2B: VAT number and business address for invoices (Growth only)
+    if ((tier === "growth") && vatNumberRaw !== null) updateData.vat_number = vatNumberRaw.length > 0 ? vatNumberRaw : null;
+    if ((tier === "growth") && businessAddressRaw !== null) updateData.business_address = businessAddressRaw.length > 0 ? businessAddressRaw : null;
     if (canEditPaystackKey && !isFreeTier) {
       const hasPublic = !!paystackPublicKey;
       const hasSecret = !!paystackSecretKey;

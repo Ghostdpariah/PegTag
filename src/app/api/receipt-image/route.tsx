@@ -176,7 +176,7 @@ export async function POST(req: NextRequest) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", marginLeft: 16 }}>
               <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: "0.1em", opacity: 0.9 }}>
-                Locked Rate
+                FX Rate
               </span>
               <span style={{ fontSize: 16, fontWeight: 700 }}>
                 ₦{displayRate.toLocaleString()}

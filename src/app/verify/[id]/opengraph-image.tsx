@@ -134,7 +134,7 @@ export default async function Image(props: Props) {
               color: "#64748b",
             }}
           >
-            Locked price
+            Price
           </span>
           <span
             style={{

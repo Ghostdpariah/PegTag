@@ -2,42 +2,32 @@
 import { motion } from "framer-motion";
 import { QrCode, Share2, CreditCard, ShieldCheck } from "lucide-react";
 
-const steps = [
-  {
-    icon: QrCode,
-    title: "Create a Tag",
-    description:
-      "Enter your inputs. Our calculator does the rest. Create your verified tag.",
-    step: "01",
-  },
-  {
-    icon: Share2,
-    title: "Share the Tag",
-    description:
-      "Share tags and look professional. Use branded tags or add the tag to your product images.",
-    step: "02",
-  },
-  {
-    icon: CreditCard,
-    title: "Buyer Locks & Pays",
-    description:
-      "Buyer opens the link or scans tag, shows payment intent (locks), and pays within lock validity period.",
-    step: "03",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Verified",
-    description:
-      "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.",
-    step: "04",
-  },
-];
+const STEPS = {
+  default: [
+    { icon: QrCode, title: "Create a Tag", description: "Enter your inputs. Our calculator does the rest. Create your verified tag.", step: "01" },
+    { icon: Share2, title: "Share the Tag", description: "Share tags and look professional. Use branded tags or add the tag to your product images.", step: "02" },
+    { icon: CreditCard, title: "Buyer Locks & Pays", description: "Buyer opens the link or scans tag, shows payment intent (locks), and pays within lock validity period.", step: "03" },
+    { icon: ShieldCheck, title: "Verified", description: "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.", step: "04" },
+  ],
+  fx: [
+    { icon: QrCode, title: "Set Your Price", description: "Enter your cost and profit margin. Our infrastructure reads the live exchange rate and sets a protected price for the current market.", step: "01" },
+    { icon: Share2, title: "One Link, Price Under Control", description: "Share the tag. Buyer sees a professional Naira quote, while auto-refresh rules and volatility alerts keep the price aligned with the market.", step: "02" },
+    { icon: CreditCard, title: "Buyer Locks & Pays", description: "Buyer opens the link, locks the price (starts their payment window), and pays. They see a clear note that the amount may update until they lock.", step: "03" },
+    { icon: ShieldCheck, title: "You Get Paid. Margin Intact.", description: "Payment confirmed. Your profit margin and replacement cost stay protected—even when the exchange rate has been moving.", step: "04" },
+  ],
+} as const;
 
-export function HowItWorks() {
+const SECTION_COPY = {
+  default: { label: "How It Works", title: "Four Steps to Price Certainty" },
+  fx: { label: "The Story", title: "From Your Cost to Paid—No Surprises" },
+} as const;
+
+export function HowItWorks({ variant = "default" }: { variant?: "default" | "fx" }) {
+  const steps = STEPS[variant];
+  const section = SECTION_COPY[variant];
   return (
     <section id="how-it-works" className="py-24 md:py-32 bg-secondary/50">
       <div className="container mx-auto px-4 md:px-6">
-        {/* Optimized Header Animation */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -46,10 +36,10 @@ export function HowItWorks() {
           className="text-center mb-16"
         >
           <span className="text-xs font-black uppercase tracking-widest text-primary">
-            How It Works
+            {section.label}
           </span>
           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
-            Four Steps to Price Certainty
+            {section.title}
           </h2>
         </motion.div>
 

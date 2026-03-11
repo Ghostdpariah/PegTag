@@ -48,3 +48,19 @@
   - `daily_snapshots` table missing — run migration `20250213000001_daily_snapshots.sql`
   - `RESEND_API_KEY` unset — required for coach/warning emails
   - Supabase connection or permission issues
+
+---
+
+## 3. Auto-refresh (optional; after update-rates)
+
+**URL**: `https://YOUR_DOMAIN/api/cron/auto-refresh`
+
+**Auth**: Same as above (Bearer, x-cron-secret, or `?secret=YOUR_CRON_SECRET`).
+
+**Schedule**: Run **after** update-rates (e.g. every 15–60 min). Uses `exchange_rates` table only (no extra paid API).
+
+**What it does**: For merchants who have enabled auto-refresh rules (Dashboard → **Volatility** or `/dashboard/auto-refresh`), refreshes **unlocked** ACTIVE tags to the current rate when:
+- **Threshold**: Rate has moved ≥ merchant’s threshold % since tag creation.
+- **Schedule**: Current time in Nigeria (WAT) is in the configured hour (e.g. 09:00 = 9:00 AM Nigerian time).
+
+**Requires**: Migration `20250231000001_merchant_auto_refresh_rules.sql` (adds `auto_refresh_enabled`, `auto_refresh_threshold_pct`, `auto_refresh_schedule_utc` on `merchants`).

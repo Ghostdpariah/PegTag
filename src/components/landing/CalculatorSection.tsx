@@ -5,7 +5,28 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-export function CalculatorSection() {
+const CALC_COPY = {
+  default: {
+    label: "The Calculator",
+    title: "Cost In, Safe Price Out",
+    description: "Enter your cost and profit margin. We apply live FX rates and protect your replacement value. One workflow. Sign up to create your first tag.",
+    cta: "Sign up to create your first tag",
+  },
+  fx: {
+    label: "The Moment It Clicks",
+    title: "Set Your Price. Margin Protected.",
+    description: "Enter your cost and profit margin. Our calculator reads the live exchange rate and sets a price that’s protected from exchange rate volatility, so what buyers see on the tag matches what you expect to receive. This is where pricing finally clicks.",
+    cta: "Create your first tag",
+  },
+} as const;
+
+export function CalculatorSection({ variant = "default" }: { variant?: "default" | "fx" }) {
+  if (variant === "fx") {
+    // FX-focused landing: temporarily hide calculator image + CTA section while copy is under review.
+    return null;
+  }
+
+  const copy = CALC_COPY[variant];
   return (
     <section id="the-calculator" className="py-24 md:py-32 bg-background">
       <div className="container mx-auto px-4 md:px-6">
@@ -17,14 +38,13 @@ export function CalculatorSection() {
           className="text-center mb-12"
         >
           <span className="text-xs font-black uppercase tracking-widest text-primary">
-            The Calculator
+            {copy.label}
           </span>
           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mt-3">
-            Cost In, Safe Price Out
+            {copy.title}
           </h2>
           <p className="text-muted-foreground mt-4 max-w-xl mx-auto text-base">
-            Enter your cost and margin. We apply live FX rates and protect your replacement value.
-            One workflow. Sign up to create your first tag.
+            {copy.description}
           </p>
         </motion.div>
 
@@ -55,7 +75,7 @@ export function CalculatorSection() {
               variant="default"
               className="bg-orange-600 hover:bg-orange-700 text-white font-bold h-12 px-8 rounded-xl"
             >
-              Sign up to create your first tag
+              {copy.cta}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>

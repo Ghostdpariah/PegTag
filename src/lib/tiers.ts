@@ -19,6 +19,7 @@ export interface TierConfig {
   analytics: false | "views" | "volatility" | "full_export";
   priceChangeNotifications: boolean; // Stale rate alerts, in-app + email (Free: no, paid: yes)
   canExportAudit?: boolean; // Growth+ can export audit logs
+  hasB2B?: boolean; // Growth only: invoices, bulk/wholesale, VAT settings
   seats: "single" | "multiple";
   support: string;
   ctaText: string;
@@ -83,6 +84,7 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     analytics: "volatility",
     priceChangeNotifications: true,
     canExportAudit: true,
+    hasB2B: true,
     seats: "single",
     support: "Priority Support",
     ctaText: "Go Growth",

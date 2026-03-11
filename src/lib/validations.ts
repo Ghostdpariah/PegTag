@@ -46,7 +46,7 @@ export const createTagSchema = z.object({
     .int("Validity must be a whole number")
     .min(10, "Validity must be at least 10 minutes")
     .max(10080, "Validity must be at most 7 days"),
-  uiMode: z.enum(["protected", "manual"]), // FX: protected = rate locked, manual = rate at creation only
+  uiMode: z.enum(["protected", "manual"]), // FX: protected = rate fixed for payment window, manual = rate at creation only
   paymentMethod: z.enum(["PAYSTACK", "MANUAL"]).optional(), // When provided (e.g. from modal), overrides derivation from uiMode
   currentRate: z.number().finite().nonnegative("Invalid exchange rate"),
   pegCurrency: z.enum(VALID_CURRENCIES),
@@ -54,6 +54,17 @@ export const createTagSchema = z.object({
   includeVat: z.boolean().optional(),
   useBrandedTag: z.boolean().optional(), // Starter+: true = branded, false = PegTag. Free tier always PegTag.
   priceNegotiable: z.boolean().optional().default(false), // If true, buyer can request different price before locking.
+  // B2B: optional quantity tiers for bulk/wholesale. If set, initial lock uses first tier (qty 1).
+  quantityTiers: z
+    .array(
+      z.object({
+        min_qty: z.number().int().min(1),
+        max_qty: z.number().int().min(1).nullable(),
+        unit_price_peg: z.number().finite().positive(),
+      })
+    )
+    .min(1)
+    .optional(),
 }).superRefine((data, ctx) => {
   if (data.marginMode === "on_price" && data.margin >= 100) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Margin on price must be less than 100%", path: ["margin"] });

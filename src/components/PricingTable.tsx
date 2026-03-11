@@ -87,6 +87,13 @@ export function PricingTable({
       growth: "Priority Support",
       business: "Dedicated Manager",
     },
+    {
+      name: "B2B Invoices & Bulk",
+      free: "—",
+      starter: "—",
+      growth: "✓",
+      business: "—",
+    },
   ];
 
   return (

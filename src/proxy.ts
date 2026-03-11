@@ -56,7 +56,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // ✅ 1. PROTECT THE NEW DASHBOARD
-  const protectedPaths = ["/dashboard", "/create"];
+  const protectedPaths = ["/dashboard", "/create", "/onboarding"];
   const isProtectedTarget = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path),
   );

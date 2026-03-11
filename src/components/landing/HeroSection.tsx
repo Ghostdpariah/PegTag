@@ -7,7 +7,31 @@ import Link from "next/link";
 import { PegTagCard } from "@/components/PegTagCard";
 import { PEGTAG_BRAND_COLOR } from "@/lib/brand";
 
-export function HeroSection() {
+const HERO_COPY = {
+  default: {
+    headline: { line1: "Trade Like a", line2: "Professional" },
+    subtitle:
+      "Our calculator and formula secure your replacement cost, support your profit model, and protect your profit margin from exchange rate volatility; optional negotiation keeps you in control. Analytics help you make better business decisions and scale. Share one link—valid until the buyer pays—no chasing. Built for serious merchants.",
+    trust: [
+      { icon: Shield, text: "Trust & Integrity" },
+      { icon: Zap, text: "Verified Price Tags" },
+      { icon: Tag, text: "Analytics & Reporting" },
+    ],
+  },
+  fx: {
+    headline: { line1: "The rate moves.", line2: "Your profit margin doesn't have to." },
+    subtitle:
+      "You buy abroad and sell in Nigeria. Every rate move makes pricing difficult and threatens your profit margin. Create a tag—our infrastructure protects your price from exchange rate volatility, helps you deal professionally, and protects your replacement cost so you can restock.",
+    trust: [
+      { icon: Shield, text: "Protected From Volatility" },
+      { icon: Zap, text: "One Link, Price Under Control" },
+      { icon: Tag, text: "Your Profit Margin, Protected" },
+    ],
+  },
+} as const;
+
+export function HeroSection({ variant = "default" }: { variant?: "default" | "fx" }) {
+  const copy = HERO_COPY[variant];
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
       {/* Background Decorators */}
@@ -25,9 +49,6 @@ export function HeroSection() {
             className="inline-flex items-center gap-2 px-4 py-2 mx-auto"
           >
             <div className="w-2 h-2 " />
-            {/* <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              Live Infrastructure
-            </span> */}
           </motion.div>
 
           {/* Animated Headline */}
@@ -37,8 +58,8 @@ export function HeroSection() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter text-foreground"
           >
-            <span className="leading-[0.9] block">Trade Like a</span>
-            <span className="text-gradient-brand block mt-2 md:mt-4 leading-[1.2] pb-2 md:pb-3">Professional</span>
+            <span className="leading-[0.9] block">{copy.headline.line1}</span>
+            <span className="text-gradient-brand block mt-2 md:mt-4 leading-[1.2] pb-2 md:pb-3">{copy.headline.line2}</span>
           </motion.h1>
 
           {/* Animated Subtitle */}
@@ -48,7 +69,7 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
           >
-            Our calculator and formula secure your replacement cost, support your profit model, and protect your margin from exchange rate volatility; optional negotiation keeps you in control. Analytics help you make better business decisions and scale. Share one link—valid until the buyer pays—no chasing. Built for serious merchants.
+            {copy.subtitle}
           </motion.p>
 
           {/* Animated CTA Actions */}
@@ -58,7 +79,6 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.3 }}
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
           >
-            {/* Primary Action */}
             <Link href="/auth" className="w-full sm:w-auto">
               <Button
                 variant="default"
@@ -71,7 +91,6 @@ export function HeroSection() {
               </Button>
             </Link>
 
-            {/* Secondary Action - ✅ FIXED: Now routes to dedicated /how-it-works page */}
             <Link href="/how-it-works" className="w-full sm:w-auto">
               <Button
                 variant="outline"
@@ -86,19 +105,13 @@ export function HeroSection() {
           </motion.div>
 
           {/* Trust signals */}
-          {/* Trust signals */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.5 }}
-            // ✅ Added flex-wrap and adjusted gap for better mobile fit
             className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 pt-4"
           >
-            {[
-              { icon: Shield, text: "Trust & Integrity" },
-              { icon: Zap, text: "Verified Price Tags" },
-              { icon: Tag, text: "Analytics & Reporting" },
-            ].map(({ icon: Icon, text }) => (
+            {copy.trust.map(({ icon: Icon, text }) => (
               <div
                 key={text}
                 className="flex items-center gap-1.5 text-muted-foreground"
