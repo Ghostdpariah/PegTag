@@ -19,7 +19,7 @@ const HERO_COPY = {
     ],
   },
   fx: {
-    headline: { line1: "Volatility-Proof", line2: "Price Tags" },
+    headline: { line1: "The Volatility-Proof", line2: "Price Tag for Nigerian Commerce" },
     subtitle:
       "You buy abroad and sell in Nigeria. Every rate move makes pricing difficult and threatens your profit margin. Create a tag—our infrastructure protects your price from exchange rate volatility, helps you deal professionally, and protects your replacement cost so you can restock.",
     trust: [

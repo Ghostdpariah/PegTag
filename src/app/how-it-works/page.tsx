@@ -1,88 +1,242 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowRight, Calculator, Lock, ScanLine, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import {
+  ArrowRight,
+  Calculator,
+  Share2,
+  ShieldCheck,
+  Lock,
+  Bell,
+  Store,
+  FileText,
+  HelpCircle,
+  ChevronDown,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+const sections = [
+  {
+    id: "who",
+    title: "Who this is for",
+    icon: HelpCircle,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed">
+          PegTag serves merchants who <strong>source abroad and sell in Nigeria</strong>. Exchange-rate moves make pricing difficult and put your profit margin at risk. PegTag gives you one workflow from cost to payment, with your replacement cost and profit margin protected from volatility.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "concepts",
+    title: "Key concepts",
+    icon: Lock,
+    content: (
+      <>
+        <ul className="space-y-3 text-slate-600 leading-relaxed list-none">
+          <li>
+            <strong className="text-slate-900">Lock.</strong> The buyer has committed to pay and started their payment window. It does not mean the exchange rate is fixed indefinitely.
+          </li>
+          <li>
+            <strong className="text-slate-900">We never lower your price.</strong> When we update a tag, we only apply a higher rate. If the Naira appreciates, we do not reduce the tag price.
+          </li>
+          <li>
+            <strong className="text-slate-900">Replacement cost.</strong> The amount required to source the same product again. The calculator is designed so your price covers cost and margin and stays meaningful when the rate moves.
+          </li>
+          <li>
+            <strong className="text-slate-900">Profit margin.</strong> You set your margin at tag creation. FX-protected tags keep that margin protected when the rate moves against you.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: "set-price",
+    title: "1. Set your price",
+    icon: Calculator,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed mb-4">
+          In the calculator you enter your cost and margin. We show you the <strong>safe price to charge</strong>—the Naira amount to share with the buyer—and how much it will cost you to <strong>replace that item</strong>. You see what to charge and what you need to restock.
+        </p>
+        <p className="text-slate-600 leading-relaxed">
+          Your cost, profit model, and the live exchange rate feed into that number so the price stays meaningful when the rate moves.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "share",
+    title: "2. Share the tag",
+    icon: Share2,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed mb-4">
+          Each tag has a <strong>verify link</strong>. Share it via DM, WhatsApp, or social.
+        </p>
+        <p className="text-slate-600 leading-relaxed mb-4">
+          You may use <strong>branded tags</strong> (logo and brand color) or attach the tag to <strong>product images</strong>. You can also list items on your <strong>store page</strong>: one URL where buyers see your name, description, trust badge, and active tags.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "volatility",
+    title: "3. Volatility protection",
+    icon: Bell,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed mb-4">
+          In <strong>Dashboard → Volatility</strong> you set when unlocked tags are refreshed to the current rate: for example, when the rate has moved up by a given percentage, or at a set time each day (Nigerian time). Only tags no buyer has locked are refreshed; once a buyer locks, their price is fixed.
+        </p>
+        <p className="text-slate-600 leading-relaxed">
+          We send <strong>volatility alerts</strong> when a tag&apos;s rate has moved meaningfully. You may rely on these rules or update tags manually. We only ever apply a higher rate; we never lower your price when the Naira appreciates.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "buyer-journey",
+    title: "4. The buyer journey",
+    icon: Lock,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed mb-4">
+          The buyer opens your link and sees the <strong>verify page</strong>: product name, Naira amount, and how long they have to lock and pay. The page may state that the amount can change until they lock.
+        </p>
+        <p className="text-slate-600 leading-relaxed mb-4">
+          They <strong>lock the price</strong> to start their payment window, then pay online or by transfer and proof. Once they lock, their price does not change for that window.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "get-paid",
+    title: "5. You get paid",
+    icon: ShieldCheck,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed mb-4">
+          Payment via our online gateway is confirmed automatically. For bank transfer, you review the proof in the dashboard and confirm or dispute. Our trust layer helps with duplicate proofs and risk.
+        </p>
+        <p className="text-slate-600 leading-relaxed">
+          The price paid is the locked price—the amount on the tag when the buyer locked. Your profit margin and replacement cost stay protected.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "store",
+    title: "Your store",
+    icon: Store,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed">
+          Set your store slug and an optional short description in settings. Your store has one URL—Instagram users can add it in their bio. Buyers see your store or company name, description, trust badge, and active tags. Each product card shows the Naira price and the product image if you uploaded one, and links to the verify page for that tag.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "trust",
+    title: "Trust and safety",
+    icon: ShieldCheck,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed">
+          We use risk scoring, challenge steps, and duplicate-proof detection to reduce abuse. Buyers are informed that false or misleading payment claims affect their standing. Disputes are managed from the dashboard. Your Trust Performance Score reflects integrity and buyer protection; a full event trail is available for export and compliance.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "b2b",
+    title: "B2B",
+    icon: FileText,
+    content: (
+      <>
+        <p className="text-slate-600 leading-relaxed">
+          For B2B and wholesale transactions, you can configure quantity-based pricing (for example, different unit prices by volume band), issue branded invoices for corporate customers, and enable VAT so your quotes and tags satisfy formal financial requirements.
+        </p>
+      </>
+    ),
+  },
+];
 
 export default function HowItWorksPage() {
-  const steps = [
-    {
-      step: "01",
-      icon: Calculator,
-      title: "Replacement Cost",
-      desc: "Enter your inputs. Our calculator does the rest. Create your verified tag.",
-    },
-    {
-      step: "02",
-      icon: Lock,
-      title: "Share the Tag",
-      desc: "Share tags and look professional. Use branded tags or add the tag to your product images.",
-    },
-    {
-      step: "03",
-      icon: ScanLine,
-      title: "Buyer Locks & Pays",
-      desc: "Buyer opens the link or scans tag, shows payment intent (locks), and pays within lock validity period.",
-    },
-    {
-      step: "04",
-      icon: ShieldCheck,
-      title: "Verified",
-      desc: "Paystack webhooks confirm payment instantly. Manual proofs go through our Trust & Integrity engine.",
-    },
-  ];
-
   return (
     <div className="min-h-screen bg-background pb-16">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mb-6">
-            Price for <span className="text-orange-600">Replacement</span>.
+      <div className="container mx-auto px-4 sm:px-6 py-12 max-w-4xl">
+        {/* Headline */}
+        <header className="text-center mb-16">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter text-slate-900 mb-4">
+            How <span className="text-gradient-brand">PegTag</span> works
           </h1>
-          <p className="text-lg text-slate-500">
-            Stop checking the black market rate every hour. Let our
-            infrastructure handle it.
+          <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+            From cost and margin to a protected Naira price, one link, and payment—with your profit margin and replacement cost protected.
           </p>
-        </div>
+        </header>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 relative mb-20">
-          {/* Connector Line (Desktop only) */}
-          <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-slate-100 -z-10" />
+        {/* On this page */}
+        <nav className="mb-16 rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-slate-500 mb-4">
+            On this page
+          </h2>
+          <ul className="space-y-2">
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="text-slate-700 hover:text-orange-600 font-medium flex items-center gap-2 transition-colors"
+                >
+                  <ChevronDown className="w-4 h-4 rotate-[270deg] text-slate-400" />
+                  {section.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          {steps.map((s, i) => (
-            <motion.div
-              key={s.step}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.2 }}
-              className="relative bg-white pt-8"
+        {/* Sections */}
+        <div className="space-y-14">
+          {sections.map((section) => (
+            <section
+              key={section.id}
+              id={section.id}
+              className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm"
             >
-              <div className="w-24 h-24 mx-auto bg-slate-50 rounded-full flex items-center justify-center border-4 border-white shadow-xl mb-8 text-orange-600">
-                <s.icon className="w-10 h-10" />
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600">
+                  <section.icon className="w-5 h-5" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  {section.title}
+                </h2>
               </div>
-              <div className="text-center px-4">
-                <span className="text-xs font-black text-slate-300 uppercase tracking-widest mb-2 block">
-                  Step {s.step}
-                </span>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">
-                  {s.title}
-                </h3>
-                <p className="text-slate-500 leading-relaxed">{s.desc}</p>
-              </div>
-            </motion.div>
+              <div className="max-w-none">{section.content}</div>
+            </section>
           ))}
         </div>
 
-        <div className="text-center">
-          <Link href="/auth">
-            <Button
-              size="lg"
-              className="h-14 px-8 rounded-full font-bold bg-orange-600 hover:bg-orange-700 hover:scale-105 transition-all duration-200"
-            >
-              Try It Now <ArrowRight className="ml-2 w-5 h-5" />
-            </Button>
-          </Link>
+        {/* CTA */}
+        <div className="mt-16 text-center space-y-6">
+          <p className="text-slate-600 font-medium">
+            Ready to create your first tag?
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link href="/auth">
+              <Button
+                size="lg"
+                className="h-14 px-8 rounded-2xl font-bold bg-orange-600 hover:bg-orange-700 text-white"
+              >
+                Sign up / Log in <ArrowRight className="ml-2 w-5 h-5 inline" />
+              </Button>
+            </Link>
+            <Link href="/create" className="text-orange-600 font-semibold hover:underline">
+              Go to Create Tag →
+            </Link>
+          </div>
         </div>
       </div>
     </div>

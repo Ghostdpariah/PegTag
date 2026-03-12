@@ -57,6 +57,15 @@ export default function DevIndexPage() {
           </li>
           <li>
             <Link
+              href="/dev/how-it-works"
+              className="text-orange-600 hover:underline font-medium"
+            >
+              How it works
+            </Link>
+            <span className="text-slate-500 text-sm ml-2">— Educational flow: concepts, set price, share, volatility, buyer journey, store, trust, B2B</span>
+          </li>
+          <li>
+            <Link
               href="/dev/branded-card"
               className="text-orange-600 hover:underline font-medium"
             >
