@@ -73,8 +73,8 @@ export default function RootLayout({
         {/* ✅ Handles magic link implicit flow: redirect to dashboard when auth tokens arrive in hash */}
         <AuthHashHandler />
 
-        {/* pt-16 clears fixed header (h-16) — no extra top padding on pages */}
-        <main className="min-h-screen pt-16">{children}</main>
+        {/* pt clears fixed header (h-16) + safe-area on notched devices */}
+        <main className="min-h-screen pt-[calc(4rem+env(safe-area-inset-top))] overflow-x-hidden">{children}</main>
 
         <Toaster position="top-center" richColors />
         <Analytics />

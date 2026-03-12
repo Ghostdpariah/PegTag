@@ -83,6 +83,10 @@ export default function DevAutoRefreshPage() {
             <li>We <strong>only</strong> apply a higher rate. We never lower your price when Naira appreciates, so your profit margin is protected.</li>
             <li>Cron uses the <code className="bg-amber-100 px-1 rounded">exchange_rates</code> table (no extra paid API). Run <code className="bg-amber-100 px-1 rounded">/api/cron/auto-refresh</code> after <code className="bg-amber-100 px-1 rounded">/api/cron/update-rates</code> (e.g. every 15–60 min).</li>
           </ul>
+          <p className="mt-3 pt-3 border-t border-amber-200 font-medium">Rate move vs daily time</p>
+          <p className="mt-1 text-amber-800">
+            The <strong>“rate moves by X%”</strong> rule is checked on <strong>every</strong> cron run. So if the rate moves after your daily refresh time (e.g. at 2 PM), the next time the cron runs (e.g. in 30 min or 1 hour) your tags will still be refreshed—you’re not left at a loss until the next day. The daily time just means “also refresh at this time”; the threshold is evaluated whenever the cron runs.
+          </p>
         </div>
 
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-900">

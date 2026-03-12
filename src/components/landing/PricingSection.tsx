@@ -129,8 +129,8 @@ const PRICING_COPY = {
 export function PricingSection({ variant = "default" }: { variant?: "default" | "fx" }) {
   const copy = PRICING_COPY[variant];
   return (
-    <section id="pricing" className="py-24 md:py-32 bg-secondary/50">
-      <div className="container mx-auto px-4 md:px-6">
+    <section id="pricing" className="py-20 sm:py-24 md:py-32 bg-secondary/50">
+      <div className="container mx-auto px-4 sm:px-5 md:px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -242,7 +242,7 @@ export function PricingSection({ variant = "default" }: { variant?: "default" | 
                       <Button
                         variant={plan.ctaVariant}
                         className={cn(
-                          "w-full h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all duration-200",
+                          "w-full min-h-[44px] h-12 font-bold uppercase tracking-widest text-[10px] rounded-xl transition-all duration-200",
                           (plan.popular || plan.badge) &&
                             "bg-orange-600 hover:bg-orange-700 hover:scale-[1.02] text-white shadow-lg shadow-orange-100",
                           !plan.popular && !plan.badge && "hover:scale-[1.02]",

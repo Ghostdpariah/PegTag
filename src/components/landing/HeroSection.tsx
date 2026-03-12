@@ -19,7 +19,7 @@ const HERO_COPY = {
     ],
   },
   fx: {
-    headline: { line1: "The rate moves.", line2: "Your profit margin doesn't have to." },
+    headline: { line1: "Volatility-Proof", line2: "Price Tags" },
     subtitle:
       "You buy abroad and sell in Nigeria. Every rate move makes pricing difficult and threatens your profit margin. Create a tag—our infrastructure protects your price from exchange rate volatility, helps you deal professionally, and protects your replacement cost so you can restock.",
     trust: [
@@ -33,33 +33,23 @@ const HERO_COPY = {
 export function HeroSection({ variant = "default" }: { variant?: "default" | "fx" }) {
   const copy = HERO_COPY[variant];
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-[85vh] sm:min-h-[90vh] flex items-center justify-center overflow-hidden py-8 sm:py-0">
       {/* Background Decorators */}
       <div className="absolute inset-0 bg-dot-pattern opacity-60" />
       <div className="absolute top-20 right-[10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
       <div className="absolute bottom-20 left-[10%] w-[400px] h-[400px] rounded-full bg-primary/3 blur-3xl" />
 
-      <div className="container mx-auto px-4 md:px-6 relative z-10">
-        <div className="max-w-4xl mx-auto text-center space-y-8 pb-4">
-          {/* Animated Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-4 py-2 mx-auto"
-          >
-            <div className="w-2 h-2 " />
-          </motion.div>
-
-          {/* Animated Headline */}
+      <div className="container mx-auto px-5 sm:px-6 md:px-8 relative z-10">
+        <div className="max-w-4xl mx-auto text-center space-y-6 sm:space-y-8 pb-4">
+          {/* Headline */}
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter text-foreground"
+            className="text-[2.5rem] leading-tight sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-black tracking-tighter text-foreground"
           >
-            <span className="leading-[0.9] block">{copy.headline.line1}</span>
-            <span className="text-gradient-brand block mt-2 md:mt-4 leading-[1.2] pb-2 md:pb-3">{copy.headline.line2}</span>
+            <span className="leading-[0.95] block">{copy.headline.line1}</span>
+            <span className="text-gradient-brand block mt-1.5 sm:mt-2 md:mt-4 leading-[1.1] pb-1.5 sm:pb-2 md:pb-3">{copy.headline.line2}</span>
           </motion.h1>
 
           {/* Animated Subtitle */}
@@ -67,7 +57,7 @@ export function HeroSection({ variant = "default" }: { variant?: "default" | "fx
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
+            className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed md:leading-loose px-0.5"
           >
             {copy.subtitle}
           </motion.p>
@@ -94,31 +84,30 @@ export function HeroSection({ variant = "default" }: { variant?: "default" | "fx
             <Link href="/how-it-works" className="w-full sm:w-auto">
               <Button
                 variant="outline"
-                className="w-full h-14 px-10 text-lg rounded-2xl font-bold border-2 
-                transition-all duration-300 
-                hover:bg-slate-100 hover:text-slate-900 hover:border-slate-900 
-                active:scale-95 cursor-pointer transition-all duration-200"
+                className="w-full h-14 px-10 text-lg rounded-2xl font-bold border-2 border-border
+                transition-all duration-300
+                hover:bg-slate-100 hover:text-slate-900 hover:border-slate-700
+                active:scale-95 cursor-pointer"
               >
                 See How It Works
               </Button>
             </Link>
           </motion.div>
 
-          {/* Trust signals */}
+          {/* Trust badges — stacked on mobile, row on larger screens */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.5 }}
-            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 pt-4"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 pt-6 sm:pt-8 w-full max-w-2xl mx-auto"
           >
             {copy.trust.map(({ icon: Icon, text }) => (
               <div
                 key={text}
-                className="flex items-center gap-1.5 text-muted-foreground"
+                className="flex items-center justify-center gap-2 text-muted-foreground"
               >
-                <Icon className="w-3.5 h-3.5 text-primary" />
-                {/* ✅ Removed 'hidden sm:inline' so text shows on all screens */}
-                <span className="text-[10px] font-bold uppercase tracking-widest">
+                <Icon className="w-4 h-4 shrink-0 text-primary" />
+                <span className="text-xs font-semibold uppercase tracking-wider">
                   {text}
                 </span>
               </div>
@@ -131,7 +120,7 @@ export function HeroSection({ variant = "default" }: { variant?: "default" | "fx
           initial={{ opacity: 0, y: 60 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.6 }}
-          className="mt-16 max-w-sm mx-auto animate-float"
+          className="mt-10 sm:mt-14 md:mt-16 max-w-sm mx-auto animate-float"
         >
           <PegTagCard
             verifyBaseUrl={process.env.NEXT_PUBLIC_APP_URL || "https://pegtag.io"}

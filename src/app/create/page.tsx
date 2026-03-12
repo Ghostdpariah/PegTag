@@ -42,7 +42,7 @@ export default async function CreateTagPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-xl animate-in fade-in duration-300">
+    <div className="container mx-auto px-4 sm:px-6 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] max-w-xl animate-in fade-in duration-300">
       <div className="mb-6 lg:mb-8">
         <h1 className="text-2xl md:text-3xl font-black text-slate-900 uppercase tracking-tight">
           Create Price Tag

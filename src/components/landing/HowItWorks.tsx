@@ -26,8 +26,8 @@ export function HowItWorks({ variant = "default" }: { variant?: "default" | "fx"
   const steps = STEPS[variant];
   const section = SECTION_COPY[variant];
   return (
-    <section id="how-it-works" className="py-24 md:py-32 bg-secondary/50">
-      <div className="container mx-auto px-4 md:px-6">
+    <section id="how-it-works" className="py-20 sm:py-24 md:py-32 bg-secondary/50">
+      <div className="container mx-auto px-4 sm:px-5 md:px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}

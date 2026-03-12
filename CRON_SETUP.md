@@ -60,7 +60,7 @@
 **Schedule**: Run **after** update-rates (e.g. every 15–60 min). Uses `exchange_rates` table only (no extra paid API).
 
 **What it does**: For merchants who have enabled auto-refresh rules (Dashboard → **Volatility** or `/dashboard/auto-refresh`), refreshes **unlocked** ACTIVE tags to the current rate when:
-- **Threshold**: Rate has moved ≥ merchant’s threshold % since tag creation.
-- **Schedule**: Current time in Nigeria (WAT) is in the configured hour (e.g. 09:00 = 9:00 AM Nigerian time).
+- **Threshold**: Rate has moved ≥ merchant’s threshold % since tag creation. This is checked on **every** cron run, so if the rate moves after the merchant’s “daily refresh time,” the next run (e.g. 15–60 min later) still applies the threshold and refreshes—no gap until the next day.
+- **Schedule**: Current time in Nigeria (WAT) is in the configured hour (e.g. 09:00 = 9:00 AM Nigerian time). So “daily time” means “also refresh at this time”; the threshold rule runs on every invocation.
 
 **Requires**: Migration `20250231000001_merchant_auto_refresh_rules.sql` (adds `auto_refresh_enabled`, `auto_refresh_threshold_pct`, `auto_refresh_schedule_utc` on `merchants`).

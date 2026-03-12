@@ -73,7 +73,7 @@ export function CalculatorSection({ variant = "default" }: { variant?: "default"
           <Link href="/auth">
             <Button
               variant="default"
-              className="bg-orange-600 hover:bg-orange-700 text-white font-bold h-12 px-8 rounded-xl"
+              className="bg-orange-600 hover:bg-orange-700 text-white font-bold min-h-[44px] h-12 px-8 rounded-xl"
             >
               {copy.cta}
               <ArrowRight className="ml-2 h-4 w-4" />

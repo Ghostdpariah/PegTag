@@ -11,7 +11,7 @@ const FOOTER_COPY = {
 export function Footer({ variant = "default" }: { variant?: "default" | "fx" }) {
   const tagline = FOOTER_COPY[variant];
   return (
-    <footer className="bg-black text-white py-16">
+    <footer className="bg-black text-white py-16 pb-[max(4rem,env(safe-area-inset-bottom))]">
       <div className="container mx-auto px-4 md:px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-y-12 gap-x-8 mb-12">
           <div className="space-y-4">
@@ -30,34 +30,34 @@ export function Footer({ variant = "default" }: { variant?: "default" | "fx" }) 
             <h4 className="text-xs font-black uppercase tracking-widest text-white">
               Product
             </h4>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:justify-end">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 md:justify-end md:gap-x-6 md:gap-y-2">
               <Link
                 href="/features"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block py-3 -my-1 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
               >
                 Features
               </Link>
               <Link
                 href="/pricing"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block py-3 -my-1 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
               >
                 Pricing
               </Link>
               <Link
                 href="/how-it-works"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block py-3 -my-1 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
               >
                 How It Works
               </Link>
               <Link
                 href="/help"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block py-3 -my-1 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
               >
                 Help
               </Link>
               <Link
                 href="/dashboard"
-                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block"
+                className="text-sm text-white/70 hover:text-white hover:translate-x-0.5 transition-all duration-200 inline-block py-3 -my-1 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
               >
                 Dashboard
               </Link>
@@ -84,28 +84,28 @@ export function Footer({ variant = "default" }: { variant?: "default" | "fx" }) 
           <p className="text-xs text-white/40">
             © {new Date().getFullYear()} PegTag. All rights reserved.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8">
             <Link
               href="/help"
-              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200 py-2 -my-2 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
             >
               Help
             </Link>
             <a
               href="mailto:support@pegtag.io?subject=PegTag%20Bug%20Report"
-              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200 py-2 -my-2 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
             >
               Report a bug
             </a>
             <Link
               href="/privacy"
-              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200 py-2 -my-2 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
             >
               Privacy Policy
             </Link>
             <Link
               href="/terms"
-              className="text-xs text-white/40 hover:text-white transition-colors duration-200"
+              className="text-xs text-white/40 hover:text-white transition-colors duration-200 py-2 -my-2 min-h-[44px] flex items-center justify-center md:py-0 md:my-0 md:min-h-0"
             >
               Terms of Service
             </Link>
