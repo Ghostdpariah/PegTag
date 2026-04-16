@@ -751,6 +751,7 @@ export function Calculator({
 
   const fetchOracle = useCallback(
     (signal?: AbortSignal) => {
+      const hasPriorRate = oracle.rate > 0;
       fetch(`/api/oracle?currency=${pegCurrency}`, signal ? { signal } : {})
         .then(async (res) => {
           const contentType = res.headers.get("content-type") || "";
@@ -772,7 +773,7 @@ export function Calculator({
               bufferBps: 150,
               lastFetch: prev.lastFetch,
             }));
-            if (!hasShownFxFallbackToastRef.current) {
+            if (!hasPriorRate && !hasShownFxFallbackToastRef.current) {
               toast.error("FX rate unavailable. Using fallback.");
               hasShownFxFallbackToastRef.current = true;
             }
@@ -802,17 +803,17 @@ export function Calculator({
           setOracle((prev) => ({
             ...prev,
             rate: prev.rate || 1680,
-            status: "FALLBACK",
+            status: prev.rate > 0 ? "STALE" : "FALLBACK",
             bufferBps: 150,
             lastFetch: prev.lastFetch,
           }));
-          if (!hasShownFxFallbackToastRef.current) {
+          if (!hasPriorRate && !hasShownFxFallbackToastRef.current) {
             toast.error("FX rate temporarily unavailable. Using fallback.");
             hasShownFxFallbackToastRef.current = true;
           }
         });
     },
-    [pegCurrency],
+    [pegCurrency, oracle.rate],
   );
 
   useEffect(() => {

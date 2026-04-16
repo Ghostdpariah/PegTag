@@ -19,15 +19,24 @@ function getClientIp(request: NextRequest): string {
 }
 
 export async function GET(request: NextRequest) {
-  const limiter = getOracleLimiter();
-  const identifier = getClientIp(request);
-  const limitResult = await checkRateLimit(limiter, identifier);
-  if (!limitResult.success) {
-    return NextResponse.json({ error: limitResult.message }, { status: 429 });
-  }
-
   const searchParams = request.nextUrl.searchParams;
   const currency = searchParams.get("currency") || "USD";
+
+  // Rate-limit failures should never take down oracle responses.
+  // If limiter infra is misconfigured/unavailable, fail open and continue.
+  try {
+    const limiter = getOracleLimiter();
+    const identifier = getClientIp(request);
+    const limitResult = await checkRateLimit(limiter, identifier);
+    if (!limitResult.success) {
+      return NextResponse.json({ error: limitResult.message }, { status: 429 });
+    }
+  } catch (error) {
+    console.warn("[Oracle API] Rate limiter failed; continuing without limiter", {
+      currency,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 
   try {
     const data = await fetchLiveRate(currency);
