@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { fetchLiveRate } from "@/lib/pricing";
 import { PROOF_GRACE_HOURS, VOLATILITY_THRESHOLD_PCT } from "@/lib/pegtag";
 import { sendMerchantDailyDigestEmail } from "@/lib/mail";
+import { tierHasPriceChangeNotifications } from "@/lib/tiers";
 
 // Vercel: allow up to 60s to avoid timeout on large datasets
 export const maxDuration = 60;
@@ -270,13 +271,17 @@ export async function GET(req: Request) {
           if (away > 0 && away <= 2) disputesAway = away;
         }
 
-        const isFreeTier = merchant?.subscription_tier === "free";
+        const canReceivePriceChangeNotifications = tierHasPriceChangeNotifications(
+          merchant?.subscription_tier,
+        );
         const sections = {
           coach: created > 0 && coachRecipientIds.includes(mid)
             ? { locksCreated: created, locksPaid: paid, blockedPercent: blocked }
             : undefined,
           disputeWarning: disputesAway,
-          staleRateCount: isFreeTier ? undefined : (staleByMerchant[mid] ?? undefined),
+          staleRateCount: canReceivePriceChangeNotifications
+            ? (staleByMerchant[mid] ?? undefined)
+            : undefined,
         };
 
         const r = await sendMerchantDailyDigestEmail(email, sections);

@@ -111,3 +111,10 @@ export const PRICING_TIERS: Record<SubscriptionTier, TierConfig> = {
     ctaText: "Contact Sales",
   },
 };
+
+export function tierHasPriceChangeNotifications(
+  tier: SubscriptionTier | string | null | undefined,
+): boolean {
+  const normalized = (tier ?? "free") as SubscriptionTier;
+  return PRICING_TIERS[normalized]?.priceChangeNotifications ?? false;
+}

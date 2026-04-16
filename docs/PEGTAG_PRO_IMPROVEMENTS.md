@@ -54,7 +54,32 @@ Serious FX‑exposed merchants who hate losing margin and want to look like pros
 - [x] **B2B** — Quantity tiers and bulk pricing in main codebase (Calculator, verify, tiers).
 - [x] **FX onboarding** — Guided flow at `/onboarding`; dashboard "Your setup" links to it.
 - [x] **Mobile polish** — Verify: sticky "Lock price for X min" CTA bar on mobile (md:hidden), safe-area padding. Store already had safe-area.
+---
+
+## Future: Embedded integrations (ERPs, logistics, e‑commerce, platforms)
+
+- [ ] **Partner API & components** — Expose PegTag as a price and verification API (create tags, create/read locks, verify status) with secure API keys and webhooks so ERP, invoicing, logistics, or e‑commerce platforms can embed PegTag flows directly in their UIs.
+- [ ] **Embedded pricing in ERPs** — Allow ERPs to call PegTag when a sales order or invoice is being created, so the volatility‑proof price and verify link appear inside the ERP document and emails.
+- [ ] **E‑commerce store API** — E‑commerce platforms call PegTag with product/cost/margin; PegTag returns safe Naira price and verify/lock URL. Storefront shows PegTag price and “Lock & pay” (redirect or embedded widget). PegTag remains the price layer; the platform stays the storefront.
+- [ ] **Logistics & fulfilment checks** — Allow logistics / 3PL platforms to check PegTag before dispatch: confirm that an order has a valid lock and payment status, and surface a small “Verified by PegTag” status in driver or operations dashboards.
 
 ---
 
-*Last updated: implementation plan confirmed. Execute in order; complete each phase before starting the next.*
+## Moat and extensible surface (for pitch / strategy)
+
+**Moat**
+- **Data and trust graph** — Over time PegTag accumulates cost, FX moves, buyer behaviour, disputes, and payment outcomes; enables better pricing guidance, risk scoring, and optional credit‑adjacent products.
+- **Fit for FX‑exposed merchants** — Product and messaging are built for “source abroad, sell in Naira”; defensible niche without trying to be a generic checkout.
+
+**Extensible surface (same primitives: tag, lock, verify, proof, volatility rules)**
+- **Today:** Web app (create tag, verify page, store/link‑in‑bio, dashboard), Paystack + manual transfer, B2B (invoices, quantity tiers, VAT).
+- **Future:** Partner API so the same primitives power:
+  - **ERPs / invoicing** — PegTag price and verify link inside orders and invoices.
+  - **E‑commerce stores** — API for product pages and checkout; store shows PegTag price and lock/verify flow (redirect or embed).
+  - **Logistics / 3PL** — Check lock and payment status before dispatch; “Verified by PegTag” in operations UI.
+
+Long‑term: standard for trusted, volatility‑proof pricing in West African commerce—the layer merchants use before sending a link or invoice, regardless of where the buyer pays.
+
+---
+
+*Last updated: implementation plan confirmed. Execute in order; complete each phase before starting the next. Future section is exploratory and not yet implemented.*

@@ -34,7 +34,11 @@ import { exportLockEventsAction } from "@/app/actions/audit";
 import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { BankDetailsDialog } from "@/components/BankDetailsDialog";
-import { PRICING_TIERS, type SubscriptionTier } from "@/lib/tiers";
+import {
+  PRICING_TIERS,
+  tierHasPriceChangeNotifications,
+  type SubscriptionTier,
+} from "@/lib/tiers";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { ConversionAnalyticsCard } from "@/components/dashboard/ConversionAnalyticsCard";
 import { TrendCharts } from "@/components/dashboard/TrendCharts";
@@ -153,6 +157,9 @@ export default function DashboardClient({
 
   const currentTier = PRICING_TIERS[merchantData.subscription_tier || "free"];
   const isFreeTier = merchantData.subscription_tier === "free";
+  const canShowPriceChangeNotifications = tierHasPriceChangeNotifications(
+    merchantData.subscription_tier,
+  );
   const usageCount = isFreeTier
     ? 5 - Math.min(5, merchantData.lock_credits ?? 5)
     : merchantData.monthly_locks_used || 0;
@@ -289,7 +296,7 @@ export default function DashboardClient({
                 onUpgradeClick={() => setShowUpgrade(true)}
                 buyerLockedNotifications={notifications.filter((n) => n.type === "BUYER_LOCKED")}
                 priceRequests={priceRequests}
-                staleRateCount={isFreeTier ? 0 : staleRateCount}
+                staleRateCount={canShowPriceChangeNotifications ? staleRateCount : 0}
                 hideStaleRatesInPopover={
                   merchantData.subscription_tier === "growth" ||
                   merchantData.subscription_tier === "business"
@@ -640,7 +647,7 @@ export default function DashboardClient({
           businessName={merchantData.business_name ?? null}
           brandColor={merchantData.brand_color ?? null}
           currentRatesByCurrency={currentRatesByCurrency}
-          showPriceChangeNotification={!isFreeTier}
+          showPriceChangeNotification={canShowPriceChangeNotifications}
           conversionStats={
             merchantData.subscription_tier !== "free"
               ? {
