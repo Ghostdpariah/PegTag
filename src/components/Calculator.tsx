@@ -684,6 +684,7 @@ export function Calculator({
       ? devPctChangeOverride
       : pctChange;
   const prevRateRef = useRef<number>(0);
+  const hasShownFxFallbackToastRef = useRef(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [confirmedPaymentMode, setConfirmedPaymentMode] = useState<"protected" | "manual" | null>(null);
@@ -751,7 +752,17 @@ export function Calculator({
   const fetchOracle = useCallback(
     (signal?: AbortSignal) => {
       fetch(`/api/oracle?currency=${pegCurrency}`, signal ? { signal } : {})
-        .then((res) => res.json())
+        .then(async (res) => {
+          const contentType = res.headers.get("content-type") || "";
+          if (!contentType.includes("application/json")) {
+            throw new Error(`Unexpected oracle response type: ${contentType || "unknown"}`);
+          }
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data?.error || `Oracle request failed (${res.status})`);
+          }
+          return data;
+        })
         .then((data) => {
           if (data.error) {
             setOracle((prev) => ({
@@ -761,7 +772,10 @@ export function Calculator({
               bufferBps: 150,
               lastFetch: prev.lastFetch,
             }));
-            toast.error("FX rate unavailable. Using fallback.");
+            if (!hasShownFxFallbackToastRef.current) {
+              toast.error("FX rate unavailable. Using fallback.");
+              hasShownFxFallbackToastRef.current = true;
+            }
             return;
           }
           const newRate = data.rate ?? 1680;
@@ -778,6 +792,10 @@ export function Calculator({
             bufferBps: data.bufferBps ?? 150,
             lastFetch: now,
           });
+          // Reset once we have a non-fallback response so future outages can alert once again.
+          if ((data.status || "LIVE") !== "FALLBACK") {
+            hasShownFxFallbackToastRef.current = false;
+          }
         })
         .catch((err) => {
           if (err?.name === "AbortError") return;
@@ -788,7 +806,10 @@ export function Calculator({
             bufferBps: 150,
             lastFetch: prev.lastFetch,
           }));
-          toast.error("Failed to load FX rate. Using fallback.");
+          if (!hasShownFxFallbackToastRef.current) {
+            toast.error("FX rate temporarily unavailable. Using fallback.");
+            hasShownFxFallbackToastRef.current = true;
+          }
         });
     },
     [pegCurrency],

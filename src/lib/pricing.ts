@@ -1,4 +1,3 @@
-import { supabaseAdmin } from "./supabase-admin";
 import { fetchWithRetry } from "./fetch-with-retry";
 
 export const PRICING_CONFIG = {
@@ -30,6 +29,33 @@ export interface OracleResult {
   status: "LIVE_SINGLE" | "LIVE_TRIANGULATED" | "STALE" | "FIXED" | "FALLBACK";
   bufferBps: number;
   source: string;
+}
+
+function normalizeOracleStatus(
+  value: string | undefined,
+): OracleResult["status"] {
+  if (
+    value === "LIVE_SINGLE" ||
+    value === "LIVE_TRIANGULATED" ||
+    value === "STALE" ||
+    value === "FIXED" ||
+    value === "FALLBACK"
+  ) {
+    return value;
+  }
+  return "LIVE_SINGLE";
+}
+
+async function getSupabaseAdminSafe() {
+  try {
+    const mod = await import("./supabase-admin");
+    return mod.supabaseAdmin;
+  } catch (error) {
+    console.warn("[Oracle] Supabase admin unavailable, using fallback-only mode", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
 }
 
 // Throttle: avoid request storms — max 1 background trigger per currency per 90s
@@ -65,12 +91,17 @@ export async function fetchLiveRate(
   if (currency === "NGN")
     return { rate: 1, status: "FIXED", bufferBps: 0, source: "Fixed" };
 
-  // 1. CHECK CACHE
-  const { data: cached } = await supabaseAdmin
-    .from("exchange_rates")
-    .select("*")
-    .eq("currency", currency)
-    .maybeSingle();
+  // 1. CHECK CACHE (when Supabase env is configured)
+  const supabaseAdmin = await getSupabaseAdminSafe();
+  let cached: { updated_at: string; rate: number; source?: string; status?: string; buffer_bps?: number } | null = null;
+  if (supabaseAdmin) {
+    const { data } = await supabaseAdmin
+      .from("exchange_rates")
+      .select("*")
+      .eq("currency", currency)
+      .maybeSingle();
+    cached = data as typeof cached;
+  }
 
   // 2. CACHE STRATEGY: Stale-While-Revalidate
   if (cached) {
@@ -80,8 +111,8 @@ export async function fetchLiveRate(
     if (age < PRICING_CONFIG.STALE_THRESHOLD_MS) {
       return {
         rate: cached.rate,
-        status: (cached as any).status ?? "LIVE_SINGLE",
-        bufferBps: (cached as any).buffer_bps ?? 150,
+        status: normalizeOracleStatus(cached.status),
+        bufferBps: cached.buffer_bps ?? 150,
         source: `Cached (${cached.source ?? "DB"})`,
       };
     }
@@ -92,7 +123,7 @@ export async function fetchLiveRate(
     return {
       rate: cached.rate,
       status: "STALE",
-      bufferBps: (cached as any).buffer_bps ?? 150,
+      bufferBps: cached.buffer_bps ?? 150,
       source: `Stale Cache (${cached.source ?? "DB"})`,
     };
   }
