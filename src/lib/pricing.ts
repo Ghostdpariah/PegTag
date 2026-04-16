@@ -31,8 +31,16 @@ export interface OracleResult {
   source: string;
 }
 
+interface ExchangeRateRow {
+  updated_at: string;
+  rate: number;
+  source?: string | null;
+  status?: string | null;
+  buffer_bps?: number | null;
+}
+
 function normalizeOracleStatus(
-  value: string | undefined,
+  value: string | null | undefined,
 ): OracleResult["status"] {
   if (
     value === "LIVE_SINGLE" ||
@@ -93,14 +101,14 @@ export async function fetchLiveRate(
 
   // 1. CHECK CACHE (when Supabase env is configured)
   const supabaseAdmin = await getSupabaseAdminSafe();
-  let cached: { updated_at: string; rate: number; source?: string; status?: string; buffer_bps?: number } | null = null;
+  let cached: ExchangeRateRow | null = null;
   if (supabaseAdmin) {
     const { data } = await supabaseAdmin
       .from("exchange_rates")
       .select("*")
       .eq("currency", currency)
       .maybeSingle();
-    cached = data as typeof cached;
+    cached = data as ExchangeRateRow | null;
   }
 
   // 2. CACHE STRATEGY: Stale-While-Revalidate
