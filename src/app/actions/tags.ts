@@ -25,6 +25,11 @@ type CreateTagResponse =
   | { success: true; tag: PegTagData }
   | { success: false; message: string; limitReached?: boolean };
 
+function isMissingColumnError(message: string, column: string): boolean {
+  const m = message.toLowerCase();
+  return m.includes("column") && m.includes(column.toLowerCase()) && m.includes("does not exist");
+}
+
 function generateShortId(length = 10) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let result = "";
@@ -255,7 +260,7 @@ export async function createPegTagAction(data: {
     const lockId = `LOCK-${generateShortId()}`;
 
     // 2. CREATE ASSET (Tags are UNLIMITED)
-    const { error: tagError } = await supabaseAdmin.from("tags").insert({
+    let { error: tagError } = await supabaseAdmin.from("tags").insert({
       id: tagId,
       merchant_id: user.id,
       product_name: productName,
@@ -266,7 +271,32 @@ export async function createPegTagAction(data: {
       quantity_tiers: tiers && tiers.length > 0 ? tiers : null,
     });
 
-    if (tagError) throw new Error("Asset Creation Failed");
+    // Backward compatibility: if optional columns are missing, retry with base schema fields.
+    if (tagError) {
+      const msg = tagError.message ?? "";
+      const missingOptionalTagColumn =
+        isMissingColumnError(msg, "product_image_url") ||
+        isMissingColumnError(msg, "quantity_tiers");
+      if (missingOptionalTagColumn) {
+        const retry = await supabaseAdmin.from("tags").insert({
+          id: tagId,
+          merchant_id: user.id,
+          product_name: productName,
+          input_cost: costInput,
+          margin: margin,
+          peg_currency: parsed.data.pegCurrency,
+        });
+        tagError = retry.error;
+      }
+    }
+
+    if (tagError) {
+      console.error("Create Tag: tags insert failed", tagError);
+      return {
+        success: false,
+        message: `Could not create tag asset: ${tagError.message ?? "database error"}`,
+      };
+    }
 
     // 3. CREATE LIABILITY (Atomic Lock & Credit Deduction)
     const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc(
@@ -282,7 +312,20 @@ export async function createPegTagAction(data: {
       },
     );
 
-    if (rpcError) throw new Error("Transaction Enclosure Failed");
+    if (rpcError) {
+      console.error("Create Tag: atomic_create_lock rpc failed", rpcError);
+      const rpcMsg = rpcError.message ?? "database error";
+      const missingRpc =
+        rpcMsg.toLowerCase().includes("function") &&
+        rpcMsg.toLowerCase().includes("atomic_create_lock") &&
+        rpcMsg.toLowerCase().includes("does not exist");
+      return {
+        success: false,
+        message: missingRpc
+          ? "Database function missing: run latest Supabase migrations, then try again."
+          : `Could not create lock: ${rpcMsg}`,
+      };
+    }
 
     if (rpcData?.success === false) {
       return { success: false, message: rpcData?.message ?? "Failed to create tag." };
@@ -338,7 +381,12 @@ export async function createPegTagAction(data: {
     };
   } catch (err) {
     console.error("Create Tag Action Failed:", err);
-    return { success: false, message: "Something went wrong. Please try again." };
+    return {
+      success: false,
+      message: err instanceof Error
+        ? `Something went wrong: ${err.message}`
+        : "Something went wrong. Please try again.",
+    };
   }
 }
 
