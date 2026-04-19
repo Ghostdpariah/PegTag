@@ -96,56 +96,69 @@ async function triggerBackgroundUpdate(currency: string) {
 export async function fetchLiveRate(
   currency: string = "USD",
 ): Promise<OracleResult> {
-  if (currency === "NGN")
-    return { rate: 1, status: "FIXED", bufferBps: 0, source: "Fixed" };
+  try {
+    if (currency === "NGN")
+      return { rate: 1, status: "FIXED", bufferBps: 0, source: "Fixed" };
 
-  // 1. CHECK CACHE (when Supabase env is configured)
-  const supabaseAdmin = await getSupabaseAdminSafe();
-  let cached: ExchangeRateRow | null = null;
-  if (supabaseAdmin) {
-    const { data } = await supabaseAdmin
-      .from("exchange_rates")
-      .select("*")
-      .eq("currency", currency)
-      .maybeSingle();
-    cached = data as ExchangeRateRow | null;
-  }
+    // 1. CHECK CACHE (when Supabase env is configured)
+    const supabaseAdmin = await getSupabaseAdminSafe();
+    let cached: ExchangeRateRow | null = null;
+    if (supabaseAdmin) {
+      const { data } = await supabaseAdmin
+        .from("exchange_rates")
+        .select("*")
+        .eq("currency", currency)
+        .maybeSingle();
+      cached = data as ExchangeRateRow | null;
+    }
 
-  // 2. CACHE STRATEGY: Stale-While-Revalidate
-  if (cached) {
-    const age = Date.now() - new Date(cached.updated_at).getTime();
+    // 2. CACHE STRATEGY: Stale-While-Revalidate
+    if (cached) {
+      const age = Date.now() - new Date(cached.updated_at).getTime();
 
-    // A. Fresh? Return immediately.
-    if (age < PRICING_CONFIG.STALE_THRESHOLD_MS) {
+      // A. Fresh? Return immediately.
+      if (age < PRICING_CONFIG.STALE_THRESHOLD_MS) {
+        return {
+          rate: cached.rate,
+          status: normalizeOracleStatus(cached.status),
+          bufferBps: cached.buffer_bps ?? 150,
+          source: `Cached (${cached.source ?? "DB"})`,
+        };
+      }
+
+      // B. Stale? Return stale data immediately (Fast UI), trigger update.
+      triggerBackgroundUpdate(currency);
+
       return {
         rate: cached.rate,
-        status: normalizeOracleStatus(cached.status),
+        status: "STALE",
         bufferBps: cached.buffer_bps ?? 150,
-        source: `Cached (${cached.source ?? "DB"})`,
+        source: `Stale Cache (${cached.source ?? "DB"})`,
       };
     }
 
-    // B. Stale? Return stale data immediately (Fast UI), trigger update.
+    // 3. COLD START (No Cache)
+    // Trigger update, but return immediate fallback to prevent "Thundering Herd"
     triggerBackgroundUpdate(currency);
 
     return {
-      rate: cached.rate,
-      status: "STALE",
-      bufferBps: cached.buffer_bps ?? 150,
-      source: `Stale Cache (${cached.source ?? "DB"})`,
+      rate: STATIC_FALLBACKS[currency] ?? STATIC_FALLBACKS["USD"],
+      status: "FALLBACK",
+      bufferBps: 300,
+      source: "System Fallback (Cold Start)",
+    };
+  } catch (error) {
+    console.warn("[Oracle] fetchLiveRate failed, returning safe fallback", {
+      currency,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return {
+      rate: currency === "NGN" ? 1 : STATIC_FALLBACKS[currency] ?? STATIC_FALLBACKS["USD"],
+      status: currency === "NGN" ? "FIXED" : "FALLBACK",
+      bufferBps: currency === "NGN" ? 0 : 300,
+      source: "System Fallback (Runtime Error)",
     };
   }
-
-  // 3. COLD START (No Cache)
-  // Trigger update, but return immediate fallback to prevent "Thundering Herd"
-  triggerBackgroundUpdate(currency);
-
-  return {
-    rate: STATIC_FALLBACKS[currency] ?? STATIC_FALLBACKS["USD"],
-    status: "FALLBACK",
-    bufferBps: 300,
-    source: "System Fallback (Cold Start)",
-  };
 }
 
 export interface ScrapeOptions {
