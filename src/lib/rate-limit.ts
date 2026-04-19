@@ -124,10 +124,19 @@ export async function checkRateLimit(
   identifier: string,
 ): Promise<{ success: true } | { success: false; message: string }> {
   if (!limiter) return { success: true };
-  const { success, limit, remaining, reset } = await limiter.limit(identifier);
-  if (success) return { success: true };
-  return {
-    success: false,
-    message: "Too many requests. Please wait a minute and try again.",
-  };
+  try {
+    const { success } = await limiter.limit(identifier);
+    if (success) return { success: true };
+    return {
+      success: false,
+      message: "Too many requests. Please wait a minute and try again.",
+    };
+  } catch (error) {
+    // Fail open on limiter provider/network errors so core flows remain available.
+    console.warn("Rate limiter unavailable; allowing request", {
+      identifier,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { success: true };
+  }
 }
